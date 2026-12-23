@@ -1,0 +1,49 @@
+# Contratos entre módulos
+
+Estado: **congelado** em 2026-12-23. Só o Arquiteto muda, e toda mudança gera aviso às tarefas dependentes.
+
+- Tipos: [`src/core/types.ts`](../src/core/types.ts)
+- Constantes compartilhadas: [`src/core/constants.ts`](../src/core/constants.ts)
+- Assinaturas: os esqueletos em `src/`. Quem implementa troca o corpo, não a assinatura.
+- Donos: tabela na seção 3 de [`arquitetura.md`](arquitetura.md)
+
+## Quem pode importar o quê
+
+| Módulo | Pode importar |
+|---|---|
+| `core/` | só `core/` |
+| `world/`, `progression/`, `audio/` | `core/` |
+| `combat/` | `core/` |
+| `ai/` | `core/`, `world/`, `entities/enemies/index.ts` |
+| `entities/` | `core/`, `ai/` (inimigos), `entities/player.ts` (classes) |
+| `render/` | `core/` |
+| `game/` | todos |
+
+Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`.
+`ai/behaviors.ts` e `enemies/index.ts` se importam em ciclo: só use o outro **dentro de funções**, nunca no topo do arquivo.
+
+## Ordem de um tick (`stepWorld`)
+
+1. Copia `pos` para `prevPos` e esvazia `commands`.
+2. `PlayerClassDef.update`, depois `updateEnemy` de cada inimigo. Leem `events` do tick anterior e escrevem em `commands`.
+3. Esvazia `events`.
+4. Executa os comandos `area`, `projectile` e `spawnEnemy`.
+5. Move entidades com `vel + impulse` via `moveCircle` e atenua `impulse`.
+6. Refaz a grade.
+7. `updateAreas`, depois `updateProjectiles`. O dano passa por `applyDamage`, que gera `events`.
+8. Executa os comandos `kill`, remove mortos, avalia a saída.
+
+`commands` e `events` continuam legíveis depois do tick: `game/` os usa para sons, essência e tela de morte.
+
+## Regras
+
+- **Dano**: só `combat/` reduz `hp`. Classe e IA pedem por `commands`.
+- **Movimento**: classe e IA escrevem `vel`; só `stepWorld` escreve `pos`.
+- **Aviso**: área inimiga com `delay < 0,4 s` lança erro em `addArea`. Para projétil inimigo, a IA preenche `enemy.telegraph` por pelo menos 0,4 s antes de atirar, e o teste da 06 cobre isso.
+- **Mana**: o mago procura em `events` um `hit` com `tag` `"mage.basic"`.
+- **Invulnerabilidade**: `applyDamage` ignora alvo com `invuln > 0` e gera `blocked`.
+- **Render**: nunca altera `GameState`.
+- **Acaso**: a simulação usa só `world.rng` ou `createRng(deriveSeed(...))`. `Math.random` é permitido apenas em efeito visual ou sonoro.
+- **Save**: versionado; versão desconhecida ou corrompida vira save limpo com aviso.
+- **Upgrades**: atributos sempre recalculados da base com `computeStats`, nunca acumulados sobre o valor atual.
+- **Precisa mudar um contrato?** Pare e descreva o caso ao Arquiteto; não contorne com campo local.

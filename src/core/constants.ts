@@ -1,0 +1,14 @@
+// CONTRATO. Só regras que mais de um módulo precisa respeitar; balanceamento fica em cada módulo.
+export const FIXED_DT = 1 / 60;
+export const MAX_STEPS_PER_FRAME = 5;
+export const TELEGRAPH_MIN = 0.4;
+export const HIT_INVULN = 0.5;          // jogador, após receber dano (ajuste A4)
+export const MAX_PROJECTILES = 1024;
+export const GRID_CELL = 64;
+export const VIEW_WIDTH = 1280;         // resolução lógica; o canvas escala por cima
+export const VIEW_HEIGHT = 720;
+export const MINIBOSS_FLOOR = 5;
+export const BOSS_FLOOR = 10;
+export const SHOP_EVERY = 3;
+export const SAVE_KEY = "roguefight2.save";
+export const AUDIO_KEY = "roguefight2.audio";

@@ -1,0 +1,80 @@
+# Design — Roguelike 2.5D
+
+## Pilares
+
+1. **Combate rápido e legível**: o jogador sempre sabe por que tomou dano.
+2. **Run curta, decisão constante**: 10–20 min por run, escolha de upgrade a cada andar.
+3. **Morte ensina**: tela de morte mostra o que matou, quanto tempo durou, o que desbloquear.
+
+## Estrutura da run
+
+- Andares procedurais em arena fechada com obstáculos; limpe a arena para abrir a saída.
+- A cada andar: escolha 1 de 3 upgrades (dano, vida, dash, projétil extra, etc.).
+- **Fase 5: mini-boss** (versão reforçada de um inimigo comum, com 1 mecânica nova).
+- **Fase 10: boss de verdade** (3 fases, arena própria, barra de vida) = fim da run.
+  Vencer abre modo infinito opcional com escala contínua e mini-boss/boss alternando a cada 5.
+- Tipos de inimigo **surgem ao longo das fases** (tabela abaixo); nunca despejar todos de uma vez.
+- Moeda da run (essência), ganha por inimigo morto, compra itens em loja a cada 3 andares.
+- Cura: item na loja (30% da vida) e 30% ao vencer o mini-boss.
+- Após receber dano, o jogador fica 0,5s invulnerável.
+- Morte: perde upgrades e essência; mantém meta-moeda (fragmentos) para desbloqueios permanentes.
+  Desistir pela pausa conta como morte.
+- Fragmentos: 1 por andar limpo, 5 no mini-boss, 15 no boss, salvos ao limpar o andar.
+
+## Classes
+
+### Espadachim (espada/dash)
+- Ataque corpo a corpo em arco, combo de 3 golpes, terceiro empurra.
+- Dash com i-frames curtos e cooldown; dash atravessando inimigo causa dano pequeno.
+- Habilidade: giro de lâmina (dano em área ao redor, cooldown longo).
+- Vida média, velocidade alta. Recompensa agressividade.
+
+### Mago (magia)
+- Projétil básico com mira no mouse, ricocheteia 1 vez em parede.
+- Habilidade: explosão em área no cursor, custo de mana.
+- Mana começa a run cheia, não recarrega entre andares e regenera ao acertar projétil
+  básico (recompensa mira, não espera). O projétil básico não custa mana.
+- Dash com i-frames, sem dano.
+- Vida baixa, dano alto. Recompensa posicionamento.
+
+## Inimigos (5 tipos + chefão)
+
+| Inimigo | Surge | Comportamento | Papel |
+|---|---|---|---|
+| Perseguidor | Fase 1 | Corre até o jogador, ataca corpo a corpo | Pressão básica |
+| Atirador | Fase 2 | Mantém distância, projétil lento telegrafado | Força movimento |
+| Explosivo | Fase 3 | Corre e explode ao chegar perto, com aviso visual | Prioridade de alvo |
+| Tanque | Fase 4 | Lento, muita vida, golpe em área telegrafado | Controle de espaço |
+| **Mini-boss** | **Fase 5** | Tanque colossal com investida telegrafada + invocação de explosivos | Primeiro teste da build |
+| Invocador | Fase 6 | Fica longe, invoca perseguidores em intervalos | Alvo de valor |
+| Perseguidor elite | Fase 7 | Perseguidor rápido com dash próprio | Pressão avançada |
+| Atirador elite | Fase 8 | Rajada de 3 projéteis em leque | Controle de espaço avançado |
+| **Boss** | **Fase 10** | 3 fases: perseguição, chuva de projéteis, invocação + investida | Teste final da run |
+
+Regra de legibilidade: todo ataque inimigo tem telegraph visual (cor/forma) de pelo
+menos 0,4s antes do dano. Sem dano instantâneo sem aviso.
+
+## Progressão
+
+- Upgrades da run: ~20 itens empilháveis com raridade (comum/raro/épico).
+  Um upgrade pode ser exclusivo de uma classe (ex.: projétil extra, só mago).
+- Meta-progressão: desbloquear classe, upgrades novos no pool, vida inicial +1 nível (+10 de vida, base
+  na casa de 100), dash extra. Compra na tela de menu.
+- Espadachim começa livre; mago custa cerca de 2 runs curtas em fragmentos.
+- Save em `localStorage`: meta-moeda, desbloqueios, melhor andar, runs jogadas, tempo total.
+
+## Técnica
+
+- TypeScript + Canvas 2D (sem engine pesada; 2.5D é sprite com sombra e ordenação por Y).
+- Loop com timestep fixo (60 Hz) e interpolação de render.
+- ECS leve próprio ou objetos com componentes — decisão do Arquiteto, registrada.
+- Sem dependência de rede; build estático, roda abrindo o HTML (build em script clássico, sem módulo ES) ou via Vite.
+- Teclado + mouse; gamepad se sobrar tempo (você tem o GameSir Cyclone 2).
+- Áudio: WebAudio com sons sintetizados (sem arquivo externo) — hit, dash, morte, upgrade.
+- Personagens jogáveis em **estilo anime** (ver `docs/arte-anime.md`): modelo no Blender
+  via MCP, renderizado como spritesheet para o Canvas — o jogo continua 2.5D leve
+
+## Fora de escopo
+
+- Multiplayer, conta/login, ranking online
+- Mobile/touch
