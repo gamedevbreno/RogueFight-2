@@ -1,0 +1,284 @@
+// Efeitos visuais: brilho, partículas, números, tremor e rastro. Estado próprio, fora de GameState.
+// Só lê o mundo, uma vez por tick. É o único lugar do render que usa Math.random.
+// Pools de tamanho fixo: com o pool cheio, o efeito novo toma o lugar do mais antigo.
+import type { AnimState, ClassId, EnemyKind, FloorKind, GameState, SpriteAtlas, Vec2, World } from "../core/types";
+import { drawSprite, registerSpriteAtlas, type SpriteId } from "./sprites";
+
+export const MAX_PARTICLES = 256;
+export const MAX_NUMBERS = 48;
+export const MAX_GHOSTS = 8;
+export const FLASH_TIME = 0.08;
+export const NUMBER_TIME = 0.7;
+export const GHOST_TIME = 0.22;
+export const SHAKE_HURT = 4;     // px
+export const SHAKE_BOSS = 16;
+export const CLASS_COLOR: Readonly<Record<ClassId, string>> = { swordsman: "#ffcd69", mage: "#55f5d3" };
+export const HURT_COLOR = "#ff6b7f";
+export const DAMAGE_COLOR = "#fff4cf";
+
+const WALL_COLOR = "#c3d6e4";
+/** Inimigo que nasceu e morreu no mesmo tick, sem que nenhum do tipo tenha sido visto antes. */
+const UNKNOWN: Readonly<Kind> = { color: "#ff795e", radius: 16, rank: "normal" };
+const TAU = 2 * Math.PI;
+/** 1/s: perda de velocidade das partículas. */
+const DRAG = 5;
+/** Folga ao comparar tempos somados tick a tick, a mesma de combat/areas.ts. */
+const TIME_EPSILON = 1e-6;
+/** Potência de 2. Os ids são sequenciais: dois inimigos vivos só dividem a vaga a 1024 ids de distância. */
+const FLASH_SLOTS = 1024;
+
+interface Kind { color: string; radius: number; rank: FloorKind }
+export interface Particle { x: number; y: number; vx: number; vy: number; size: number; left: number; life: number; color: string }
+export interface DamageNumber { x: number; y: number; left: number; text: string; color: string }
+export interface Ghost { x: number; y: number; left: number; facing: Vec2; anim: AnimState }
+
+/** O render lê daqui e nunca escreve. `left` = segundos restantes; 0 = vaga livre. */
+export const effects = {
+  /** Mundo a que os efeitos pertencem. Qualquer outro é desenhado sem efeito. */
+  world: null as World | null,
+  particles: Array.from({ length: MAX_PARTICLES }, (): Particle =>
+    ({ x: 0, y: 0, vx: 0, vy: 0, size: 0, left: 0, life: 1, color: "" })),
+  numbers: Array.from({ length: MAX_NUMBERS }, (): DamageNumber => ({ x: 0, y: 0, left: 0, text: "", color: "" })),
+  ghosts: Array.from({ length: MAX_GHOSTS }, (): Ghost =>
+    ({ x: 0, y: 0, left: 0, facing: { x: 0, y: 1 }, anim: { name: "dash", time: 0 } })),
+  /** Duração do último tick em que os efeitos andaram; 0 = parados. Serve à interpolação. */
+  step: 0,
+};
+
+const flashIds = new Int32Array(FLASH_SLOTS);
+const flashLeft = new Float64Array(FLASH_SLOTS);
+const kinds = new Map<EnemyKind, Kind>();
+const shake = { left: 0, duration: 1, strength: 0, phase: 0 };
+let lastTick = -1;
+let nextParticle = 0, nextNumber = 0, nextGhost = 0;
+
+export function resetEffects(world: World | null = null): void {
+  effects.world = world;
+  effects.step = 0;
+  for (const p of effects.particles) p.left = 0;
+  for (const n of effects.numbers) n.left = 0;
+  for (const g of effects.ghosts) g.left = 0;
+  flashLeft.fill(0);
+  shake.left = 0;
+  lastTick = -1;
+}
+
+export function isFlashing(id: number): boolean {
+  const slot = id & (FLASH_SLOTS - 1);
+  return flashLeft[slot]! > 0 && flashIds[slot] === id;
+}
+
+/** Deslocamento da câmera, em px de mundo. Escreve em `out`. */
+export function shakeOffset(alpha: number, out: Vec2): void {
+  out.x = out.y = 0;
+  const left = shake.left + effects.step * (1 - alpha);
+  if (shake.left <= 0) return;
+  const fade = Math.min(1, left / shake.duration);
+  const size = shake.strength * fade * fade;
+  out.x = Math.sin(left * 97 + shake.phase) * size;
+  out.y = Math.cos(left * 83 + shake.phase) * size;
+}
+
+// ───────────── Criação ─────────────
+function startShake(strength: number, duration: number): void {
+  // Um tremor fraco não corta o forte que ainda está em curso.
+  if (shake.left > 0 && strength < shake.strength * (shake.left / shake.duration) ** 2) return;
+  shake.left = shake.duration = duration;
+  shake.strength = strength;
+  shake.phase = Math.random() * TAU;
+}
+
+/** `spread` = raio em que as partículas nascem. */
+function burst(x: number, y: number, count: number, speed: number, size: number, life: number, color: string, spread: number): void {
+  for (let i = 0; i < count; i++) {
+    const p = effects.particles[nextParticle]!;
+    nextParticle = (nextParticle + 1) % MAX_PARTICLES;
+    const angle = Math.random() * TAU, dx = Math.cos(angle), dy = Math.sin(angle);
+    const start = spread * Math.random(), v = speed * (0.4 + 0.6 * Math.random());
+    p.x = x + dx * start;
+    p.y = y + dy * start;
+    p.vx = dx * v;
+    p.vy = dy * v;
+    p.size = size * (0.6 + 0.4 * Math.random());
+    p.left = p.life = life * (0.6 + 0.4 * Math.random());
+    p.color = color;
+  }
+}
+
+function addNumber(x: number, y: number, amount: number, color: string): void {
+  const n = effects.numbers[nextNumber]!;
+  nextNumber = (nextNumber + 1) % MAX_NUMBERS;
+  n.x = x + (Math.random() - 0.5) * 22; // golpes seguidos no mesmo alvo não se empilham
+  n.y = y;
+  n.left = NUMBER_TIME;
+  n.text = String(Math.max(1, Math.round(amount)));
+  n.color = color;
+}
+
+function addGhost(world: World): void {
+  const { pos, facing, anim } = world.player;
+  const g = effects.ghosts[nextGhost]!;
+  nextGhost = (nextGhost + 1) % MAX_GHOSTS;
+  g.x = pos.x;
+  g.y = pos.y;
+  g.left = GHOST_TIME;
+  g.facing.x = facing.x;
+  g.facing.y = facing.y;
+  g.anim.name = anim.name;
+  g.anim.time = anim.time;
+}
+
+// ───────────── Leitura do tick ─────────────
+function colorOf(world: World, kind: EnemyKind | ClassId): string {
+  const { player } = world;
+  return kind === player.classId ? CLASS_COLOR[player.classId] : (kinds.get(kind) ?? UNKNOWN).color;
+}
+
+/** Tipo do alvo de events[i]. O morto já saiu de `enemies`, mas seu `death` vem logo depois do `hit`. */
+function targetKind(world: World, i: number, id: number): Kind {
+  const next = world.events[i + 1];
+  if (next?.type === "death" && next.id === id) return kinds.get(next.kind) ?? UNKNOWN;
+  for (let k = 0; k < world.enemies.length; k++) {
+    if (world.enemies[k]!.id === id) return kinds.get(world.enemies[k]!.kind) ?? UNKNOWN;
+  }
+  return UNKNOWN; // atingido e depois autodestruído no mesmo tick
+}
+
+function readTick(world: World, dt: number): void {
+  const { player, enemies, events, zones } = world;
+  // O evento de morte só traz o tipo; cor, raio e posto ficam anotados de quando ele estava vivo.
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i]!;
+    if (!kinds.has(e.kind)) kinds.set(e.kind, { color: e.visual.color, radius: e.radius * e.visual.scale, rank: e.rank });
+  }
+
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i]!;
+    const { x, y } = "pos" in e ? e.pos : player.pos;
+    switch (e.type) {
+      case "hit": {
+        const { targetId, amount } = e.damage;
+        if (!(amount > 0)) break;
+        if (targetId === player.id) {
+          burst(x, y - player.radius, 8, 260, 5, 0.35, CLASS_COLOR[player.classId], player.radius * 0.5);
+          addNumber(x, y - 3.4 * player.radius, amount, HURT_COLOR);
+          startShake(SHAKE_HURT, 0.2);
+          break;
+        }
+        const { color, radius } = targetKind(world, i, targetId);
+        addNumber(x, y - 2.4 * radius, amount, DAMAGE_COLOR);
+        if (e.killed) break; // as partículas da morte bastam
+        const slot = targetId & (FLASH_SLOTS - 1);
+        flashIds[slot] = targetId;
+        flashLeft[slot] = FLASH_TIME;
+        burst(x, y - radius, 5, 260, 5, 0.3, color, radius * 0.7);
+        break;
+      }
+      case "death": {
+        const { radius, rank } = e.id === player.id ? { radius: player.radius, rank: "normal" } : kinds.get(e.kind) ?? UNKNOWN;
+        const boss = rank !== "normal";
+        burst(x, y - radius, boss ? 70 : 14, boss ? 520 : 300, boss ? 11 : 7, boss ? 0.9 : 0.5, colorOf(world, e.kind), radius);
+        if (!boss) break;
+        burst(x, y - radius, 30, 620, 7, 0.7, "#ffffff", radius); // a cor do chefe é escura como o piso
+        startShake(SHAKE_BOSS, 0.7);
+        break;
+      }
+      case "bounce":
+        burst(x, y, 6, 200, 4, 0.25, WALL_COLOR, 0);
+        break;
+    }
+  }
+
+  // Explosão não gera evento se não acertar ninguém. Vale o primeiro tick de dano, como em updateAreas.
+  for (let i = 0; i < zones.length; i++) {
+    const z = zones[i]!, before = z.elapsed - dt + TIME_EPSILON;
+    if (z.kind !== "explosion" || z.shape.type !== "circle" || before < z.delay || before - dt >= z.delay) continue;
+    const { center, radius } = z.shape;
+    burst(center.x, center.y, 28, radius * 2.6, 8, 0.45, colorOf(world, z.sourceKind), radius * 0.5);
+  }
+
+  if (player.alive && player.dash.time > 0 && world.tick % 2 === 0) addGhost(world);
+}
+
+// ───────────── Um tick ─────────────
+function age(dt: number): void {
+  const keep = Math.exp(-DRAG * dt);
+  for (const p of effects.particles) {
+    if (p.left <= 0) continue;
+    p.left -= dt;
+    p.vx *= keep;
+    p.vy *= keep;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+  for (const n of effects.numbers) if (n.left > 0) n.left -= dt;
+  for (const g of effects.ghosts) if (g.left > 0) g.left -= dt;
+  for (let i = 0; i < FLASH_SLOTS; i++) if (flashLeft[i]! > 0) flashLeft[i]! -= dt;
+  if (shake.left > 0) shake.left -= dt;
+}
+
+/**
+ * Chamar uma vez depois de cada updateGame. O mundo só anda em "playing"; `world.tick` diz se há
+ * eventos novos, então os antigos nunca são relidos. Na pausa tudo congela; na morte e na vitória
+ * o que já estava no ar termina.
+ */
+export function updateEffects(state: Readonly<GameState>, dt: number): void {
+  const { world, screen } = state;
+  if (world !== effects.world) resetEffects(world);
+  effects.step = 0;
+  if (!world || screen.id === "pause") return;
+  effects.step = dt;
+  age(dt);
+  if (world.tick === lastTick) return;
+  lastTick = world.tick;
+  readTick(world, dt);
+}
+
+// ───────────── Silhuetas ─────────────
+// Cópias do atlas em uma cor só, feitas uma vez: o Canvas 2D não pinta um sprite de branco sem filtro.
+const fills = new Map<SpriteId, SpriteId>();
+const outlines = new Map<SpriteId, SpriteId>();
+const OUTLINE = 2;
+
+function layer(image: HTMLImageElement): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  return [canvas, canvas.getContext("2d")!];
+}
+
+/**
+ * Chamar junto com registerSpriteAtlas, com a imagem carregada. Inimigo ganha a silhueta branca do
+ * brilho; classe ganha a do rastro e o contorno, na cor dela. Os quadros precisam de OUTLINE px de
+ * margem transparente, senão o contorno invade o vizinho.
+ */
+export function registerSilhouettes(id: SpriteId, atlas: SpriteAtlas, image: HTMLImageElement): void {
+  const classColor = (CLASS_COLOR as Partial<Record<SpriteId, string>>)[id];
+  const [fill, c] = layer(image);
+  c.drawImage(image, 0, 0);
+  c.globalCompositeOperation = "source-in";
+  c.fillStyle = classColor ?? "#ffffff";
+  c.fillRect(0, 0, fill.width, fill.height);
+  registerSpriteAtlas(`${id}#fill`, atlas, fill);
+  fills.set(id, `${id}#fill`);
+  if (!classColor) return;
+
+  const [outline, o] = layer(image);
+  for (let i = 0; i < 8; i++) o.drawImage(fill, OUTLINE * Math.cos(i * TAU / 8), OUTLINE * Math.sin(i * TAU / 8));
+  o.globalCompositeOperation = "destination-out";
+  o.drawImage(image, 0, 0);
+  registerSpriteAtlas(`${id}#outline`, atlas, outline);
+  outlines.set(id, `${id}#outline`);
+}
+
+export function hasOutline(id: SpriteId): boolean {
+  return outlines.has(id);
+}
+
+/** Como drawSprite. Devolve false se o id não tiver a silhueta. */
+export function drawSilhouette(
+  c: CanvasRenderingContext2D, style: "fill" | "outline", id: SpriteId, facing: Readonly<Vec2>, anim: Readonly<AnimState>,
+): boolean {
+  const silhouette = (style === "fill" ? fills : outlines).get(id);
+  return silhouette !== undefined && drawSprite(c, silhouette, facing, anim);
+}

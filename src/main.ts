@@ -9,6 +9,7 @@ import { createLoop } from "./core/loop";
 import type { SpriteAtlas } from "./core/types";
 import { createGame, createInputGuard, pauseGame, updateGame, type GameDeps } from "./game/state";
 import { loadSave, writeSave, type KeyValueStore } from "./progression/save";
+import { registerSilhouettes, updateEffects } from "./render/effects";
 import { render } from "./render/renderer";
 import { registerSpriteAtlas, type SpriteId } from "./render/sprites";
 
@@ -58,6 +59,7 @@ async function loadSprite(id: SpriteId, atlas: SpriteAtlas): Promise<void> {
     return;
   }
   registerSpriteAtlas(id, atlas, image);
+  registerSilhouettes(id, atlas, image);
 }
 
 /** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
@@ -91,6 +93,7 @@ const loop = createLoop({
     cameraBefore.x = state.camera.pos.x;
     cameraBefore.y = state.camera.pos.y;
     updateGame(state, guard(state.screen.id, input.sample(state.camera), dt), deps, dt);
+    updateEffects(state, dt);
     if (state.world !== world) { // andar novo: a câmera pulou, não deslizou
       cameraBefore.x = state.camera.pos.x;
       cameraBefore.y = state.camera.pos.y;
