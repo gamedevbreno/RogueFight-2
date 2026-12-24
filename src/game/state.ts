@@ -66,10 +66,11 @@ export function createInputGuard(): (screen: Screen["id"], input: InputState, dt
       return { ...input, click: false, choice: 0 };
     }
     grace = 0;
-    if (!input.attack) blockAttack = false;
     if (changed) {
       return { ...input, attack: false, dash: false, ability: false, pause: false, click: false, choice: 0 };
     }
+    // `click` é um aperto novo: quem soltou e apertou entre dois ticks também volta a atacar.
+    if (!input.attack || input.click) blockAttack = false;
     return blockAttack ? { ...input, attack: false } : input;
   };
 }

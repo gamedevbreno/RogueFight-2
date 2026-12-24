@@ -361,9 +361,17 @@ describe("createInputGuard", () => {
     const all = idle({ attack: true, dash: true, ability: true, pause: true, click: true, choice: 1 });
     guard("upgrade", all, DT);
     expect(guard("playing", all, DT)).toEqual(idle());
-    expect(guard("playing", all, DT)).toMatchObject({ attack: false, dash: true });
+    const held = idle({ attack: true, dash: true });
+    expect(guard("playing", held, DT)).toMatchObject({ attack: false, dash: true });
     expect(guard("playing", idle(), DT).attack).toBe(false);
-    expect(guard("playing", all, DT).attack).toBe(true);
+    expect(guard("playing", held, DT).attack).toBe(true);
+  });
+
+  it("um aperto novo entre dois ticks também libera o ataque", () => {
+    const guard = createInputGuard();
+    guard("shop", idle({ attack: true }), DT);
+    guard("playing", idle({ attack: true }), DT);
+    expect(guard("playing", idle({ attack: true, click: true }), DT).attack).toBe(true);
   });
 
   it("ignora por um instante o clique que era golpe, mas não os de menu para menu", () => {
