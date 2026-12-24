@@ -1,4 +1,387 @@
-// Esqueleto. Implementação: tarefa 08.
-import type { GameState } from "../core/types";
-/** Só lê state. Partículas e outros efeitos visuais vivem dentro do módulo de render. */
-export function render(_state: Readonly<GameState>, _ctx: CanvasRenderingContext2D, _alpha: number): void { throw new Error("TODO tarefa 08"); }
+import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import type {
+  AreaShape, ClassId, Enemy, GameState, Player, SpriteAtlas, SpriteDir, World,
+} from "../core/types";
+import { renderHud } from "./hud";
+
+type Ctx = CanvasRenderingContext2D;
+const TAU = 2 * Math.PI;
+const INK = "#0a1120";
+const MINT = "#55f5d3";
+const GOLD = "#ffcd69";
+
+interface Sprite { atlas: SpriteAtlas; image: CanvasImageSource }
+const sprites: Partial<Record<ClassId, Sprite>> = {};
+
+/** Registre a imagem já carregada. Sem registro ou sem quadro, usa o desenho geométrico. */
+export function registerSpriteAtlas(id: ClassId, atlas: SpriteAtlas, image: CanvasImageSource): void {
+  sprites[id] = { atlas, image };
+}
+
+function drawSprite(c: Ctx, p: Player, sprite: Sprite): boolean {
+  const { atlas, image } = sprite;
+  const { x, y } = p.facing;
+  const dir: SpriteDir = Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : (y < 0 ? "up" : "down");
+  const anim = atlas.anims[p.anim.name];
+  const frames = anim.frames[dir];
+  const index = Math.floor(p.anim.time * anim.fps);
+  const frame = frames[anim.loop ? index % frames.length : Math.min(index, frames.length - 1)];
+  if (!frame) return false;
+  c.drawImage(image, frame.x, frame.y, frame.w, frame.h, -atlas.pivot.x, -atlas.pivot.y, frame.w, frame.h);
+  return true;
+}
+
+function circle(c: Ctx, x: number, y: number, r: number, color: string): void {
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fillStyle = color;
+  c.fill();
+}
+
+function ring(c: Ctx, x: number, y: number, r: number, color: string, width: number): void {
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.lineWidth = width;
+  c.strokeStyle = color;
+  c.stroke();
+}
+
+function arena(c: Ctx, world: World, left: number, top: number, right: number, bottom: number): void {
+  const { width, height, obstacles, exit } = world.arena;
+  c.fillStyle = "#101b2a";
+  c.fillRect(0, 0, width, height);
+  const tile = 80;
+  const endX = Math.min(right, width), endY = Math.min(bottom, height);
+  for (let y = Math.max(0, Math.floor(top / tile)) * tile; y < endY; y += tile) {
+    for (let x = Math.max(0, Math.floor(left / tile)) * tile; x < endX; x += tile) {
+      const w = Math.min(width - x, tile), h = Math.min(height - y, tile);
+      c.fillStyle = ((x + y) / tile) % 2 ? "#17283b" : "#162639";
+      c.fillRect(x + 1, y + 1, w - 2, h - 2);
+      c.fillStyle = "#294256";
+      c.fillRect(x + 4, y + 4, 3, 3);
+    }
+  }
+
+  // Rosa dos ventos incrustada no piso.
+  const cx = width / 2, cy = height / 2;
+  const r = Math.min(width, height) * 0.28;
+  ring(c, cx, cy, r, "#2c4557", 2);
+  ring(c, cx, cy, r - 7, "#253f54", 2);
+  ring(c, cx, cy, r * 0.55, "#233d51", 2);
+  c.save();
+  c.translate(cx, cy);
+  for (let i = 0; i < 8; i++) {
+    c.rotate(TAU / 8);
+    const reach = i % 2 ? r : r * 0.76;
+    c.fillStyle = "#20374c";
+    c.beginPath();
+    c.moveTo(-r * 0.14, -r * 0.34);
+    c.lineTo(0, -reach);
+    c.lineTo(r * 0.14, -r * 0.34);
+    c.fill();
+    c.fillStyle = "#315165";
+    c.fillRect(-2, -r - 5, 4, 16);
+  }
+  c.restore();
+  c.lineWidth = 8;
+  c.strokeStyle = "#425871";
+  c.strokeRect(4, 4, width - 8, height - 8);
+
+  for (let i = 0; i < obstacles.length; i++) {
+    const { x, y, w, h } = obstacles[i]!;
+    if (x > right || x + w < left || y > bottom || y + h + 12 < top) continue;
+    c.fillStyle = "#080f1ebb";
+    c.fillRect(x + 4, y + 10, w, h + 2);
+    c.fillStyle = "#2e4158";
+    c.fillRect(x, y, w, h);
+    c.fillStyle = "#455f76";
+    c.fillRect(x, y, w, h - 8);
+    c.fillStyle = "#7590a1";
+    c.fillRect(x, y, w, 3);
+    c.lineWidth = 2;
+    c.strokeStyle = "#344b63";
+    c.strokeRect(x + 6, y + 6, w - 12, h - 20);
+    c.fillStyle = "#758fa1";
+    c.fillRect(x + 4, y + 4, 5, 5);
+    c.fillRect(x + w - 9, y + h - 17, 5, 5);
+  }
+
+  const { x, y } = exit.pos;
+  const color = world.exitOpen ? MINT : "#728596";
+  circle(c, x, y, exit.radius, world.exitOpen ? "#15685f" : "#101b29");
+  ring(c, x, y, exit.radius, color, 3);
+  c.lineWidth = 3;
+  c.strokeStyle = color;
+  c.beginPath();
+  if (world.exitOpen) {
+    ring(c, x, y, exit.radius + 6, "#55f5d35c", 2);
+    c.beginPath();
+    c.strokeStyle = color;
+    c.moveTo(x - 8, y + 2);
+    c.lineTo(x, y - 7);
+    c.lineTo(x + 8, y + 2);
+    c.moveTo(x, y - 6);
+    c.lineTo(x, y + 10);
+  } else {
+    c.arc(x, y - 2, 5, Math.PI, TAU);
+    c.fillStyle = color;
+    c.fillRect(x - 8, y - 2, 16, 11);
+  }
+  c.stroke();
+}
+
+/** Mesmo contorno para aviso, progresso e golpe. A linha de comprimento zero vira círculo. */
+function outline(c: Ctx, s: AreaShape): void {
+  c.beginPath();
+  switch (s.type) {
+    case "circle":
+      c.arc(s.center.x, s.center.y, s.radius, 0, TAU);
+      break;
+    case "cone": {
+      const a = Math.atan2(s.dir.y, s.dir.x);
+      const half = Math.min(Math.PI, s.arc / 2);
+      if (half < Math.PI) c.moveTo(s.origin.x, s.origin.y);
+      c.arc(s.origin.x, s.origin.y, s.range, a - half, a + half);
+      break;
+    }
+    case "line": {
+      const dx = s.to.x - s.from.x, dy = s.to.y - s.from.y;
+      const length = Math.sqrt(dx * dx + dy * dy);
+      if (length === 0) {
+        c.arc(s.from.x, s.from.y, s.width / 2, 0, TAU);
+        break;
+      }
+      const nx = -dy / length * s.width / 2, ny = dx / length * s.width / 2;
+      c.moveTo(s.from.x + nx, s.from.y + ny);
+      c.lineTo(s.to.x + nx, s.to.y + ny);
+      c.lineTo(s.to.x - nx, s.to.y - ny);
+      c.lineTo(s.from.x - nx, s.from.y - ny);
+      break;
+    }
+  }
+  c.closePath();
+}
+
+function attack(c: Ctx, shape: AreaShape, hostile: boolean, active: boolean, progress: number): void {
+  outline(c, shape);
+  const color = !hostile ? MINT : shape.type === "line" ? "#ffae58" : shape.type === "cone" ? "#ff795e" : "#ff486c";
+  c.fillStyle = color;
+  c.globalAlpha = active ? 0.72 : 0.12 + progress * 0.28;
+  c.fill();
+  c.globalAlpha = 1;
+  c.lineWidth = active ? 4 : 2;
+  c.strokeStyle = active ? "#fff9e5" : color;
+  c.stroke();
+  if (active) return;
+  // A frente luminosa avança dentro do perímetro sem deslocar a borda de perigo.
+  c.beginPath();
+  if (shape.type === "circle") {
+    c.arc(shape.center.x, shape.center.y, shape.radius, -Math.PI / 2, TAU * progress - Math.PI / 2);
+  } else if (shape.type === "cone") {
+    const a = Math.atan2(shape.dir.y, shape.dir.x);
+    const half = Math.min(shape.arc / 2, Math.PI);
+    c.arc(shape.origin.x, shape.origin.y, shape.range * progress, a - half, a + half);
+  } else {
+    const dx = shape.to.x - shape.from.x, dy = shape.to.y - shape.from.y;
+    const length = Math.sqrt(dx * dx + dy * dy) || 1;
+    const x = shape.from.x + dx * progress, y = shape.from.y + dy * progress;
+    const nx = -dy / length * shape.width / 2, ny = dx / length * shape.width / 2;
+    c.moveTo(x + nx, y + ny);
+    c.lineTo(x - nx, y - ny);
+  }
+  c.lineWidth = 3;
+  c.strokeStyle = hostile ? "#ffe9ad" : "#d7fff2";
+  c.stroke();
+}
+
+function drawEnemy(c: Ctx, e: Enemy): void {
+  const { color, shape, scale } = e.visual;
+  const r = e.radius * scale;
+  c.translate(0, -r);
+  c.fillStyle = color;
+  c.strokeStyle = INK;
+  c.lineWidth = 3;
+  c.beginPath();
+  switch (shape) {
+    case "circle": c.arc(0, 0, r, 0, TAU); break;
+    case "square": c.rect(-r, -r, 2 * r, 2 * r); break;
+    case "diamond":
+      c.moveTo(0, -r * 1.23); c.lineTo(r, 0); c.lineTo(0, r); c.lineTo(-r, 0); break;
+    case "triangle":
+      c.moveTo(0, -r * 1.35); c.lineTo(r * 1.1, r); c.lineTo(-r * 1.1, r); break;
+    case "hexagon":
+      c.moveTo(-r, 0); c.lineTo(-r / 2, -r); c.lineTo(r / 2, -r);
+      c.lineTo(r, 0); c.lineTo(r / 2, r); c.lineTo(-r / 2, r); break;
+  }
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#150e3059";
+  c.beginPath();
+  c.moveTo(-r * 0.62, r * 0.3);
+  c.lineTo(0, r * 0.53);
+  c.lineTo(r * 0.62, r * 0.3);
+  c.lineTo(0, r);
+  c.fill();
+  c.fillStyle = INK;
+  c.fillRect(-r * 0.54, -r * 0.12, r * 1.08, r * 0.39);
+  c.fillStyle = "#fffad7";
+  c.fillRect(-r * 0.34, -r * 0.04, r * 0.19, r * 0.22);
+  c.fillRect(r * 0.15, -r * 0.04, r * 0.19, r * 0.22);
+  if (e.rank !== "normal") {
+    c.fillStyle = GOLD;
+    c.beginPath();
+    c.moveTo(-r * 0.5, -r * 0.66); c.lineTo(-r * 0.75, -r * 1.43);
+    c.lineTo(-r * 0.24, -r); c.lineTo(0, -r * 1.63); c.lineTo(r * 0.24, -r);
+    c.lineTo(r * 0.75, -r * 1.43); c.lineTo(r * 0.5, -r * 0.66);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else if (e.hp < e.maxHp) {
+    c.fillStyle = INK;
+    c.fillRect(-r, -r - 10, 2 * r, 4);
+    c.fillStyle = color;
+    c.fillRect(-r, -r - 10, 2 * r * e.hp / e.maxHp, 3);
+  }
+}
+
+function drawPlayer(c: Ctx, p: Player): void {
+  const mage = p.classId === "mage";
+  const color = mage ? MINT : GOLD;
+  ring(c, 0, 0, p.radius + 3, p.invuln > 0 ? "#ffffff" : color, 2);
+  const sprite = sprites[p.classId];
+  if (sprite && drawSprite(c, p, sprite)) return;
+  const size = p.radius / 16;
+  c.scale(p.facing.x < 0 ? -size : size, size);
+  c.lineWidth = 2.5;
+  c.strokeStyle = INK;
+  c.fillStyle = mage ? "#318eb0" : "#db6351";
+  c.beginPath();
+  c.moveTo(-8, -24); c.lineTo(-18, -3); c.lineTo(13, -3); c.lineTo(8, -24);
+  c.closePath();
+  c.fill(); c.stroke();
+  circle(c, 0, -26, 13, INK);
+  c.fillStyle = color;
+  c.fillRect(-5, -27, 4, 5); c.fillRect(5, -27, 4, 5);
+  c.fillRect(-10, -16, 20, 4);
+  c.beginPath();
+  if (mage) {
+    c.moveTo(-21, -29); c.lineTo(-10, -37); c.lineTo(-15, -56);
+    c.lineTo(5, -47); c.lineTo(12, -36); c.lineTo(22, -29);
+    c.fillStyle = "#40c1bb";
+    c.fill(); c.stroke();
+    c.fillStyle = GOLD;
+    c.fillRect(16, -26, 3, 25);
+    circle(c, 18, -26, 6, MINT);
+    circle(c, 18, -27, 3, "#fff");
+  } else {
+    c.moveTo(-14, -23); c.lineTo(-13, -38); c.lineTo(1, -46);
+    c.lineTo(13, -37); c.lineTo(14, -30); c.lineTo(1, -32);
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#fef2d3";
+    c.beginPath();
+    c.moveTo(14, -15); c.lineTo(29, -44); c.lineTo(29, -31); c.lineTo(20, -13);
+    c.fill(); c.stroke();
+    c.fillStyle = GOLD;
+    c.fillRect(12, -16, 14, 4);
+  }
+}
+
+// Índices de 0 a n - 1 para inimigos, n para jogador. Reutiliza os buffers entre frames.
+// Merge sort estável evita a cópia e o espaço temporário de Array.sort.
+let order = new Uint32Array(512);
+let scratch = new Uint32Array(512);
+let depth = new Float64Array(512);
+function drawActors(c: Ctx, world: World, alpha: number): void {
+  const { player, enemies } = world;
+  const n = enemies.length;
+  if (n >= order.length) {
+    order = new Uint32Array(2 * n);
+    scratch = new Uint32Array(2 * n);
+    depth = new Float64Array(2 * n);
+  }
+  let count = 0;
+  for (let i = 0; i <= n; i++) {
+    const actor = i === n ? player : enemies[i]!;
+    if (!actor.alive) continue;
+    order[count++] = i;
+    depth[i] = actor.prevPos.y + (actor.pos.y - actor.prevPos.y) * alpha;
+  }
+  for (let span = 1; span < count; span *= 2) {
+    for (let start = 0; start < count; start += span * 2) {
+      const split = Math.min(count, start + span), end = Math.min(count, split + span);
+      let a = start, b = split;
+      for (let k = start; k < end; k++) {
+        const left = b === end || (a < split && depth[order[a]!]! <= depth[order[b]!]!);
+        scratch[k] = left ? order[a++]! : order[b++]!;
+      }
+    }
+    const swap = order;
+    order = scratch;
+    scratch = swap;
+  }
+  for (let k = 0; k < count; k++) {
+    const i = order[k]!;
+    const actor = i === n ? player : enemies[i]!;
+    const x = actor.prevPos.x + (actor.pos.x - actor.prevPos.x) * alpha;
+    c.save();
+    c.translate(x, depth[i]!);
+    c.fillStyle = "#03091494";
+    c.beginPath();
+    c.ellipse(0, 0, actor.radius * 1.1, actor.radius * 0.45, 0, 0, TAU);
+    c.fill();
+    if (actor.team === "enemy") drawEnemy(c, actor);
+    else drawPlayer(c, actor);
+    c.restore();
+  }
+}
+
+function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: number): void {
+  const { pos, viewport, zoom } = camera;
+  const left = pos.x - viewport.x / (2 * zoom), top = pos.y - viewport.y / (2 * zoom);
+  c.save();
+  c.scale(zoom, zoom);
+  c.translate(-left, -top);
+  arena(c, world, left, top, left + viewport.x / zoom, top + viewport.y / zoom);
+  for (let i = 0; i < world.zones.length; i++) {
+    const z = world.zones[i]!;
+    const active = z.elapsed >= z.delay;
+    const shape = active ? z.shape : z.telegraphShape ?? z.shape;
+    attack(c, shape, z.team === "enemy", active, active ? 1 : z.elapsed / z.delay);
+  }
+  for (let i = 0; i < world.enemies.length; i++) {
+    const enemy = world.enemies[i]!, t = enemy.telegraph;
+    if (enemy.alive && t && t.elapsed < t.duration) attack(c, t.shape, true, false, t.elapsed / t.duration);
+  }
+  drawActors(c, world, alpha);
+  for (let i = 0; i < world.projectiles.length; i++) {
+    const p = world.projectiles[i]!;
+    if (!p.alive) continue;
+    const x = p.prevPos.x + (p.pos.x - p.prevPos.x) * alpha;
+    const y = p.prevPos.y + (p.pos.y - p.prevPos.y) * alpha;
+    const color = p.team === "player" ? MINT : "#ff705e";
+    c.beginPath();
+    c.moveTo(x - p.vel.x * 0.038, y - p.vel.y * 0.038);
+    c.lineTo(x, y);
+    c.strokeStyle = color;
+    c.lineWidth = p.radius;
+    c.globalAlpha = 0.45;
+    c.stroke();
+    c.globalAlpha = 1;
+    circle(c, x, y, p.radius, color);
+    circle(c, x, y, p.radius * 0.5, "#fffce4");
+  }
+  c.restore();
+}
+
+/** Só lê state. Preserva a transformação externa da resolução lógica para o canvas. */
+export function render(state: Readonly<GameState>, ctx: CanvasRenderingContext2D, alpha: number): void {
+  ctx.save();
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  if (state.world && state.screen.id !== "menu" && state.screen.id !== "classSelect") {
+    drawWorld(ctx, state.world, state.camera, alpha);
+  }
+  renderHud(state, ctx);
+  ctx.restore();
+}

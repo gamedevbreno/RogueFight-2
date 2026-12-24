@@ -1,0 +1,209 @@
+import { describe, expect, it, vi } from "vitest";
+import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import type { GameState, Screen, SpriteAtlas, UiAction } from "../core/types";
+import { demoState } from "./demoState";
+import { layoutButtons } from "./hud";
+import { registerSpriteAtlas, render } from "./renderer";
+
+vi.mock("../progression/upgrades", () => import("./demoProgression"));
+vi.mock("../audio/sfx", () => ({ isMuted: () => false }));
+
+type Path = [string, ...number[]][];
+class FakeCanvas {
+  stack = 0;
+  fillStyle = "";
+  paths: { path: Path; color: string; opacity: number }[] = [];
+  globalAlpha = 1;
+  path: Path = [];
+  texts: string[] = [];
+  positions: number[][] = [];
+  images: unknown[][] = [];
+  save() { this.stack++; }
+  restore() { if (--this.stack < 0) throw new Error("restore sem save"); }
+  translate(x: number, y: number) { this.positions.push([x, y]); }
+  createLinearGradient() { return { addColorStop() {} }; }
+  measureText(s: string) { return { width: s.length * 9 }; }
+  fillText(s: string) { this.texts.push(s); }
+  beginPath() { this.path = []; }
+  moveTo(...args: number[]) { this.path.push(["M", ...args]); }
+  lineTo(...args: number[]) { this.path.push(["L", ...args]); }
+  arc(...args: number[]) { this.path.push(["A", ...args]); }
+  ellipse(...args: number[]) { this.path.push(["E", ...args]); }
+  fill() { this.paths.push({ path: this.path, color: this.fillStyle, opacity: this.globalAlpha }); }
+  drawImage(...args: unknown[]) { this.images.push(args); }
+  fillRect() {}
+  strokeRect() {}
+  stroke() {}
+  rect() {}
+  rotate() {}
+  transform() {}
+  scale() {}
+  closePath() {}
+}
+
+function freeze(value: unknown): void {
+  if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
+  Object.freeze(value);
+  for (const child of Object.values(value)) freeze(child);
+}
+function draw(state: GameState, alpha = 1): FakeCanvas {
+  const canvas = new FakeCanvas();
+  render(state, canvas as unknown as CanvasRenderingContext2D, alpha);
+  expect(canvas.stack).toBe(0);
+  return canvas;
+}
+
+const actions: Record<Screen["id"], UiAction["type"][]> = {
+  menu: ["openClassSelect", "toggleMute", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock"],
+  classSelect: ["startRun", "startRun", "toMenu"],
+  playing: [],
+  pause: ["resume", "toggleMute", "abandonRun"],
+  upgrade: ["pickUpgrade", "pickUpgrade", "pickUpgrade"],
+  shop: ["buyItem", "buyItem", "buyItem", "leaveShop"],
+  death: ["toMenu", "openClassSelect"],
+  victory: ["toMenu", "continueEndless"],
+};
+
+describe("telas", () => {
+  it.each(Object.keys(actions) as Screen["id"][])("%s preserva estado e desenha botões dentro da tela, sem sobreposição", id => {
+    const state = demoState(id);
+    freeze(state);
+    const buttons = layoutButtons(state);
+    expect(buttons.map(b => b.action.type)).toEqual(actions[id]);
+    const ctx = draw(state);
+    expect(layoutButtons(state)).toEqual(buttons);
+    for (let i = 0; i < buttons.length; i++) {
+      const a = buttons[i]!.rect;
+      expect(a.w).toBeGreaterThan(0);
+      expect(a.h).toBeGreaterThan(0);
+      expect(a.x).toBeGreaterThanOrEqual(0);
+      expect(a.y).toBeGreaterThanOrEqual(0);
+      expect(a.x + a.w).toBeLessThanOrEqual(VIEW_WIDTH);
+      expect(a.y + a.h).toBeLessThanOrEqual(VIEW_HEIGHT);
+      for (let j = i + 1; j < buttons.length; j++) {
+        const b = buttons[j]!.rect;
+        expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
+      }
+      // O contorno chanfrado alcança o canto superior direito e o inferior esquerdo.
+      expect(ctx.paths.some(({ path }) => path.some(([, x, y]) => x === a.x + a.w && y === a.y)
+        && path.some(([, x, y]) => x === a.x && y === a.y + a.h))).toBe(true);
+    }
+  });
+
+  it("usa fragmentos, nível máximo e desbloqueio da classe", () => {
+    const state = demoState("menu");
+    const options = () => layoutButtons(state).filter(b => b.action.type === "buyUnlock").map(b => b.enabled);
+    expect(options()).toEqual([true, false, true, false, true]);
+    state.save.fragments = 9;
+    expect(options()).toEqual([false, false, true, false, false]);
+    state.screen = { id: "classSelect" };
+    expect(layoutButtons(state).map(b => b.enabled)).toEqual([true, false, true]);
+    state.save.unlocks.mage = 1;
+    expect(layoutButtons(state)[1]!.enabled).toBe(true);
+  });
+
+  it("verifica preço, venda e limite de acúmulos da loja", () => {
+    const state = demoState("shop");
+    const enabled = () => layoutButtons(state).map(b => b.enabled);
+    expect(enabled()).toEqual([true, false, false, true]);
+    state.run!.essence = 120;
+    state.run!.upgrades.haste = 3;
+    expect(enabled()).toEqual([false, false, true, true]);
+  });
+
+  it("mostra aviso, resumo, motivo da morte e desbloqueios", () => {
+    const menu = demoState("menu");
+    expect(draw(menu).texts).toContain(menu.saveWarning);
+    const { texts } = draw(demoState("death"));
+    expect(texts).toContain("12:38");
+    expect(texts.join(" ")).toContain("Guardião do abismo");
+    expect(texts.join(" ")).toContain("Técnicas Secretas");
+  });
+});
+
+describe("mundo", () => {
+  it("interpola e ordena pelos pés sem ordenar o vetor original", () => {
+    const state = demoState("playing");
+    const w = state.world!;
+    w.enemies.length = 2;
+    const a = w.enemies[0]!, b = w.enemies[1]!;
+    a.prevPos = { x: 95, y: 500 }; a.pos = { x: 115, y: 200 };
+    b.prevPos = { x: 75, y: 100 }; b.pos = { x: 95, y: 500 };
+    freeze(state);
+    const ctx = draw(state, 0.25);
+    const feet = ctx.positions.filter(([x]) => x === 80 || x === 100 || x === w.player.pos.x);
+    expect(feet).toEqual([[80, 200], [w.player.pos.x, w.player.pos.y], [100, 425]]);
+    expect(ctx.paths.filter(({ path }) => path[0]?.[0] === "E")).toHaveLength(3);
+    expect(w.enemies[0]).toBe(a);
+  });
+
+  it("mantém a mesma forma do aviso ao dano e destaca o golpe ativo", () => {
+    const state = demoState("playing");
+    const z = state.world!.zones[0]!;
+    z.telegraphShape = undefined;
+    z.shape = { type: "line", from: { x: 100, y: 120 }, to: { x: 130, y: 160 }, width: 20 };
+    const path = [["M", 92, 126], ["L", 122, 166], ["L", 138, 154], ["L", 108, 114]];
+    const find = () => draw(state).paths.find(p => p.path[0]?.[1] === 92)!;
+    const before = find();
+    expect(before.path).toEqual(path);
+    z.elapsed = z.delay;
+    const after = find();
+    expect(after.path).toEqual(path);
+    expect(after.opacity).toBeGreaterThan(before.opacity);
+    z.team = "player";
+    expect(find().color).not.toBe(after.color);
+  });
+
+  it("usa telegraphShape só no aviso e preserva círculos e o ângulo total do cone inimigo", () => {
+    const state = demoState("playing");
+    const w = state.world!, z = w.zones[0]!;
+    z.telegraphShape = { type: "line", from: { x: 20, y: 32 }, to: { x: 110, y: 32 }, width: 16 };
+    z.shape = { type: "circle", center: { x: 20, y: 32 }, radius: 45 };
+    const line = [["M", 20, 40], ["L", 110, 40], ["L", 110, 24], ["L", 20, 24]];
+    const circle = [["A", 20, 32, 45, 0, 2 * Math.PI]];
+    const paths = () => draw(state).paths.map(p => p.path);
+    const before = paths();
+    expect(before).toContainEqual(line);
+    expect(before).not.toContainEqual(circle);
+    expect(before).toContainEqual([["M", 936, 339], ["A", 936, 339, 232, Math.PI - 0.575, Math.PI + 0.575]]);
+    z.elapsed = z.delay;
+    const after = paths();
+    expect(after).not.toContainEqual(line);
+    expect(after).toContainEqual(circle);
+  });
+
+  it("ignora projéteis inativos, interpola os vivos e exibe mana e chefe conforme o estado", () => {
+    const state = demoState("playing");
+    const w = state.world!, p = w.projectiles[0]!;
+    const round = [["A", p.pos.x - 3, p.pos.y, p.radius, 0, Math.PI * 2]];
+    const ctx = draw(state, 0.5);
+    expect(ctx.paths.map(p => p.path)).toContainEqual(round);
+    expect(ctx.texts).toContain("MANA");
+    expect(ctx.texts).toContain("CHEFÃO");
+    p.alive = false;
+    w.player.stats.maxMana = 0;
+    w.enemies[0]!.rank = "miniboss";
+    const next = draw(state, 0.5);
+    expect(next.paths.map(p => p.path)).not.toContainEqual(round);
+    expect(next.texts).not.toContain("MANA");
+    expect(next.texts).toContain("MINICHEFE");
+  });
+});
+
+it("seleciona o quadro do atlas da classe e ancora no pivô dos pés", () => {
+  const state = demoState("playing");
+  const p = state.world!.player;
+  p.classId = "swordsman";
+  p.anim = { name: "walk", time: 0.15 };
+  const frames = [{ x: 0, y: 0, w: 48, h: 60 }, { x: 48, y: 0, w: 48, h: 60 }];
+  const anim = { fps: 10, loop: true, frames: { right: frames, left: [], up: [], down: [] } };
+  const atlas: SpriteAtlas = {
+    image: "hero.png", pivot: { x: 22, y: 54 },
+    anims: { walk: anim, idle: anim, attack: anim, dash: anim, death: anim, hurt: anim, ability: anim },
+  };
+  const image = {} as HTMLImageElement;
+  registerSpriteAtlas("swordsman", atlas, image);
+  expect(draw(state).images).toEqual([[image, 48, 0, 48, 60, -22, -54, 48, 60]]);
+  p.classId = "mage";
+  expect(draw(state).images).toEqual([]);
+});
