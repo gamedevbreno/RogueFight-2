@@ -9,6 +9,8 @@ import tankAtlas from "../public/sprites/tank.json";
 import chaserEliteAtlas from "../public/sprites/chaserElite.json";
 import shooterEliteAtlas from "../public/sprites/shooterElite.json";
 import summonerAtlas from "../public/sprites/summoner.json";
+import minibossAtlas from "../public/sprites/miniboss.json";
+import bossAtlas from "../public/sprites/boss.json";
 import { isMuted, playSfx, setMuted, unlockAudio } from "./audio/sfx";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
 import { createInput } from "./core/input";
@@ -133,6 +135,8 @@ void loadSprite("tank", tankAtlas);
 void loadSprite("chaserElite", chaserEliteAtlas);
 void loadSprite("shooterElite", shooterEliteAtlas);
 void loadSprite("summoner", summonerAtlas);
+void loadSprite("miniboss", minibossAtlas);
+void loadSprite("boss", bossAtlas);
 loop.start();
 
 // Só no servidor de desenvolvimento: inspeção pelo console. Não entra no build.
