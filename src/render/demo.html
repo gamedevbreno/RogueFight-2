@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RogueFight 2 · Galeria de telas</title>
+  <script type="importmap">
+    { "imports": { "/src/progression/upgrades.ts": "/src/render/demoProgression.ts" } }
+  </script>
+  <style>
+    * { box-sizing:border-box }
+    body { background:#070e17; color:#e8eff7; font:15px system-ui,sans-serif; margin:0 }
+    main { width:min(1280px,96vw); margin:2vh auto }
+    header, nav { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px }
+    header { justify-content:space-between; color:#93a7b9 }
+    h1 { font-size:18px; color:#fff; margin:0 }
+    nav { margin:16px 0; gap:4px }
+    a { text-decoration:none; color:#bacad9; padding:7px 12px; border-radius:6px }
+    a:hover { background:#183343 }
+    a[aria-current] { background:#91e8dd; color:#0b1e25; font-weight:700 }
+    canvas { display:block; width:100%; height:auto }
+    output { display:block; margin:10px 0; color:#fdcf87; font-variant-numeric:tabular-nums }
+    .capture main { width:min(100vw,177.777778vh); margin:0 auto }
+    .capture header, .capture nav, .capture output { display:none }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>RogueFight 2 · Galeria de telas</h1>
+      <span>Prévia sem jogabilidade · Use ← → ou as teclas 1 a 9 para trocar de tela</span>
+    </header>
+    <nav aria-label="Cenários"></nav>
+    <canvas width="1280" height="720" aria-label="Prévia do jogo"></canvas>
+    <output></output>
+  </main>
+  <script type="module" src="./demo.ts"></script>
+</body>
+</html>
