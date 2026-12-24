@@ -16,7 +16,7 @@ Estado: **congelado** em 2026-12-23. Só o Arquiteto muda, e toda mudança gera 
 | `combat/` | `core/` |
 | `ai/` | `core/`, `world/`, `entities/enemies/index.ts` |
 | `entities/` | `core/`, `ai/` (inimigos), `entities/player.ts` (classes) |
-| `render/` | `core/` |
+| `render/` | `core/`; só leitura de `progression/upgrades.ts` (`META_UNLOCKS`, `isClassUnlocked`) e de `audio/sfx.ts` (`isMuted`) |
 | `game/` | todos |
 
 Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`.
