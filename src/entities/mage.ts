@@ -1,4 +1,98 @@
-// Esqueleto. Implementação: tarefa 05.
-import type { PlayerClassDef } from "../core/types";
-// export const MAGE: PlayerClassDef = { ... }
+import type { Player, PlayerClassDef, PlayerStats, Vec2, World } from "../core/types";
+import { updatePlayerBase } from "./player";
+
 export type MageDef = PlayerClassDef & { readonly id: "mage" };
+
+const RADIUS = 16;
+const BASE_STATS: Readonly<PlayerStats> = {
+  maxHp: 70, moveSpeed: 260, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
+  dashCharges: 1, dashCooldown: 1.2, dashDamage: 0, abilityCooldownMul: 1,
+  extraProjectiles: 0, projectileBounces: 1, projectilePierce: 0,
+  maxMana: 100, manaPerHit: 5, essenceMul: 1,
+};
+const BASIC = {
+  tag: "mage.basic", damage: 24, knockback: 45, speed: 900, radius: 6, life: 3,
+  cooldown: 0.3, animation: 0.15, spread: Math.PI / 18, // 10° entre tiros adjacentes
+};
+const BLAST = {
+  tag: "mage.blast", damage: 90, knockback: 340, radius: 140,
+  cost: 40, cooldown: 5, delay: 0.25, animation: 0.3,
+};
+
+function shoot(player: Player, world: World): void {
+  const { stats, facing } = player;
+  const count = 1 + stats.extraProjectiles;
+  for (let i = 0; i < count; i++) {
+    const angle = (i - (count - 1) / 2) * BASIC.spread;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    world.commands.push({
+      type: "projectile",
+      spec: {
+        sourceId: player.id, sourceKind: player.classId, team: player.team,
+        kind: "projectile", tag: BASIC.tag, pos: { ...player.pos },
+        vel: {
+          x: (facing.x * cos - facing.y * sin) * BASIC.speed,
+          y: (facing.x * sin + facing.y * cos) * BASIC.speed,
+        },
+        radius: BASIC.radius * stats.areaMul, life: BASIC.life,
+        amount: BASIC.damage * stats.damageMul, knockback: BASIC.knockback * stats.knockbackMul,
+        bounces: stats.projectileBounces, pierce: stats.projectilePierce,
+      },
+    });
+  }
+  world.commands.push({ type: "sfx", name: "shoot" });
+  player.attackCooldown = BASIC.cooldown / stats.attackSpeedMul;
+}
+
+function blast(player: Player, aim: Vec2, world: World): void {
+  const { stats } = player;
+  world.commands.push({
+    type: "area",
+    attack: {
+      sourceId: player.id, sourceKind: player.classId, team: player.team,
+      kind: "explosion", tag: BLAST.tag,
+      shape: { type: "circle", center: { ...aim }, radius: BLAST.radius * stats.areaMul },
+      amount: BLAST.damage * stats.damageMul, knockback: BLAST.knockback * stats.knockbackMul,
+      delay: BLAST.delay, active: 0, followSource: false, cancelOnSourceDeath: false,
+    },
+  });
+  player.mana -= BLAST.cost;
+  player.abilityCooldown = BLAST.cooldown * stats.abilityCooldownMul;
+}
+
+export const MAGE: PlayerClassDef = {
+  id: "mage",
+  name: "Mago",
+  description: "Projéteis ricocheteiam e recuperam mana ao acertar. Explosão na mira.",
+  radius: RADIUS,
+  baseStats: BASE_STATS,
+  update(player, input, world, dt) {
+    updatePlayerBase(player, input, world, dt);
+    if (!player.alive) return;
+
+    // stepWorld limpa os eventos após todas as entidades lerem o tick anterior.
+    const { stats, anim } = player;
+    for (const event of world.events) {
+      if (event.type === "hit" && event.damage.sourceId === player.id && event.damage.tag === BASIC.tag) {
+        player.mana = Math.min(stats.maxMana, player.mana + stats.manaPerHit);
+      }
+    }
+
+    const firing = input.attack && player.attackCooldown === 0;
+    const casting = input.ability && player.abilityCooldown === 0 && player.mana >= BLAST.cost;
+    if (firing) shoot(player, world);
+    if (casting) blast(player, input.aim, world);
+
+    // Ações independentes, com prioridade visual para o dash e depois a explosão.
+    if (player.dash.time > 0) return;
+    if ((anim.name === "attack" && anim.time >= BASIC.animation) ||
+        (anim.name === "ability" && anim.time >= BLAST.animation)) {
+      anim.name = "idle";
+      anim.time = 0;
+    }
+    if (casting || (firing && anim.name !== "ability")) {
+      anim.name = casting ? "ability" : "attack";
+      anim.time = 0;
+    }
+  },
+};
