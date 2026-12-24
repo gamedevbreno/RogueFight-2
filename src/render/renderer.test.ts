@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { DEATH_SCENE } from "../core/constants";
 import type { GameState, Screen, SpriteAtlas, UiAction } from "../core/types";
@@ -13,6 +13,7 @@ vi.mock("../audio/sfx", () => ({ isMuted: () => false }));
 type Path = [string, ...number[]][];
 class FakeCanvas {
   stack = 0;
+  saved: number[] = [];
   fillStyle = "";
   paths: { path: Path; color: string; opacity: number }[] = [];
   globalAlpha = 1;
@@ -20,8 +21,13 @@ class FakeCanvas {
   texts: string[] = [];
   positions: number[][] = [];
   images: unknown[][] = [];
-  save() { this.stack++; }
-  restore() { if (--this.stack < 0) throw new Error("restore sem save"); }
+  shadowOffsetX = 0;
+  shadows: number[] = [];
+  save() { this.stack++; this.saved.push(this.shadowOffsetX); }
+  restore() {
+    if (--this.stack < 0) throw new Error("restore sem save");
+    this.shadowOffsetX = this.saved.pop()!;
+  }
   translate(x: number, y: number) { this.positions.push([x, y]); }
   createLinearGradient() { return { addColorStop() {} }; }
   measureText(s: string) { return { width: s.length * 9 }; }
@@ -32,7 +38,8 @@ class FakeCanvas {
   arc(...args: number[]) { this.path.push(["A", ...args]); }
   ellipse(...args: number[]) { this.path.push(["E", ...args]); }
   fill() { this.paths.push({ path: this.path, color: this.fillStyle, opacity: this.globalAlpha }); }
-  drawImage(...args: unknown[]) { this.images.push(args); }
+  drawImage(...args: unknown[]) { this.images.push(args); this.shadows.push(this.shadowOffsetX); }
+  getTransform() { return { a: 1.5 }; }
   fillRect() {}
   strokeRect() {}
   stroke() {}
@@ -244,4 +251,93 @@ it("na morte, mostra o corpo e só depois o painel e os botões", () => {
   p.anim.time = DEATH_SCENE;
   expect(draw(state).texts).toContain("Derrota");
   expect(layoutButtons(state)).toHaveLength(2);
+});
+
+describe("personagens na interface", () => {
+  const image = {} as HTMLImageElement;
+  const frames = [0, 1, 2].map(i => ({ x: i * 128, y: 0, w: 128, h: 128 }));
+  const anim = { fps: 10, loop: true, frames: { right: frames, left: frames, up: frames, down: frames } };
+  const atlas: SpriteAtlas = {
+    image: "hero.png", pivot: { x: 64, y: 88 },
+    anims: { walk: anim, idle: anim, attack: anim, dash: anim, death: anim, hurt: anim, ability: anim },
+  };
+  const now = vi.spyOn(performance, "now");
+  afterEach(() => { now.mockReset(); });
+
+  const frameXs = (ctx: FakeCanvas) => ctx.images.map(i => i[1]);
+  const onlyText = (state: GameState) => draw(state).texts.join(" | ");
+
+  // Vem antes de registrar o atlas da maga e o do inimigo: aqui eles ainda não existem.
+  it("sem atlas, escolha de classe, morte e vitória continuam completas", () => {
+    expect(onlyText(demoState("classSelect"))).toContain("Maga");
+    const death = demoState("death");
+    death.run!.lastHit!.sourceKind = "sem-atlas";
+    expect(onlyText(death)).toContain("Guardião do abismo");
+    const victory = demoState("victory");
+    victory.world!.enemies.length = 0;
+    const ctx = draw(victory);
+    expect(ctx.images).toEqual([]);
+    expect(ctx.texts).toContain("Vitória");
+  });
+
+  it("anima o idle pelo relógio e mostra a classe bloqueada só em silhueta", () => {
+    registerSpriteAtlas("swordsman", atlas, image);
+    registerSpriteAtlas("mage", atlas, image);
+    const state = demoState("classSelect");
+    freeze(state);
+    now.mockReturnValue(0);
+    const first = draw(state);
+    now.mockReturnValue(100);
+    const second = draw(state);
+    expect(new Set(frameXs(first))).toEqual(new Set([0]));
+    expect(new Set(frameXs(second))).toEqual(new Set([128]));
+    // A sombra volta uma tela inteira, em pixels do canvas.
+    expect(first.shadows.filter(x => x > 0)).toEqual([VIEW_WIDTH * 1.5]);
+
+    const unlocked = demoState("classSelect");
+    unlocked.save.unlocks.mage = 1;
+    expect(draw(unlocked).shadows.every(x => x === 0)).toBe(true);
+  });
+
+  it("na morte, desenha o inimigo; na desistência, não, mesmo com lastHit", () => {
+    const state = demoState("death");
+    state.world = null;
+    state.run!.lastHit!.sourceKind = "retrato";
+    registerSpriteAtlas("retrato", atlas, image);
+    freeze(state);
+    expect(draw(state).images.length).toBeGreaterThan(0);
+
+    const quit = demoState("death");
+    quit.world = null;
+    quit.run!.lastHit!.sourceKind = "retrato";
+    if (quit.screen.id === "death") quit.screen.summary.killedBy = null;
+    const ctx = draw(quit);
+    expect(ctx.images).toEqual([]);
+    expect(ctx.texts).toContain("Partida abandonada");
+    expect(ctx.texts).not.toContain("GOLPE FINAL");
+  });
+
+  it("diz quanto falta para o desbloqueio mais barato fora do alcance", () => {
+    const state = demoState("death");
+    if (state.screen.id !== "death") throw new Error(state.screen.id);
+    expect(onlyText(state)).toContain("Faltam 7 fragmentos para Segundo Fôlego");
+    state.screen.summary.affordable = [];
+    state.save.fragments = 8;
+    expect(onlyText(state)).toContain("Falta 1 fragmento para Arsenal Proibido");
+    state.save.unlocks = { hp: 5, mage: 1, pool: 1, dash: 1, techniques: 1 };
+    expect(onlyText(state)).toContain("Você já tem todos os desbloqueios.");
+  });
+
+  it("na vitória, mostra o personagem e os upgrades da run", () => {
+    const state = demoState("victory");
+    state.run!.upgrades.removido = 2; // id que não existe mais: ignorado
+    freeze(state);
+    const ctx = draw(state);
+    expect(ctx.images.length).toBeGreaterThan(0);
+    expect(ctx.texts).toContain("Força bruta  ×3");
+    expect(ctx.texts).toContain("Eco arcano  ×1");
+    expect(ctx.texts.join(" ")).not.toContain("Agilidade");
+    expect(ctx.texts.filter(t => t.includes("×"))).toHaveLength(2);
+    expect(onlyText({ ...state, run: { ...state.run!, upgrades: {} } })).toContain("Nenhuma melhoria nesta partida.");
+  });
 });

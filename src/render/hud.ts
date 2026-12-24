@@ -1,7 +1,8 @@
 import { isMuted } from "../audio/sfx";
 import { DEATH_SCENE, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
-import type { ClassId, GameState, Rarity, UiAction, UiButton } from "../core/types";
-import { META_UNLOCKS, isClassUnlocked } from "../progression/upgrades";
+import type { AnimState, ClassId, GameState, Rarity, RunSummary, UiAction, UiButton } from "../core/types";
+import { META_UNLOCKS, UPGRADES, isClassUnlocked } from "../progression/upgrades";
+import { drawSprite, type SpriteId } from "./sprites";
 
 type Ctx = CanvasRenderingContext2D;
 type State = Readonly<GameState>;
@@ -16,7 +17,7 @@ const PURPLE = "#be9cff";
 const TAU = Math.PI * 2;
 const classes = {
   swordsman: { name: "Espadachim", description: "Três cortes, dash ofensivo e giro de lâmina.", style: "CORPO A CORPO" },
-  mage: { name: "Mago", description: "Tiros que ricocheteiam e recuperam mana. Explosão na mira.", style: "À DISTÂNCIA" },
+  mage: { name: "Maga", description: "Tiros que ricocheteiam e recuperam mana. Explosão na mira.", style: "À DISTÂNCIA" },
 };
 const damage = {
   melee: "golpe corpo a corpo", projectile: "projétil", explosion: "explosão", dash: "dash", contact: "investida",
@@ -108,6 +109,7 @@ const BODY = '17px "Segoe UI", Arial, sans-serif';
 const MEDIUM = 'bold 21px "Segoe UI", Arial, sans-serif';
 const LARGE = 'bold 28px "Segoe UI", Arial, sans-serif';
 const TITLE = '54px Impact, "Arial Black", sans-serif';
+const TITLE_SMALL = '34px Impact, "Arial Black", sans-serif';
 const HERO = '86px Impact, "Arial Black", sans-serif';
 
 function text(c: Ctx, value: string, x: number, y: number, font: string, color = WHITE,
@@ -306,6 +308,54 @@ function crest(c: Ctx, x: number, y: number, scale: number, color: string, mage 
   c.restore();
 }
 
+// Animação dos retratos. Só o desenho lê este relógio; nada volta para o estado.
+const idle: AnimState = { name: "idle", time: 0 };
+const FRONT = { x: 0, y: 1 };
+function portraitTime(): number {
+  return performance.now() / 1000;
+}
+
+/** Personagem parado, de frente, com os pés em (x, y). Devolve false sem atlas. */
+function portrait(c: Ctx, id: SpriteId, x: number, y: number, scale: number): boolean {
+  idle.time = portraitTime();
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  const drawn = drawSprite(c, id, FRONT, idle);
+  c.restore();
+  return drawn;
+}
+
+/**
+ * Só a sombra do personagem: ele é desenhado uma tela à esquerda e a sombra volta ao lugar.
+ * O deslocamento da sombra ignora a transformação do contexto, por isso é em pixels do canvas.
+ */
+function silhouette(c: Ctx, id: SpriteId, x: number, y: number, scale: number, color: string): boolean {
+  c.save();
+  c.shadowColor = color;
+  c.shadowBlur = 0;
+  c.shadowOffsetX = W * c.getTransform().a;
+  const drawn = portrait(c, id, x - W, y, scale);
+  c.restore();
+  return drawn;
+}
+
+/** O atlas só responde ao desenhar: a prova fica fora da tela. */
+function hasSprite(c: Ctx, id: SpriteId): boolean {
+  return portrait(c, id, -W, 0, 1);
+}
+
+/** Luz e chão atrás de um retrato com os pés em (x, y). */
+function stage(c: Ctx, x: number, y: number, scale: number, color: string): void {
+  c.save();
+  c.globalAlpha = 0.14;
+  c.fillStyle = color;
+  c.beginPath(); c.arc(x, y - 34 * scale, 38 * scale, 0, TAU); c.fill();
+  c.globalAlpha = 0.45;
+  c.beginPath(); c.ellipse(x, y, 32 * scale, 8 * scale, 0, 0, TAU); c.fill();
+  c.restore();
+}
+
 function heading(c: Ctx, eyebrow: string, title: string, y: number, color = GOLD): void {
   text(c, eyebrow, 640, y - 54, LABEL, color);
   text(c, title, 640, y, TITLE, WHITE);
@@ -333,6 +383,96 @@ function menu(c: Ctx, state: State): void {
   }
 }
 
+function stats(c: Ctx, r: RunSummary, x: number, y: number, step: number): void {
+  const values = [r.floor, time(r.time), r.kills, "+" + r.fragmentsEarned];
+  const names = ["ANDAR", "TEMPO", "ABATES", "FRAGMENTOS"];
+  for (let i = 0; i < 4; i++) {
+    text(c, names[i]!, x + step * i, y, SMALL, GRAY);
+    text(c, String(values[i]), x + step * i, y + 35, LARGE, i === 3 ? GOLD : WHITE);
+  }
+}
+
+/** Quem matou. Sem atlas, o texto ocupa o centro sozinho. */
+function killer(c: Ctx, state: State, by: NonNullable<RunSummary["killedBy"]>): void {
+  const kind = state.run?.lastHit?.sourceKind;
+  const drawn = kind !== undefined && hasSprite(c, kind);
+  if (drawn) {
+    // A arte acompanha o raio: chefes encolhem para caber na mesma faixa.
+    const radius = state.world?.enemies.find(e => e.kind === kind)?.radius ?? 20;
+    stage(c, 440, 284, 1.2, RED);
+    portrait(c, kind, 440, 284, Math.min(1.4, 21 / radius));
+  }
+  const x = drawn ? 700 : 640, width = drawn ? 400 : 580;
+  text(c, "GOLPE FINAL", x, 206, SMALL, RED);
+  text(c, by.name, x, 241, TITLE_SMALL, WHITE, "center", width);
+  text(c, "Causa: " + damage[by.kind], x, 278, BODY, GRAY, "center", width);
+}
+
+function plural(n: number): string {
+  return n === 1 ? "Falta 1 fragmento" : "Faltam " + n + " fragmentos";
+}
+
+function defeat(c: Ctx, state: State, r: RunSummary): void {
+  plate(c, 256, 72, 768, 580, "#0e1c31", RED);
+  heading(c, "FIM DA PARTIDA", "Derrota", 149, RED);
+  plate(c, 334, 187, 612, 112, INK, r.killedBy ? "#854453" : "#466277");
+  if (r.killedBy) killer(c, state, r.killedBy);
+  else {
+    text(c, "Partida abandonada", 640, 230, LARGE);
+    text(c, "Você desistiu pela pausa.", 640, 265, BODY, GRAY);
+  }
+  stats(c, r, 392, 330, 165);
+  c.fillStyle = "#384961"; c.fillRect(334, 394, 612, 1);
+
+  // O mais barato que ainda não cabe no bolso; o que já cabe aparece na lista de disponíveis.
+  const { fragments, unlocks } = state.save;
+  let next: (typeof META_UNLOCKS)[number] | null = null;
+  for (const def of META_UNLOCKS) {
+    if ((unlocks[def.id] ?? 0) >= def.maxLevel || def.cost <= fragments) continue;
+    if (!next || def.cost < next.cost) next = def;
+  }
+  const ready = r.affordable.map(a => a.name).join("  •  ");
+  let y = ready && next ? 420 : 445;
+  if (ready) {
+    text(c, "DESBLOQUEIOS DISPONÍVEIS", 640, y, SMALL, MINT);
+    text(c, ready, 640, y + 25, LABEL, WHITE, "center", 612);
+    y += 60;
+  }
+  if (next) {
+    text(c, "PRÓXIMO DESBLOQUEIO", 640, y, SMALL, GOLD);
+    text(c, plural(next.cost - fragments) + " para " + next.name, 640, y + 25, LABEL, WHITE, "center", 612);
+    meter(c, 440, y + 44, 400, 8, fragments, next.cost, GOLD);
+  } else if (!ready) text(c, "Você já tem todos os desbloqueios.", 640, y + 20, LABEL, MINT);
+}
+
+function victory(c: Ctx, state: State, r: RunSummary): void {
+  plate(c, 256, 72, 768, 580, "#0e1c31", GOLD);
+  const id = state.run?.classId ?? "swordsman";
+  if (hasSprite(c, id)) {
+    stage(c, 385, 316, 2.8, GOLD);
+    portrait(c, id, 385, 316, 3);
+  } else crest(c, 385, 210, 0.75, id === "mage" ? MINT : GOLD, id === "mage");
+  text(c, "CHEFÃO DERROTADO", 740, 112, LABEL, GOLD);
+  text(c, "Vitória", 740, 163, TITLE);
+  text(c, "Você venceu os dez andares.", 740, 210, BODY, GRAY);
+  stats(c, r, 566, 256, 116);
+
+  c.fillStyle = "#384961"; c.fillRect(288, 341, 704, 1);
+  text(c, "MELHORIAS DA PARTIDA", 640, 362, SMALL, GOLD);
+  const owned = UPGRADES.filter(u => (state.run?.upgrades[u.id] ?? 0) > 0);
+  if (!owned.length) text(c, "Nenhuma melhoria nesta partida.", 640, 430, BODY, GRAY);
+  const columns = Math.min(3, owned.length), rows = Math.ceil(owned.length / 3);
+  const step = Math.min(30, 132 / rows);
+  const left = 640 - columns * 117, top = 448 - step * (rows - 1) / 2;
+  owned.forEach((u, i) => {
+    const x = left + (i % 3) * 234, y = top + Math.floor(i / 3) * step;
+    gem(c, x + 16, y, 7, rarityColor[u.rarity]);
+    text(c, u.name + "  ×" + state.run!.upgrades[u.id], x + 32, y, LABEL, WHITE, "left", 196);
+  });
+  const ready = r.affordable.map(a => a.name).join("  •  ");
+  if (ready) text(c, "Já pode desbloquear: " + ready, 640, 537, SMALL, MINT, "center", 704);
+}
+
 function backdrop(c: Ctx, state: State): void {
   const s = state.screen;
   if (s.id === "menu") return menu(c, state);
@@ -357,26 +497,8 @@ function backdrop(c: Ctx, state: State): void {
       heading(c, floor + "     •     " + time(state.run?.time ?? 0), "Pausa", 222);
       text(c, "Desistir encerra a partida.", 640, 542, BODY, GRAY);
       break;
-    case "death":
-    case "victory": {
-      const { summary: r } = s;
-      const win = s.id === "victory", color = win ? GOLD : RED;
-      plate(c, 256, 72, 768, 580, "#0e1c31", color);
-      heading(c, win ? "CHEFÃO DERROTADO" : "FIM DA PARTIDA", win ? "Vitória" : "Derrota", 198, color);
-      const reason = r.killedBy ? r.killedBy.name + "  •  " + damage[r.killedBy.kind] : "Partida abandonada";
-      text(c, win ? "Você venceu os dez andares." : reason, 640, 257, MEDIUM, color, "center", 680);
-      const stats = [r.floor, time(r.time), r.kills, "+" + r.fragmentsEarned];
-      const names = ["ANDAR", "TEMPO", "ABATES", "FRAGMENTOS"];
-      for (let i = 0; i < 4; i++) {
-        const x = 392 + 165 * i;
-        text(c, names[i]!, x, 326, SMALL, GRAY);
-        text(c, String(stats[i]), x, 367, LARGE, i === 3 ? GOLD : WHITE);
-      }
-      c.fillStyle = "#384961"; c.fillRect(334, 410, 612, 1);
-      text(c, "DESBLOQUEIOS DISPONÍVEIS", 640, 448, SMALL, MINT);
-      wrap(c, r.affordable.map(a => a.name).join("   •   ") || "Junte mais fragmentos na próxima partida.", 640, 481, 630);
-      break;
-    }
+    case "death": defeat(c, state, s.summary); break;
+    case "victory": victory(c, state, s.summary); break;
   }
 }
 
@@ -402,7 +524,11 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
       const cls = classes[action.classId];
       const color = action.classId === "mage" ? MINT : GOLD;
       plate(c, x, y, w, h, "#0d192bf5", enabled ? color : GRAY);
-      crest(c, cx, y + 101, 0.58, color, action.classId === "mage");
+      if (hasSprite(c, action.classId)) {
+        stage(c, cx, y + 168, 2, enabled ? color : GRAY);
+        if (enabled) portrait(c, action.classId, cx, y + 168, 2);
+        else silhouette(c, action.classId, cx, y + 168, 2, "#070d18");
+      } else crest(c, cx, y + 101, 0.58, color, action.classId === "mage");
       text(c, cls.style, cx, y + 197, SMALL, color);
       text(c, label, cx, y + 231, LARGE);
       wrap(c, cls.description, cx, y + 269, w - 55);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "../core/rng";
 import type { ClassId, PlayerStats, Rarity, SaveData, UpgradeDef } from "../core/types";
-import { emptySave } from "./save";
+import { emptySave, loadSave } from "./save";
 import {
   META_UNLOCKS, UPGRADES, buyUnlock, computeStats, isClassUnlocked, rollOffers, rollShop,
 } from "./upgrades";
@@ -113,7 +113,7 @@ describe("UPGRADES", () => {
     }
   });
 
-  it("projétil e mana são só do mago; dano do dash e empurrão, só do espadachim", () => {
+  it("projétil e mana são só da maga; dano do dash e empurrão, só do espadachim", () => {
     const exclusive: Partial<Record<keyof PlayerStats, ClassId>> = {
       extraProjectiles: "mage", projectileBounces: "mage", projectilePierce: "mage", maxMana: "mage",
       manaPerHit: "mage", dashDamage: "swordsman", knockbackMul: "swordsman",
@@ -278,13 +278,23 @@ describe("rollShop", () => {
 });
 
 describe("meta-progressão", () => {
-  it("espadachim é livre e mago precisa do desbloqueio", () => {
+  it("espadachim é livre e maga precisa do desbloqueio", () => {
     expect(isClassUnlocked(emptySave(), "swordsman")).toBe(true);
     expect(isClassUnlocked(emptySave(), "mage")).toBe(false);
     expect(isClassUnlocked(saveWith({ class_mage: 1 }), "mage")).toBe(true);
   });
 
-  it("o mago custa duas runs que limpam até o mini-boss", () => {
+  it("save gravado quando a classe se chamava Mago continua com ela liberada", () => {
+    const text = '{"version":1,"fragments":3,"unlocks":{"class_mage":1},"bestFloor":6,"runsPlayed":9,"totalTime":800}';
+    const { data, warning } = loadSave({ getItem: () => text, setItem() {}, removeItem() {} });
+    expect(warning).toBeNull();
+    expect(isClassUnlocked(data, "mage")).toBe(true);
+    const def = META_UNLOCKS.find((m) => m.id === "class_mage")!;
+    expect(def.name).toBe("Maga");
+    expect(def.description).toContain("classe Maga");
+  });
+
+  it("a maga custa duas runs que limpam até o mini-boss", () => {
     const shortRun = 4 * 1 + 5;
     expect(META_UNLOCKS.find((m) => m.id === "class_mage")?.cost).toBe(2 * shortRun);
   });
