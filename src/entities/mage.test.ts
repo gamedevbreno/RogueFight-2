@@ -33,7 +33,7 @@ function explosion(world: World) {
   return command.attack;
 }
 
-describe("Mago", () => {
+describe("Maga", () => {
   it("começa com vida e mana cheias e usa o movimento da base", () => {
     const world = setup();
     expect(world.player).toMatchObject({ classId: "mage", hp: 70, maxHp: 70, mana: 100 });

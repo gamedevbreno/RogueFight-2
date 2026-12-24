@@ -145,13 +145,13 @@ export const UPGRADES: readonly UpgradeDef[] = [
 /**
  * `cost` é o preço de cada nível, em fragmentos.
  *
- * Mago: uma run curta limpa a metade da run e cai logo após o mini-boss. São 4 andares comuns (4)
+ * Maga: uma run curta limpa a metade da run e cai logo após o mini-boss. São 4 andares comuns (4)
  * mais o mini-boss (5) = 9 fragmentos; duas runs = 18.
  */
 export const META_UNLOCKS: readonly MetaUnlockDef[] = [
   {
-    id: "class_mage", name: "Mago", cost: 18, maxLevel: 1,
-    description: "Libera a classe Mago: ataca à distância, com pouca vida e muito dano.",
+    id: "class_mage", name: "Maga", cost: 18, maxLevel: 1,
+    description: "Libera a classe Maga: ataca à distância, com pouca vida e muito dano.",
     effect: { type: "class", classId: "mage" },
   },
   {

@@ -7,14 +7,14 @@ import type {
 } from "../core/types";
 
 export const demoUnlocks: readonly MetaUnlockDef[] = [
-  { id: "mage", name: "Mago", description: "Libera a classe Mago.", cost: 12, maxLevel: 1, effect: { type: "class", classId: "mage" } },
+  { id: "mage", name: "Maga", description: "Libera a classe Maga.", cost: 12, maxLevel: 1, effect: { type: "class", classId: "mage" } },
   { id: "hp", name: "Vitalidade", description: "+10 de vida inicial por nível.", cost: 6, maxLevel: 5, effect: { type: "maxHp", perLevel: 10 } },
   { id: "pool", name: "Arsenal Proibido", description: "Libera Dança de Batalha e Pacto de Vidro nas ofertas de melhorias.", cost: 9, maxLevel: 1, effect: { type: "pool" } },
   { id: "dash", name: "Segundo Fôlego", description: "+1 carga de dash.", cost: 25, maxLevel: 1, effect: { type: "dashCharge", perLevel: 1 } },
   { id: "techniques", name: "Técnicas Secretas", description: "Libera Passo Relâmpago e Maestria nas ofertas de melhorias.", cost: 12, maxLevel: 1, effect: { type: "pool" } },
 ];
 
-const offers: UpgradeDef[] = [
+export const demoUpgrades: UpgradeDef[] = [
   { id: "force", name: "Força bruta", description: "Seus ataques causam 15% a mais de dano.", rarity: "common", maxStacks: 5, apply: s => ({ ...s }) },
   { id: "echo", name: "Eco arcano", description: "Dispare um projétil extra a cada ataque.", rarity: "epic", maxStacks: 2, apply: s => ({ ...s }) },
   { id: "haste", name: "Agilidade", description: "Reduza em 20% a recarga do dash.", rarity: "rare", maxStacks: 3, apply: s => ({ ...s }) },
@@ -120,12 +120,12 @@ export function demoState(id: Screen["id"], stress = false): GameState {
   };
   let screen: Screen;
   switch (id) {
-    case "upgrade": screen = { id, offers }; break;
+    case "upgrade": screen = { id, offers: demoUpgrades }; break;
     case "shop":
       screen = { id, items: [
-        { type: "upgrade", upgrade: offers[2]!, cost: 45, sold: false },
+        { type: "upgrade", upgrade: demoUpgrades[2]!, cost: 45, sold: false },
         { type: "heal", fraction: 0.3, cost: 30, sold: true },
-        { type: "upgrade", upgrade: offers[1]!, cost: 120, sold: false },
+        { type: "upgrade", upgrade: demoUpgrades[1]!, cost: 120, sold: false },
       ] };
       break;
     case "death": case "victory": screen = { id, summary }; break;
@@ -137,7 +137,10 @@ export function demoState(id: Screen["id"], stress = false): GameState {
     saveWarning: id === "menu" ? "Salvamento indisponível. O progresso vale só nesta sessão." : null,
     run: inRun ? {
       seed: 32, classId: "mage", floor, endless: false, time: summary.time, essence: 84,
-      fragmentsEarned: summary.fragmentsEarned, kills: summary.kills, upgrades: {}, lastHit: null,
+      fragmentsEarned: summary.fragmentsEarned, kills: summary.kills, upgrades: id === "victory" ? { force: 3, echo: 1 } : {},
+      lastHit: id === "death" ? {
+        sourceId: 2, sourceKind: "boss", targetId: 1, amount: 20, kind: "melee", tag: "boss.slam",
+      } : null,
     } : null,
     world: inRun ? arena(stress, id === "upgrade" || id === "shop" || id === "victory", floor) : null,
     camera: { pos: center(), zoom: 1, viewport: pos(VIEW_WIDTH, VIEW_HEIGHT) },

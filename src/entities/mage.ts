@@ -64,7 +64,7 @@ function blast(player: Player, aim: Vec2, world: World): void {
 
 export const MAGE: PlayerClassDef = {
   id: "mage",
-  name: "Mago",
+  name: "Maga",
   description: "Projéteis ricocheteiam e recuperam mana ao acertar. Explosão na mira.",
   radius: RADIUS,
   baseStats: BASE_STATS,
