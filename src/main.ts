@@ -1,0 +1,105 @@
+/// <reference types="vite/client" />
+// Montagem no navegador: canvas, entrada, som, save e laço. As regras ficam em game/state.ts.
+import { isMuted, playSfx, setMuted, unlockAudio } from "./audio/sfx";
+import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
+import { createInput } from "./core/input";
+import { createLoop } from "./core/loop";
+import { createGame, createInputGuard, pauseGame, updateGame, type GameDeps } from "./game/state";
+import { loadSave, writeSave, type KeyValueStore } from "./progression/save";
+import { render } from "./render/renderer";
+
+const WARN_NOT_SAVED = "Não foi possível gravar o progresso neste navegador.";
+
+/** O simples acesso a localStorage pode lançar. Sem ele, o progresso vale até fechar a página. */
+function openStore(): KeyValueStore {
+  try {
+    return window.localStorage;
+  } catch {
+    const memory = new Map<string, string>();
+    return {
+      getItem: (key) => memory.get(key) ?? null,
+      setItem: (key, value) => { memory.set(key, value); },
+      removeItem: (key) => { memory.delete(key); },
+    };
+  }
+}
+
+const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
+const ctx = canvas.getContext("2d", { alpha: false })!;
+const store = openStore();
+const loaded = loadSave(store);
+const state = createGame(loaded.data, loaded.warning);
+const input = createInput(canvas);
+const guard = createInputGuard();
+
+const deps: GameDeps = {
+  persist(save) {
+    if (!writeSave(store, save)) state.saveWarning = WARN_NOT_SAVED;
+  },
+  playSfx,
+  toggleMute() { setMuted(!isMuted()); },
+  newSeed: () => Math.floor(Math.random() * 2 ** 32),
+};
+
+// ───────────── Tela ─────────────
+/** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
+function fitCanvas(): void {
+  const scale = Math.min(window.innerWidth / VIEW_WIDTH, window.innerHeight / VIEW_HEIGHT);
+  const width = VIEW_WIDTH * scale, height = VIEW_HEIGHT * scale;
+  const pixelsX = Math.max(1, Math.round(width * window.devicePixelRatio));
+  const pixelsY = Math.max(1, Math.round(height * window.devicePixelRatio));
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  if (canvas.width !== pixelsX) canvas.width = pixelsX;
+  if (canvas.height !== pixelsY) canvas.height = pixelsY;
+}
+
+// Conferido a cada quadro: arrastar a janela para outro monitor muda devicePixelRatio sem "resize".
+let fitted = "";
+function fitIfNeeded(): void {
+  const size = `${window.innerWidth} ${window.innerHeight} ${window.devicePixelRatio}`;
+  if (size === fitted) return;
+  fitted = size;
+  fitCanvas();
+}
+
+// ───────────── Laço ─────────────
+// O render interpola as entidades entre dois ticks; a câmera precisa do mesmo, ou tudo treme em 144 Hz.
+const cameraBefore = { ...state.camera.pos };
+
+const loop = createLoop({
+  update(dt) {
+    const { world } = state;
+    cameraBefore.x = state.camera.pos.x;
+    cameraBefore.y = state.camera.pos.y;
+    updateGame(state, guard(state.screen.id, input.sample(state.camera), dt), deps, dt);
+    if (state.world !== world) { // andar novo: a câmera pulou, não deslizou
+      cameraBefore.x = state.camera.pos.x;
+      cameraBefore.y = state.camera.pos.y;
+    }
+  },
+  render(fraction) {
+    fitIfNeeded();
+    // Com o mundo parado o acumulador continua girando: interpolar faria tudo vibrar atrás do menu.
+    const alpha = state.screen.id === "playing" ? fraction : 1;
+    ctx.setTransform(canvas.width / VIEW_WIDTH, 0, 0, canvas.height / VIEW_HEIGHT, 0, 0);
+    const { camera } = state;
+    const pos = {
+      x: cameraBefore.x + (camera.pos.x - cameraBefore.x) * alpha,
+      y: cameraBefore.y + (camera.pos.y - cameraBefore.y) * alpha,
+    };
+    render({ ...state, camera: { ...camera, pos } }, ctx, alpha);
+  },
+});
+
+// Sem foco o laço congela a simulação sozinho; aqui só se abre a tela de pausa.
+window.addEventListener("blur", () => pauseGame(state));
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(state); });
+// Em todo gesto, não só no primeiro: o navegador pode suspender o áudio de novo. Repetir não custa nada.
+window.addEventListener("pointerdown", unlockAudio);
+window.addEventListener("keydown", unlockAudio);
+
+loop.start();
+
+// Só no servidor de desenvolvimento: inspeção pelo console. Não entra no build.
+if (import.meta.env.DEV) Object.assign(window, { rf2: { state, loop } });

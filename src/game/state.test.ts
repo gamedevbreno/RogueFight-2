@@ -1,0 +1,386 @@
+import { describe, expect, it } from "vitest";
+import { spawnProjectile } from "../combat/projectiles";
+import { shot } from "../combat/testWorld";
+import type { Enemy, GameState, Screen, UiAction } from "../core/types";
+import { createEnemy, getEnemyDef } from "../entities/enemies/index";
+import { emptySave } from "../progression/save";
+import { UPGRADES } from "../progression/upgrades";
+import { layoutButtons } from "../render/hud";
+import { enterFloor, pendingEnemies } from "./run";
+import { createGame, createInputGuard, dispatch, MENU_GRACE, pauseGame, updateGame } from "./state";
+import { DT, fakeDeps, idle, startGame, type FakeDeps } from "./testBot";
+
+/** Leva a run direto ao começo de um andar. */
+function goTo(state: GameState, floor: number): void {
+  state.run!.floor = floor;
+  state.world = enterFloor(state.run!, state.save, state.world);
+  state.screen = { id: "playing" };
+}
+
+const tick = (state: GameState, deps: FakeDeps, extra = {}): void => updateGame(state, idle(extra), deps, DT);
+
+/** Tiro do jogador parado sobre o inimigo: passa pelo combate de verdade. */
+function kill(state: GameState, enemy: Enemy): void {
+  spawnProjectile(state.world!, shot({
+    sourceId: state.world!.player.id, amount: 1e9, pos: { ...enemy.pos }, vel: { x: 0, y: 0 },
+  }));
+}
+
+function hurtPlayer(state: GameState, amount: number, sourceKind = "tank"): void {
+  spawnProjectile(state.world!, shot({
+    sourceId: 99999, sourceKind, team: "enemy", amount, pos: { ...state.world!.player.pos }, vel: { x: 0, y: 0 },
+  }));
+}
+
+function clearFloor(state: GameState, deps: FakeDeps): void {
+  const world = state.world!;
+  for (let i = 0; i < 100 && (pendingEnemies(world) > 0 || world.enemies.length > 0); i++) {
+    for (const e of world.enemies) kill(state, e);
+    world.player.invuln = 1;
+    tick(state, deps);
+  }
+}
+
+function enterExit(state: GameState, deps: FakeDeps): void {
+  state.world!.player.pos = { ...state.world!.arena.exit.pos };
+  tick(state, deps);
+}
+
+/** Estado em cada tela, alcançado por um caminho real. */
+function at(id: Screen["id"], deps: FakeDeps): GameState {
+  if (id === "menu") return createGame(emptySave(), null);
+  if (id === "classSelect") {
+    const state = createGame(emptySave(), null);
+    dispatch(state, { type: "openClassSelect" }, deps);
+    return state;
+  }
+  const state = startGame(deps);
+  if (id === "pause") tick(state, deps, { pause: true });
+  if (id === "death") {
+    hurtPlayer(state, 1e6);
+    tick(state, deps);
+  }
+  if (id === "victory") {
+    goTo(state, 10);
+    clearFloor(state, deps);
+  }
+  if (id === "upgrade" || id === "shop") {
+    goTo(state, 3);
+    clearFloor(state, deps);
+    enterExit(state, deps);
+    if (id === "shop") dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
+  }
+  expect(state.screen.id).toBe(id);
+  return state;
+}
+
+const SCREENS: Screen["id"][] = ["menu", "classSelect", "playing", "upgrade", "shop", "pause", "death", "victory"];
+const ACTIONS: UiAction[] = [
+  { type: "openClassSelect" }, { type: "startRun", classId: "swordsman" }, { type: "buyUnlock", id: "class_mage" },
+  { type: "pickUpgrade", index: 0 }, { type: "buyItem", index: 0 }, { type: "leaveShop" }, { type: "resume" },
+  { type: "abandonRun" }, { type: "continueEndless" }, { type: "toMenu" }, { type: "toggleMute" },
+];
+/** Tela de destino por ação. Ação ausente é ignorada. */
+const EDGES: Record<Screen["id"], Partial<Record<UiAction["type"], Screen["id"]>>> = {
+  menu: { openClassSelect: "classSelect" },
+  classSelect: { toMenu: "menu", startRun: "playing" },
+  playing: {},
+  upgrade: { pickUpgrade: "shop" }, // andar 3
+  shop: { leaveShop: "playing" },
+  pause: { resume: "playing", abandonRun: "death" },
+  death: { openClassSelect: "classSelect", toMenu: "menu" },
+  victory: { continueEndless: "upgrade", toMenu: "menu" },
+};
+
+describe("máquina de estados", () => {
+  for (const from of SCREENS) for (const action of ACTIONS) {
+    const to = EDGES[from][action.type];
+    it(`${from}: ${action.type} ${to ? `leva a ${to}` : "é ignorada"}`, () => {
+      const deps = fakeDeps();
+      const state = at(from, deps);
+      const before = structuredClone({ screen: { ...state.screen, offers: 0, items: 0 }, save: state.save });
+      dispatch(state, action, deps);
+      expect(state.screen.id).toBe(to ?? from);
+      if (!to) expect({ screen: { ...state.screen, offers: 0, items: 0 }, save: state.save }).toEqual(before);
+      if (state.screen.id === "menu" || state.screen.id === "classSelect") {
+        expect([state.run, state.world]).toEqual([null, null]);
+      }
+    });
+  }
+
+  it("pausa por tecla ou perda de foco, volta com a mesma tecla, e o mundo não anda", () => {
+    const deps = fakeDeps();
+    const state = at("playing", deps);
+    pauseGame(state);
+    expect(state.screen.id).toBe("pause");
+    for (let i = 0; i < 5; i++) tick(state, deps, { move: { x: 1, y: 0 } });
+    expect([state.world!.tick, state.run!.time]).toEqual([0, 0]);
+    tick(state, deps, { pause: true });
+    expect(state.screen.id).toBe("playing");
+    const menu = at("menu", deps);
+    pauseGame(menu);
+    expect(menu.screen.id).toBe("menu");
+  });
+
+  it("andar que não é múltiplo de 3 pula a loja", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    clearFloor(state, deps);
+    enterExit(state, deps);
+    expect(state.screen.id).toBe("upgrade");
+    tick(state, deps, { choice: 2 });
+    expect([state.screen.id, state.run!.floor, state.world!.arena.floor]).toEqual(["playing", 2, 2]);
+  });
+
+  it("sem upgrades a oferecer, não trava numa tela vazia", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    for (const u of UPGRADES) state.run!.upgrades[u.id] = u.maxStacks;
+    goTo(state, 4);
+    clearFloor(state, deps);
+    enterExit(state, deps);
+    expect([state.screen.id, state.run!.floor]).toEqual(["playing", 5]);
+  });
+
+  it("classe bloqueada não começa", () => {
+    const deps = fakeDeps();
+    const state = at("classSelect", deps);
+    dispatch(state, { type: "startRun", classId: "mage" }, deps);
+    expect(state.screen.id).toBe("classSelect");
+  });
+
+  it("clique usa os botões do render, só os habilitados", () => {
+    const deps = fakeDeps();
+    const state = createGame(emptySave(), null);
+    const clickOn = (type: UiAction["type"]): void => {
+      const { rect } = layoutButtons(state).find((b) => b.action.type === type)!;
+      tick(state, deps, { click: true, pointer: { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 } });
+    };
+    clickOn("buyUnlock");
+    expect(state.save.unlocks).toEqual({});
+    tick(state, deps, { click: true, pointer: { x: 2, y: 2 } });
+    expect(state.screen.id).toBe("menu");
+    clickOn("openClassSelect");
+    expect(state.screen.id).toBe("classSelect");
+    clickOn("startRun");
+    expect(state.screen.id).toBe("playing");
+  });
+
+  it("compra desbloqueio, grava e não cobra duas vezes", () => {
+    const deps = fakeDeps();
+    const state = createGame({ ...emptySave(), fragments: 20 }, null);
+    dispatch(state, { type: "buyUnlock", id: "class_mage" }, deps);
+    dispatch(state, { type: "buyUnlock", id: "class_mage" }, deps);
+    expect([state.save.fragments, state.save.unlocks.class_mage, deps.saved.length]).toEqual([2, 1, 1]);
+  });
+});
+
+describe("fim do andar", () => {
+  it.each([[1, 1], [5, 5], [15, 5], [20, 15]])("andar %i limpo rende %i fragmentos uma única vez", (floor, reward) => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    goTo(state, floor);
+    clearFloor(state, deps);
+    expect(state.world!.exitOpen).toBe(true);
+    expect(deps.saved.at(-1)!.fragments).toBe(reward);
+    for (let i = 0; i < 30; i++) tick(state, deps);
+    enterExit(state, deps);
+    dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
+    expect([state.save.fragments, state.run!.fragmentsEarned]).toEqual([reward, reward]);
+  });
+
+  it("boss da fase 10 dá a vitória com invocados vivos, e o infinito não paga de novo", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    goTo(state, 10);
+    const world = state.world!;
+    const boss = world.enemies[0]!;
+    world.enemies.push(createEnemy(getEnemyDef("chaser"), world.nextId++, world.arena.enemySpawns[1]!, 10, boss.id));
+    kill(state, boss);
+    tick(state, deps);
+    expect(state.screen).toMatchObject({ id: "victory", summary: { floor: 10, killedBy: null, fragmentsEarned: 15 } });
+    expect(deps.saved.at(-1)!.fragments).toBe(15);
+    dispatch(state, { type: "continueEndless" }, deps);
+    dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
+    expect([state.run!.floor, state.run!.endless, state.save.fragments, state.screen.id]).toEqual([11, true, 15, "playing"]);
+  });
+
+  it("jogador e boss mortos no mesmo tick: vale a morte, sem fragmentos", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    goTo(state, 10);
+    kill(state, state.world!.enemies[0]!);
+    hurtPlayer(state, 1e6, "boss");
+    tick(state, deps);
+    expect(state.world!.enemies).toEqual([]);
+    expect(state.screen).toMatchObject({
+      id: "death", summary: { killedBy: { name: "Senhor da Arena", kind: "projectile" }, fragmentsEarned: 0 },
+    });
+    expect(state.save.fragments).toBe(0);
+  });
+
+  it("vencer o mini-boss cura 30% da vida máxima, sem passar dela", () => {
+    for (const [hp, expected] of [[20, 50], [90, 100]] as const) {
+      const deps = fakeDeps();
+      const state = startGame(deps);
+      goTo(state, 5);
+      state.world!.player.hp = hp;
+      kill(state, state.world!.enemies[0]!);
+      tick(state, deps);
+      expect(state.world!.player.hp).toBe(expected);
+    }
+  });
+
+  it("morrer registra o assassino, a run e o melhor andar", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    goTo(state, 2);
+    state.save.bestFloor = 7;
+    hurtPlayer(state, 1e6);
+    tick(state, deps);
+    expect(state.screen).toMatchObject({ id: "death", summary: { floor: 2, killedBy: { name: "Tanque" } } });
+    expect(deps.saved.at(-1)).toMatchObject({ bestFloor: 7, runsPlayed: 1, totalTime: DT });
+    expect(deps.sounds).toContain("hurt");
+  });
+
+  it("desistir é morte sem assassino, mesmo já ferido", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    hurtPlayer(state, 5);
+    tick(state, deps);
+    tick(state, deps, { pause: true });
+    dispatch(state, { type: "abandonRun" }, deps);
+    expect(state.screen).toMatchObject({ id: "death", summary: { killedBy: null } });
+  });
+});
+
+describe("essência e loja", () => {
+  function rewardFor(setup: (state: GameState, enemy: Enemy) => void): number {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    goTo(state, 4);
+    const enemy = createEnemy(getEnemyDef("tank"), state.world!.nextId++, state.world!.arena.enemySpawns[0]!, 4, null);
+    state.world!.enemies = [enemy];
+    setup(state, enemy);
+    tick(state, deps);
+    return state.run!.essence;
+  }
+
+  it("rende por abate, com o multiplicador, e nada por invocado ou autodestruição", () => {
+    expect(rewardFor((s, e) => kill(s, e))).toBe(4);
+    expect(rewardFor((s, e) => { s.world!.player.stats.essenceMul = 1.5; kill(s, e); })).toBe(6);
+    expect(rewardFor((s, e) => { e.summonerId = 42; kill(s, e); })).toBe(0);
+    expect(rewardFor((_, e) => {
+      e.kind = "bomber";
+      e.ai.state = "fuse";
+      e.ai.time = 10;
+    })).toBe(0);
+  });
+
+  it("essência fracionada fica inteira e certa na média", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    goTo(state, 1);
+    const { world, run } = state;
+    for (let i = 0; i < 1000; i++) {
+      world!.player.stats.essenceMul = 1.15;
+      world!.enemies = [createEnemy(getEnemyDef("chaser"), world!.nextId++, world!.arena.enemySpawns[0]!, 1, null)];
+      kill(state, world!.enemies[0]!);
+      tick(state, deps);
+      expect(Number.isInteger(run!.essence)).toBe(true);
+    }
+    expect(run!.essence).toBeGreaterThan(1100);
+    expect(run!.essence).toBeLessThan(1200);
+  });
+
+  it("compra upgrade e cura uma vez cada, sem ficar devendo", () => {
+    const deps = fakeDeps();
+    const state = at("shop", deps);
+    const items = state.screen.id === "shop" ? state.screen.items : [];
+    const heal = items.length - 1;
+    const { run, world } = state;
+    const cost = items[0]!.cost + items[heal]!.cost;
+    run!.essence = items[0]!.cost - 1;
+    dispatch(state, { type: "buyItem", index: 0 }, deps);
+    expect(items[0]!.sold).toBe(false);
+
+    run!.essence = cost + 500;
+    dispatch(state, { type: "buyItem", index: 0 }, deps);
+    dispatch(state, { type: "buyItem", index: 0 }, deps);
+    world!.player.hp = 1;
+    dispatch(state, { type: "buyItem", index: heal }, deps);
+    dispatch(state, { type: "buyItem", index: heal }, deps);
+    expect(run!.essence).toBe(500);
+    expect(world!.player.hp).toBeCloseTo(1 + world!.player.maxHp * 0.3);
+  });
+
+  it("não vende cura com a vida cheia", () => {
+    const deps = fakeDeps();
+    const state = at("shop", deps);
+    state.run!.essence = 999;
+    state.world!.player.hp = state.world!.player.maxHp;
+    dispatch(state, { type: "buyItem", index: 3 }, deps);
+    expect(state.run!.essence).toBe(999);
+  });
+});
+
+describe("atributos ao pegar upgrade", () => {
+  function pick(classId: "swordsman" | "mage", ids: string[], hp: number, mana = 0) {
+    const deps = fakeDeps();
+    const state = startGame(deps, classId, { unlocks: { class_mage: 1, pool_arsenal: 1 } });
+    const player = state.world!.player;
+    player.hp = hp;
+    player.mana = mana;
+    for (const id of ids) {
+      state.screen = { id: "upgrade", offers: [UPGRADES.find((u) => u.id === id)!] };
+      state.run!.floor = 3; // para na loja, com o mesmo mundo
+      dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
+    }
+    return player;
+  }
+
+  it("vida máxima maior sobe a atual pela diferença; menor só limita", () => {
+    const up = pick("swordsman", ["vitality"], 40);
+    expect([up.maxHp, up.hp]).toEqual([115, 55]);
+    const down = pick("swordsman", ["glass_cannon"], 90);
+    expect([down.maxHp, down.hp]).toEqual([75, 75]);
+    const low = pick("swordsman", ["glass_cannon"], 30);
+    expect(low.hp).toBe(30);
+  });
+
+  it("mana segue a mesma regra, e o cálculo parte sempre da base", () => {
+    const mage = pick("mage", ["mana_pool", "strength", "strength"], 70, 10);
+    expect([mage.stats.maxMana, mage.mana]).toEqual([120, 30]);
+    expect(mage.stats.damageMul).toBeCloseTo(1.2);
+  });
+});
+
+describe("createInputGuard", () => {
+  it("segura o ataque até soltar e descarta as bordas ao entrar no combate", () => {
+    const guard = createInputGuard();
+    const all = idle({ attack: true, dash: true, ability: true, pause: true, click: true, choice: 1 });
+    guard("upgrade", all, DT);
+    expect(guard("playing", all, DT)).toEqual(idle());
+    expect(guard("playing", all, DT)).toMatchObject({ attack: false, dash: true });
+    expect(guard("playing", idle(), DT).attack).toBe(false);
+    expect(guard("playing", all, DT).attack).toBe(true);
+  });
+
+  it("ignora por um instante o clique que era golpe, mas não os de menu para menu", () => {
+    const guard = createInputGuard();
+    const click = idle({ click: true, choice: 1 });
+    guard("playing", idle(), DT);
+    expect(guard("death", click, DT)).toMatchObject({ click: false, choice: 0 });
+    for (let t = 0; t < MENU_GRACE; t += DT) guard("death", idle(), DT);
+    expect(guard("death", click, DT).click).toBe(true);
+    expect(guard("classSelect", click, DT).click).toBe(true);
+  });
+});
+
+it("a loja de uma seed é sempre a mesma", () => {
+  const items = (): unknown => {
+    const state = at("shop", fakeDeps(77));
+    return state.screen.id === "shop" && state.screen.items.map((i) => [i.type, i.cost, i.type === "upgrade" && i.upgrade.id]);
+  };
+  expect(items()).toEqual(items());
+});
