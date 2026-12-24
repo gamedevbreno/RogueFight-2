@@ -1,4 +1,4 @@
-# Tarefa 13 — Inimigos e chefões no Blender
+# Tarefa 13 — Inimigos e chefões no Blender (Astra, que fez os jogáveis)
 
 Contexto: Espadachim e Maga já têm modelo e atlas; os inimigos ainda são formas geométricas.
 Leia `docs/arte-anime.md`, `docs/design.md` (tabela de inimigos) e a tarefa 10, cujo processo se
