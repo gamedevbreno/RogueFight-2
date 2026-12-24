@@ -1,0 +1,277 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FIXED_DT as DT } from "../core/constants";
+import type { ClassId, DamageEvent, GameState, SimEvent, Vec2 } from "../core/types";
+import { botTick, fakeDeps, startGame } from "../game/testBot";
+import { demoState } from "./demoState";
+import {
+  DAMAGE_COLOR, effects, FLASH_TIME, HURT_COLOR, isFlashing, MAX_NUMBERS, MAX_PARTICLES, NUMBER_TIME, resetEffects,
+  SHAKE_BOSS, SHAKE_HURT, shakeOffset, updateEffects,
+} from "./effects";
+import { render } from "./renderer";
+
+const alive = (pool: readonly { left: number }[]): number => pool.filter((e) => e.left > 0).length;
+
+/** Maior deslocamento da câmera durante o tremor em curso. */
+function peakShake(state: GameState): number {
+  const out: Vec2 = { x: 0, y: 0 };
+  let peak = 0;
+  for (let i = 0; i < 60; i++) {
+    shakeOffset(1, out);
+    peak = Math.max(peak, Math.abs(out.x), Math.abs(out.y));
+    updateEffects(state, DT);
+  }
+  return peak;
+}
+
+function scene(): GameState {
+  const state = demoState("playing");
+  state.world!.zones.length = 0;
+  updateEffects(state, DT);
+  return state;
+}
+
+function tick(state: GameState, ...events: SimEvent[]): void {
+  state.world!.events = events;
+  state.world!.tick++;
+  updateEffects(state, DT);
+}
+
+function hit(targetId: number, pos: Vec2, amount = 12.4, killed = false): SimEvent {
+  const damage: DamageEvent = { sourceId: 1, sourceKind: "mage", targetId, amount, kind: "melee", tag: "t" };
+  return { type: "hit", damage, pos: { ...pos }, killed };
+}
+
+beforeEach(() => resetEffects());
+
+describe("leitura dos eventos", () => {
+  it("acerto faz o inimigo brilhar por cerca de 0,08 s, com número e partículas na cor dele", () => {
+    const state = scene();
+    const foe = state.world!.enemies[1]!;
+    tick(state, hit(foe.id, foe.pos));
+    expect(isFlashing(foe.id)).toBe(true);
+    expect(isFlashing(foe.id + 1)).toBe(false);
+    expect(effects.particles.filter((p) => p.left > 0).every((p) => p.color === foe.visual.color)).toBe(true);
+    const number = effects.numbers.find((n) => n.left > 0)!;
+    expect([number.text, number.color]).toEqual(["12", DAMAGE_COLOR]);
+    let ticks = 0;
+    while (isFlashing(foe.id)) { tick(state); ticks++; }
+    expect(Math.abs(ticks * DT - FLASH_TIME)).toBeLessThanOrEqual(DT);
+    for (let i = 0; i <= NUMBER_TIME / DT; i++) tick(state);
+    expect(alive(effects.numbers) + alive(effects.particles)).toBe(0);
+  });
+
+  it("dano no jogador tem outra cor e treme fraco; dano zero não gera nada", () => {
+    const state = scene();
+    const { player } = state.world!;
+    tick(state, hit(player.id, player.pos, 0));
+    expect(alive(effects.numbers) + alive(effects.particles)).toBe(0);
+    tick(state, hit(player.id, player.pos));
+    expect(effects.numbers.find((n) => n.left > 0)!.color).toBe(HURT_COLOR);
+    const peak = peakShake(state);
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThanOrEqual(SHAKE_HURT);
+  });
+
+  it("morte de comum não treme; a de chefe treme forte, mesmo com ele já fora de enemies", () => {
+    for (const [index, strong] of [[1, false], [0, true]] as const) {
+      const state = scene();
+      const foe = state.world!.enemies.splice(index, 1)[0]!;
+      tick(state,
+        hit(foe.id, foe.pos, 30, true),
+        { type: "death", id: foe.id, team: "enemy", kind: foe.kind, pos: { ...foe.pos }, selfKill: false });
+      expect(effects.particles.some((p) => p.left > 0 && p.color === foe.visual.color)).toBe(true);
+      const peak = peakShake(state);
+      if (strong) expect(peak).toBeGreaterThan(2 * SHAKE_HURT);
+      else expect(peak).toBe(0);
+      expect(peak).toBeLessThanOrEqual(SHAKE_BOSS);
+    }
+  });
+
+  it("ricochete solta partículas, e a explosão também, uma vez só e sem acertar ninguém", () => {
+    const state = demoState("playing");
+    const blast = state.world!.zones[1]!;
+    state.world!.zones = [blast];
+    blast.elapsed = 0;
+    updateEffects(state, DT);
+    let bursts = 0, before = 0;
+    for (let i = 0; i < 24; i++) {
+      blast.elapsed += DT;
+      tick(state);
+      const now = alive(effects.particles);
+      if (now > before) bursts++;
+      before = now;
+    }
+    expect(bursts).toBe(1);
+
+    const other = scene();
+    tick(other, { type: "bounce", pos: { x: 10, y: 10 } });
+    expect(alive(effects.particles)).toBeGreaterThan(0);
+  });
+
+  it("dash deixa rastro nas posições por onde o jogador passou", () => {
+    const state = scene();
+    const { player } = state.world!;
+    player.dash.time = 0.1;
+    for (let i = 0; i < 4; i++) { player.pos.x += 15; tick(state); }
+    const trail = effects.ghosts.filter((g) => g.left > 0);
+    expect(trail).toHaveLength(2);
+    expect(trail[0]!.x).not.toBe(trail[1]!.x);
+    player.dash.time = 0;
+    for (let i = 0; i < 20; i++) tick(state);
+    expect(alive(effects.ghosts)).toBe(0);
+  });
+});
+
+describe("ciclo de vida", () => {
+  it("não relê eventos com o mundo parado: congela na pausa e termina na morte", () => {
+    const state = scene();
+    const foe = state.world!.enemies[1]!;
+    tick(state, hit(foe.id, foe.pos));
+    const count = alive(effects.particles), left = effects.numbers[0]!.left + effects.numbers[1]!.left;
+    state.screen = { id: "pause" };
+    for (let i = 0; i < 30; i++) updateEffects(state, DT);
+    expect(alive(effects.particles)).toBe(count);
+    expect(effects.numbers[0]!.left + effects.numbers[1]!.left).toBe(left);
+    state.screen = demoState("death").screen;
+    for (let i = 0; i < 60; i++) updateEffects(state, DT);
+    expect(alive(effects.particles) + alive(effects.numbers)).toBe(0);
+  });
+
+  it("lê todos os ticks de um quadro com vários ticks", () => {
+    const state = scene();
+    const foe = state.world!.enemies[1]!;
+    for (let i = 0; i < 3; i++) tick(state, hit(foe.id, foe.pos));
+    expect(alive(effects.numbers)).toBe(3);
+  });
+
+  it("mundo novo ou volta ao menu começa sem efeito antigo", () => {
+    for (const next of [scene().world, null]) {
+      const state = scene();
+      const { player, enemies } = state.world!;
+      player.dash.time = 0.2;
+      tick(state, hit(player.id, player.pos), hit(enemies[1]!.id, enemies[1]!.pos));
+      tick(state);
+      expect(alive(effects.ghosts)).toBeGreaterThan(0);
+      state.world = next;
+      if (next) next.events = [];
+      updateEffects(state, DT);
+      expect(alive(effects.particles) + alive(effects.numbers) + alive(effects.ghosts)).toBe(0);
+      expect(isFlashing(enemies[1]!.id)).toBe(false);
+      const out = { x: 9, y: 9 };
+      shakeOffset(1, out);
+      expect(out).toEqual({ x: 0, y: 0 });
+    }
+  });
+
+  it("os pools não crescem nem trocam de objeto", () => {
+    const state = scene();
+    const particles = [...effects.particles], numbers = [...effects.numbers];
+    const foe = state.world!.enemies[1]!;
+    for (let i = 0; i < 5; i++) tick(state, ...Array.from({ length: 80 }, () => hit(foe.id, foe.pos)));
+    expect(alive(effects.particles)).toBe(MAX_PARTICLES);
+    expect(alive(effects.numbers)).toBe(MAX_NUMBERS);
+    expect(effects.particles).toHaveLength(MAX_PARTICLES);
+    expect(effects.particles.every((p, i) => p === particles[i])).toBe(true);
+    expect(effects.numbers.every((n, i) => n === numbers[i])).toBe(true);
+  });
+});
+
+describe("pureza", () => {
+  // Com mock de Math.random: se a simulação o usasse, ou os efeitos mexessem no estado, as runs divergiriam.
+  it.each<ClassId>(["swordsman", "mage"])("run do bot com %s é idêntica com e sem efeitos", (classId) => {
+    const play = (visual: boolean): string => {
+      const random = vi.spyOn(Math, "random").mockImplementation(() => (visual ? 0.3 : 0.9));
+      const deps = fakeDeps(7);
+      const state = startGame(deps, classId);
+      let shown = 0;
+      for (let i = 0; i < 2400; i++) {
+        botTick(state, deps);
+        if (!visual) continue;
+        const before = i % 20 === 0 ? JSON.stringify(state) : "";
+        updateEffects(state, DT);
+        shown += alive(effects.particles);
+        if (before) expect(JSON.stringify(state)).toBe(before);
+      }
+      if (visual) expect(shown).toBeGreaterThan(0);
+      random.mockRestore();
+      return JSON.stringify([state, deps.saved, deps.sounds]);
+    };
+    expect(play(true) === play(false)).toBe(true);
+  });
+});
+
+/** Registra a ordem dos desenhos que interessam. */
+function recorder(log: string[]): CanvasRenderingContext2D {
+  const target: Record<string | symbol, unknown> = {};
+  return new Proxy(target, {
+    get(t, key) {
+      if (key in t) return t[key];
+      if (key === "createLinearGradient") return () => ({ addColorStop() {} });
+      if (key === "measureText") return () => ({ width: 0 });
+      return (...args: unknown[]) => {
+        if (key === "fillRect") log.push(`rect ${String(t.fillStyle)}`);
+        if (key === "strokeText") log.push(`number ${String(args[0])}`);
+        if (key === "stroke") log.push(`stroke ${String(t.strokeStyle)}`);
+        if (key === "translate") log.push(`translate ${args.join(" ")}`);
+        if (key === "fill") log.push(`fill ${String(t.fillStyle)}`);
+      };
+    },
+    set(t, key, value) { t[key] = value; return true; },
+  }) as unknown as CanvasRenderingContext2D;
+}
+
+describe("desenho", () => {
+  it("a borda do aviso inimigo vem depois de personagens, partículas e números", () => {
+    const state = demoState("playing");
+    updateEffects(state, DT);
+    const foe = state.world!.enemies[1]!;
+    tick(state, hit(foe.id, foe.pos, 77));
+    const log: string[] = [];
+    render(state, recorder(log), 0.5);
+    const zone = log.lastIndexOf("stroke #ffae58"), cone = log.lastIndexOf("stroke #ff795e");
+    const particle = log.lastIndexOf(`rect ${foe.visual.color}`);
+    expect(particle).toBeGreaterThan(0);
+    expect(log.indexOf("number 77")).toBeGreaterThan(particle);
+    for (const edge of [zone, cone]) {
+      expect(edge).toBeGreaterThan(log.indexOf("number 77"));
+      expect(edge).toBeGreaterThan(log.lastIndexOf(`translate ${state.world!.player.pos.x} ${state.world!.player.pos.y}`));
+    }
+  });
+
+  it("na morte, as bordas congeladas ficam sob o corpo", () => {
+    const state = demoState("death");
+    const w = state.world!;
+    w.player.alive = false;
+    const log: string[] = [];
+    render(state, recorder(log), 1);
+    const edge = log.lastIndexOf("stroke #ffae58");
+    expect(edge).toBeGreaterThan(0);
+    expect(log.lastIndexOf(`translate ${w.player.pos.x} ${w.player.pos.y}`)).toBeGreaterThan(edge);
+  });
+
+  it("o inimigo atingido é pintado de branco", () => {
+    const state = scene();
+    const foe = state.world!.enemies[1]!;
+    const whites = (): number => {
+      const log: string[] = [];
+      render(state, recorder(log), 1);
+      return log.filter((l) => l === "fill #ffffff").length;
+    };
+    const before = whites();
+    tick(state, hit(foe.id, foe.pos));
+    expect(whites()).toBe(before + 1);
+  });
+
+  it("mundo sem efeitos próprios é desenhado sem os do outro, e o render não os altera", () => {
+    const state = scene();
+    const foe = state.world!.enemies[1]!;
+    tick(state, hit(foe.id, foe.pos, 77));
+    const before = JSON.stringify([effects.particles, effects.numbers, effects.ghosts]);
+    const mine: string[] = [], other: string[] = [];
+    render(state, recorder(mine), 0.3);
+    render(demoState("playing"), recorder(other), 0.3);
+    expect(mine).toContain("number 77");
+    expect(other).not.toContain("number 77");
+    expect(JSON.stringify([effects.particles, effects.numbers, effects.ghosts])).toBe(before);
+  });
+});

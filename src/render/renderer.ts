@@ -1,5 +1,6 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
-import type { AreaShape, Enemy, GameState, Player, World } from "../core/types";
+import type { AreaShape, Enemy, GameState, Player, Vec2, World } from "../core/types";
+import { CLASS_COLOR, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
 import { renderHud } from "./hud";
 import { drawSprite } from "./sprites";
 
@@ -8,6 +9,7 @@ const TAU = 2 * Math.PI;
 const INK = "#0a1120";
 const MINT = "#55f5d3";
 const GOLD = "#ffcd69";
+const NUMBER_FONT = 'bold 20px "Segoe UI", Arial, sans-serif';
 
 function circle(c: Ctx, x: number, y: number, r: number, color: string): void {
   c.beginPath();
@@ -140,15 +142,22 @@ function outline(c: Ctx, s: AreaShape): void {
   c.closePath();
 }
 
-function attack(c: Ctx, shape: AreaShape, hostile: boolean, active: boolean, progress: number): void {
+function attackColor(shape: AreaShape, hostile: boolean): string {
+  return !hostile ? MINT : shape.type === "line" ? "#ffae58" : shape.type === "cone" ? "#ff795e" : "#ff486c";
+}
+
+function attackFill(c: Ctx, shape: AreaShape, hostile: boolean, active: boolean, progress: number): void {
   outline(c, shape);
-  const color = !hostile ? MINT : shape.type === "line" ? "#ffae58" : shape.type === "cone" ? "#ff795e" : "#ff486c";
-  c.fillStyle = color;
+  c.fillStyle = attackColor(shape, hostile);
   c.globalAlpha = active ? 0.72 : 0.12 + progress * 0.28;
   c.fill();
   c.globalAlpha = 1;
+}
+
+function attackEdge(c: Ctx, shape: AreaShape, hostile: boolean, active: boolean, progress: number): void {
+  outline(c, shape);
   c.lineWidth = active ? 4 : 2;
-  c.strokeStyle = active ? "#fff9e5" : color;
+  c.strokeStyle = active ? "#fff9e5" : attackColor(shape, hostile);
   c.stroke();
   if (active) return;
   // A frente luminosa avança dentro do perímetro sem deslocar a borda de perigo.
@@ -182,13 +191,14 @@ function lifeBar(c: Ctx, r: number, y: number, color: string, fraction: number):
 function drawEnemy(c: Ctx, e: Enemy): void {
   const { color, shape, scale } = e.visual;
   const r = e.radius * scale;
-  if (drawSprite(c, e.kind, e.facing, e.anim)) {
+  const flash = isFlashing(e.id);
+  if ((flash && drawSilhouette(c, "fill", e.kind, e.facing, e.anim)) || drawSprite(c, e.kind, e.facing, e.anim)) {
     // O atlas já traz a marca de elite e de chefe; a barra fica acima da cabeça.
     if (e.rank === "normal" && e.hp < e.maxHp) lifeBar(c, r, -3.2 * r, color, e.hp / e.maxHp);
     return;
   }
   c.translate(0, -r);
-  c.fillStyle = color;
+  c.fillStyle = flash ? "#ffffff" : color;
   c.strokeStyle = INK;
   c.lineWidth = 3;
   c.beginPath();
@@ -234,7 +244,7 @@ function drawEnemy(c: Ctx, e: Enemy): void {
 
 function drawPlayer(c: Ctx, p: Player): void {
   const mage = p.classId === "mage";
-  const color = mage ? MINT : GOLD;
+  const color = CLASS_COLOR[p.classId];
   if (p.alive) ring(c, 0, 0, p.radius + 3, p.invuln > 0 ? "#ffffff" : color, 2);
   if (drawSprite(c, p.classId, p.facing, p.anim)) return;
   if (!p.alive) c.rotate(Math.PI / 2); // sem atlas, o corpo cai de lado
@@ -328,24 +338,110 @@ function drawActors(c: Ctx, world: World, alpha: number): void {
   if (!player.alive) drawActor(c, player, alpha);
 }
 
+// ───────────── Efeitos ─────────────
+/** Rastro do dash: silhuetas na cor da classe, sob os personagens. */
+function drawGhosts(c: Ctx, player: Player): void {
+  for (let i = 0; i < effects.ghosts.length; i++) {
+    const g = effects.ghosts[i]!;
+    if (g.left <= 0) continue;
+    c.globalAlpha = 0.5 * g.left / GHOST_TIME;
+    c.translate(g.x, g.y);
+    if (!drawSilhouette(c, "fill", player.classId, g.facing, g.anim)) {
+      circle(c, 0, -player.radius, player.radius, CLASS_COLOR[player.classId]);
+    }
+    c.translate(-g.x, -g.y);
+  }
+  c.globalAlpha = 1;
+}
+
+function drawParticles(c: Ctx, alpha: number): void {
+  const back = effects.step * (1 - alpha); // a partícula está em x no fim do tick
+  let color = "";
+  for (let i = 0; i < effects.particles.length; i++) {
+    const p = effects.particles[i]!;
+    if (p.left <= 0) continue;
+    if (p.color !== color) c.fillStyle = color = p.color;
+    // Encolhe em vez de ficar transparente: trocar globalAlpha a cada uma custa mais.
+    const size = p.size * p.left / p.life;
+    c.fillRect(p.x - p.vx * back - size / 2, p.y - p.vy * back - size / 2, size, size);
+  }
+}
+
+/** Por cima de todos: o contorno aparece mesmo com o jogador atrás de um inimigo. */
+function drawPlayerOutline(c: Ctx, { classId, facing, anim, pos, prevPos }: Player, alpha: number): void {
+  if (!hasOutline(classId)) return;
+  const x = prevPos.x + (pos.x - prevPos.x) * alpha, y = prevPos.y + (pos.y - prevPos.y) * alpha;
+  c.translate(x, y);
+  drawSilhouette(c, "outline", classId, facing, anim);
+  c.translate(-x, -y);
+}
+
+function drawNumbers(c: Ctx, alpha: number): void {
+  c.font = NUMBER_FONT;
+  c.textAlign = "center";
+  c.lineWidth = 4;
+  c.lineJoin = "round";
+  c.strokeStyle = INK;
+  for (let i = 0; i < effects.numbers.length; i++) {
+    const n = effects.numbers[i]!;
+    if (n.left <= 0) continue;
+    const rest = Math.min(1, (n.left + effects.step * (1 - alpha)) / NUMBER_TIME);
+    const y = n.y - 34 * (1 - rest * rest);
+    c.globalAlpha = Math.min(1, rest * 2.5);
+    c.strokeText(n.text, n.x, y);
+    c.fillStyle = n.color;
+    c.fillText(n.text, n.x, y);
+  }
+  c.globalAlpha = 1;
+}
+
+type AttackPart = typeof attackFill;
+function drawZones(c: Ctx, world: World, hostile: boolean, draw: AttackPart): void {
+  for (let i = 0; i < world.zones.length; i++) {
+    const z = world.zones[i]!;
+    if ((z.team === "enemy") !== hostile) continue;
+    const active = z.elapsed >= z.delay;
+    const shape = active ? z.shape : z.telegraphShape ?? z.shape;
+    draw(c, shape, hostile, active, active ? 1 : z.elapsed / z.delay);
+  }
+}
+
+function drawTelegraphs(c: Ctx, world: World, draw: AttackPart): void {
+  for (let i = 0; i < world.enemies.length; i++) {
+    const enemy = world.enemies[i]!, t = enemy.telegraph;
+    if (enemy.alive && t && t.elapsed < t.duration) draw(c, t.shape, true, false, t.elapsed / t.duration);
+  }
+}
+
+function drawHostileEdges(c: Ctx, world: World): void {
+  drawZones(c, world, true, attackEdge);
+  drawTelegraphs(c, world, attackEdge);
+}
+
+const shaken: Vec2 = { x: 0, y: 0 };
 function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: number): void {
   const { pos, viewport, zoom } = camera;
-  const left = pos.x - viewport.x / (2 * zoom), top = pos.y - viewport.y / (2 * zoom);
+  const live = effects.world === world;
+  if (live) shakeOffset(alpha, shaken);
+  else shaken.x = shaken.y = 0;
+  const left = pos.x + shaken.x - viewport.x / (2 * zoom), top = pos.y + shaken.y - viewport.y / (2 * zoom);
   c.save();
   c.scale(zoom, zoom);
   c.translate(-left, -top);
   arena(c, world, left, top, left + viewport.x / zoom, top + viewport.y / zoom);
-  for (let i = 0; i < world.zones.length; i++) {
-    const z = world.zones[i]!;
-    const active = z.elapsed >= z.delay;
-    const shape = active ? z.shape : z.telegraphShape ?? z.shape;
-    attack(c, shape, z.team === "enemy", active, active ? 1 : z.elapsed / z.delay);
-  }
-  for (let i = 0; i < world.enemies.length; i++) {
-    const enemy = world.enemies[i]!, t = enemy.telegraph;
-    if (enemy.alive && t && t.elapsed < t.duration) attack(c, t.shape, true, false, t.elapsed / t.duration);
-  }
+  if (live) drawGhosts(c, world.player);
+  drawZones(c, world, false, attackFill);
+  drawZones(c, world, false, attackEdge);
+  drawZones(c, world, true, attackFill);
+  drawTelegraphs(c, world, attackFill);
+  // Com o jogador caído não há mais o que avisar, e as bordas congeladas cobririam o corpo.
+  if (!world.player.alive) drawHostileEdges(c, world);
   drawActors(c, world, alpha);
+  if (live) drawParticles(c, alpha);
+  drawPlayerOutline(c, world.player, alpha);
+  if (live) drawNumbers(c, alpha);
+  // A borda do perigo inimigo fica por cima de personagens e efeitos: nada pode esconder um aviso.
+  if (world.player.alive) drawHostileEdges(c, world);
   for (let i = 0; i < world.projectiles.length; i++) {
     const p = world.projectiles[i]!;
     if (!p.alive) continue;
