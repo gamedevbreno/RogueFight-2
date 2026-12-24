@@ -38,7 +38,7 @@ export function testPlayer(pos: Vec2): Player {
 export function testWorld(obstacles: Rect[] = [], poolSize = 8): World {
   return {
     tick: 0, time: 0, nextId: 2, rng: { next: () => 0, int: (min) => min, pick: (items) => items[0]! },
-    arena: testArena(obstacles), exitOpen: false, player: testPlayer(v(1000, 1000)), enemies: [],
+    arena: testArena(obstacles), exitOpen: false, waves: { waves: [], releasing: false, spawned: 0 }, player: testPlayer(v(1000, 1000)), enemies: [],
     projectiles: createProjectilePool(poolSize), zones: [], commands: [], events: [],
   };
 }

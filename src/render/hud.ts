@@ -28,6 +28,11 @@ function button(x: number, y: number, w: number, h: number, label: string, actio
   return { rect: { x, y, w, h }, label, action, enabled };
 }
 
+/** A loja não cobra por uma cura sem efeito. */
+function canHeal({ world }: State): boolean {
+  return world !== null && world.player.hp < world.player.maxHp;
+}
+
 /** Pura. O render desenha estes botões e o jogo testa o clique neles. */
 export function layoutButtons(state: State): UiButton[] {
   const { screen, save, run } = state;
@@ -66,7 +71,7 @@ export function layoutButtons(state: State): UiButton[] {
             { type: "pickUpgrade", index: i }, (run?.upgrades[u.id] ?? 0) < u.maxStacks));
         } else {
           const item = screen.items[i]!;
-          const available = item.type === "heal" || (run?.upgrades[item.upgrade.id] ?? 0) < item.upgrade.maxStacks;
+          const available = item.type === "heal" ? canHeal(state) : (run?.upgrades[item.upgrade.id] ?? 0) < item.upgrade.maxStacks;
           buttons.push(button(x, 208, step - 20, 330, item.type === "heal" ? "Cura" : item.upgrade.name,
             { type: "buyItem", index: i }, available && !item.sold && (run?.essence ?? 0) >= item.cost));
         }
@@ -416,7 +421,8 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
       const desc = item?.type === "heal" ? "Recupere " + Math.round(item.fraction * 100) + "% da vida máxima." : upgrade!.description;
       const full = upgrade && (state.run?.upgrades[upgrade.id] ?? 0) >= upgrade.maxStacks;
       const price = item ? item.cost + " de essência" : "Escolher  •  " + (action.index + 1);
-      const status = item?.sold ? "Vendido" : full ? "Nível máximo" : price;
+      const status = item?.sold ? "Vendido" : full ? "Nível máximo" :
+        item?.type === "heal" && !canHeal(state) ? "Vida cheia" : price;
       plate(c, x, y, w, h, enabled ? PLATE : "#101b2c", color);
       text(c, upgrade ? rarityName[rarity] : "CONSUMÍVEL", cx, y + 35, SMALL, color);
       gem(c, cx, y + 90, 30, color);

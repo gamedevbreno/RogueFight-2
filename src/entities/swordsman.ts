@@ -77,13 +77,17 @@ export const SWORDSMAN: SwordsmanDef = {
 
     const attacking = input.attack && player.attackCooldown === 0;
     const spinning = input.ability && player.abilityCooldown === 0;
-    if (attacking) slash(player, world);
+    if (attacking) {
+      slash(player, world);
+      world.commands.push({ type: "sfx", name: "slash" });
+    }
     if (spinning) {
       strike(player, world, {
         kind: "melee", tag: "swordsman.spin", amount: SPIN_DAMAGE, knockback: 0,
         active: SPIN_DURATION,
         shape: { type: "circle", center: { ...player.pos }, radius: SPIN_RADIUS * stats.areaMul },
       });
+      world.commands.push({ type: "sfx", name: "spin" });
       player.abilityCooldown = SPIN_COOLDOWN * stats.abilityCooldownMul;
     }
 

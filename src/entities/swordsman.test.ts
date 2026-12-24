@@ -77,7 +77,8 @@ describe("cortes", () => {
         expect(attacks).toHaveLength(0);
         continue;
       }
-      expect(world.commands).toHaveLength(1); // O som de acerto vem do evento hit.
+      expect(world.commands).toHaveLength(2);
+      expect(world.commands).toContainEqual({ type: "sfx", name: "slash" }); // O som de acerto vem do evento hit.
       const attack = attacks[0]!;
       tags.push(attack.tag);
       expect(attack).toMatchObject({

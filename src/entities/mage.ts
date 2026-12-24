@@ -18,6 +18,8 @@ const BLAST = {
   tag: "mage.blast", damage: 90, knockback: 340, radius: 140,
   cost: 40, cooldown: 5, delay: 0.25, animation: 0.3,
 };
+/** Folga ao comparar tempos somados tick a tick. */
+const TIME_EPSILON = 1e-6;
 
 function shoot(player: Player, world: World): void {
   const { stats, facing } = player;
@@ -67,8 +69,15 @@ export const MAGE: PlayerClassDef = {
   radius: RADIUS,
   baseStats: BASE_STATS,
   update(player, input, world, dt) {
+    const cooldownBefore = player.abilityCooldown;
     updatePlayerBase(player, input, world, dt);
     if (!player.alive) return;
+
+    // O som acompanha a explosão, não o lançamento: toca quando a recarga já correu o tempo do aviso.
+    const explodesAt = BLAST.cooldown * player.stats.abilityCooldownMul - BLAST.delay + TIME_EPSILON;
+    if (cooldownBefore > explodesAt && player.abilityCooldown <= explodesAt) {
+      world.commands.push({ type: "sfx", name: "explosion" });
+    }
 
     // stepWorld limpa os eventos após todas as entidades lerem o tick anterior.
     const { stats, anim } = player;

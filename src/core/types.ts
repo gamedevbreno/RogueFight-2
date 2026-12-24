@@ -138,7 +138,8 @@ export interface Telegraph { shape: AreaShape; elapsed: number; duration: number
 
 // ───────────── Comandos e eventos ─────────────
 export type SfxName =
-  | "hit" | "dash" | "shoot" | "explosion" | "hurt" | "death" | "upgrade" | "coin" | "boss";
+  | "hit" | "dash" | "shoot" | "explosion" | "hurt" | "death" | "upgrade" | "coin" | "boss"
+  | "slash" | "spin";
 
 /** Classes e IA só pedem; combat/ e game/ executam no mesmo tick. */
 export type SimCommand =
@@ -226,6 +227,9 @@ export interface EnemyDef {
 }
 
 // ───────────── Mundo ─────────────
+/** Inimigos do andar que ainda não entraram. A primeira leva pode estar parcialmente liberada. */
+export interface WaveQueue { waves: EnemyKind[][]; releasing: boolean; spawned: number }
+
 export interface World {
   tick: number;
   time: number;            // segundos no andar
@@ -233,6 +237,7 @@ export interface World {
   rng: Rng;                // única fonte de acaso da simulação
   arena: Arena;
   exitOpen: boolean;
+  waves: WaveQueue;        // só game/ lê e altera
   player: Player;
   enemies: Enemy[];
   projectiles: Projectile[]; // pool de tamanho fixo: sempre checar alive

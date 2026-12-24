@@ -219,7 +219,8 @@ describe("mana e explosão", () => {
     expect(world.player).toMatchObject({ mana: 40, abilityCooldown: 5 * mul });
     for (let i = 1; i < ticks; i++) {
       tick(world, { ability: true });
-      expect(world.commands).toHaveLength(0);
+      // Só o som, no tick em que a explosão causa dano: 0,25 s depois do lançamento.
+      expect(world.commands).toEqual(i === 15 ? [{ type: "sfx", name: "explosion" }] : []);
     }
     expect(world.player.mana).toBe(40);
     tick(world, { ability: true });

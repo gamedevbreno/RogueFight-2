@@ -6,7 +6,7 @@ import { createRng, deriveSeed } from "../core/rng";
 import type {
   ClassId, EnemyDef, MoveResult, PlayerClassDef, RunState, SaveData, Vec2, World,
 } from "../core/types";
-import { createEnemy, ENEMY_DEFS } from "../entities/enemies/index";
+import { createEnemy, ENEMY_DEFS, getEnemyDef } from "../entities/enemies/index";
 import { MAGE } from "../entities/mage";
 import { createPlayer } from "../entities/player";
 import { SWORDSMAN } from "../entities/swordsman";
@@ -46,18 +46,6 @@ export function createRun(seed: number, classId: ClassId): RunState {
 }
 
 // ───────────── Ondas ─────────────
-interface WaveQueue {
-  waves: EnemyDef[][];     // a primeira pode estar parcialmente liberada
-  releasing: boolean;
-  spawned: number;
-}
-
-/**
- * Levas que ainda não entraram, por mundo. `World` não tem campo para isso, e só game/ precisa saber.
- * Consequência: uma cópia de `World` não leva as ondas junto.
- */
-const queues = new WeakMap<World, WaveQueue>();
-
 export function waveBudget(floor: number): number {
   return Math.min(WAVE_BUDGET_MAX, WAVE_BUDGET_BASE + WAVE_BUDGET_PER_FLOOR * (floor - 1));
 }
@@ -126,15 +114,14 @@ function spawnFromWave(world: World, def: EnemyDef, index: number): void {
 
 /** Põe em campo o que já pode entrar. `stepWorld` chama depois de remover os mortos. */
 export function releaseWaves(world: World): void {
-  const queue = queues.get(world);
-  if (!queue) return;
+  const queue = world.waves;
   const wave = queue.waves[0];
   if (!wave) return;
   if (!queue.releasing) {
     if (world.enemies.length > NEXT_WAVE_ALIVE) return;
     queue.releasing = true;
   }
-  while (wave.length > 0 && world.enemies.length < MAX_ALIVE) spawnFromWave(world, wave.shift()!, queue.spawned++);
+  while (wave.length > 0 && world.enemies.length < MAX_ALIVE) spawnFromWave(world, getEnemyDef(wave.shift()!), queue.spawned++);
   if (wave.length === 0) {
     queue.waves.shift();
     queue.releasing = false;
@@ -143,7 +130,7 @@ export function releaseWaves(world: World): void {
 
 /** Inimigos que ainda vão entrar neste andar, sem contar invocações. */
 export function pendingEnemies(world: World): number {
-  return queues.get(world)?.waves.reduce((sum, wave) => sum + wave.length, 0) ?? 0;
+  return world.waves.waves.reduce((sum, wave) => sum + wave.length, 0);
 }
 
 // ───────────── Andar ─────────────
@@ -164,6 +151,10 @@ export function enterFloor(run: RunState, save: Readonly<SaveData>, previous: Wo
     rng: createRng(deriveSeed(run.seed, "ai", run.floor)),
     arena,
     exitOpen: false,
+    waves: {
+      waves: planWaves(run.seed, run.floor).map((wave) => wave.map((def) => def.kind)),
+      releasing: false, spawned: 0,
+    },
     player,
     enemies: [],
     projectiles: createProjectilePool(MAX_PROJECTILES),
@@ -171,7 +162,6 @@ export function enterFloor(run: RunState, save: Readonly<SaveData>, previous: Wo
     commands: [],
     events: [],
   };
-  queues.set(world, { waves: planWaves(run.seed, run.floor), releasing: false, spawned: 0 });
   releaseWaves(world);
   return world;
 }

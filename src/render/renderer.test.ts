@@ -111,6 +111,20 @@ describe("telas", () => {
     expect(enabled()).toEqual([false, false, true, true]);
   });
 
+  it("só oferece a cura a quem está ferido", () => {
+    const state = demoState("shop");
+    const { screen, world } = state;
+    if (screen.id !== "shop") throw new Error(screen.id);
+    const index = screen.items.findIndex(i => i.type === "heal");
+    screen.items[index]!.sold = false;
+    state.run!.essence = 999;
+    world!.player.hp = world!.player.maxHp - 1;
+    expect(layoutButtons(state)[index]!.enabled).toBe(true);
+    world!.player.hp = world!.player.maxHp;
+    expect(layoutButtons(state)[index]!.enabled).toBe(false);
+    expect(draw(state).texts).toContain("Vida cheia");
+  });
+
   it("mostra aviso, resumo, motivo da morte e desbloqueios", () => {
     const menu = demoState("menu");
     expect(draw(menu).texts).toContain(menu.saveWarning);

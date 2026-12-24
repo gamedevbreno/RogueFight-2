@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AUDIO_KEY } from "../core/constants";
 import type { SfxName } from "../core/types";
 
-const sounds: SfxName[] = ["hit", "dash", "shoot", "explosion", "hurt", "death", "upgrade", "coin", "boss"];
+const sounds: SfxName[] = ["hit", "dash", "shoot", "explosion", "hurt", "death", "upgrade", "coin", "boss", "slash", "spin"];
 
 class FakeNode {
   outputs: FakeNode[] = [];
