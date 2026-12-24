@@ -50,3 +50,7 @@ Achado bloqueante volta para quem implementou, na mesma worktree.
 - Rodada 2: 04, 05, 06, 07 e 08 em paralelo.
 - Rodada 3: **11** (integração).
 - Rodada 4: 09 e polimento. A 10 pode rodar a qualquer momento.
+- Rodada 4 (feita): 09 mediu e propôs números, que esperam decisão; 10 entregou Espadachim e Maga.
+- Rodada 5: **12** (impacto e efeitos), **13** (inimigos no Blender) e **14** (interface) em paralelo.
+  A 12 e a 13 mexem em trechos diferentes de `src/main.ts`; quem entrar depois resolve o conflito.
+- Rodada 6: **15** (gamepad), depois da 14. O balanceamento volta depois da 12, com partidas de verdade.

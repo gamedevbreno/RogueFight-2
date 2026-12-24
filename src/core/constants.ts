@@ -3,6 +3,8 @@ export const FIXED_DT = 1 / 60;
 export const MAX_STEPS_PER_FRAME = 5;
 export const TELEGRAPH_MIN = 0.4;
 export const HIT_INVULN = 0.5;          // jogador, após receber dano (ajuste A4)
+/** Segundos com o jogador caído em cena, o mundo parado, antes do painel de derrota. */
+export const DEATH_SCENE = 1;
 export const MAX_PROJECTILES = 1024;
 export const GRID_CELL = 64;
 export const VIEW_WIDTH = 1280;         // resolução lógica; o canvas escala por cima

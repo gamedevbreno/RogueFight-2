@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { spawnProjectile } from "../combat/projectiles";
 import { shot } from "../combat/testWorld";
+import { DEATH_SCENE } from "../core/constants";
 import type { Enemy, GameState, Screen, UiAction } from "../core/types";
 import { createEnemy, getEnemyDef } from "../entities/enemies/index";
 import { emptySave } from "../progression/save";
@@ -241,6 +242,18 @@ describe("fim do andar", () => {
     expect(state.screen).toMatchObject({ id: "death", summary: { floor: 2, killedBy: { name: "Tanque" } } });
     expect(deps.saved.at(-1)).toMatchObject({ bestFloor: 7, runsPlayed: 1, totalTime: DT });
     expect(deps.sounds).toContain("hurt");
+  });
+
+  it("na morte o mundo para, o corpo anima e o clique só vale depois da cena", () => {
+    const deps = fakeDeps();
+    const state = at("death", deps);
+    const { tick: frozen, player } = state.world!;
+    expect(player.anim).toEqual({ name: "death", time: 0 });
+    const retry = { click: true, pointer: { x: 700, y: 590 } };
+    for (let t = 0; t < DEATH_SCENE + MENU_GRACE - 2 * DT; t += DT) tick(state, deps, retry);
+    expect([state.screen.id, state.world!.tick]).toEqual(["death", frozen]);
+    for (let i = 0; i < 3; i++) if (state.screen.id === "death") tick(state, deps, retry);
+    expect(state.screen.id).toBe("classSelect");
   });
 
   it("desistir é morte sem assassino, mesmo já ferido", () => {

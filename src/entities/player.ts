@@ -8,6 +8,8 @@ import type { InputState, Player, PlayerClassDef, PlayerStats, Vec2, World } fro
 /** Duração do deslocamento. A área de dano do espadachim usa este valor em `active`. */
 export const DASH_DURATION = 0.2;
 export const DASH_SPEED = 900;
+/** Duração da reação a dano. É só visual: não prende o jogador. */
+export const HURT_DURATION = 0.25;
 /** Um pouco maior que o deslocamento, para sair dele ainda protegido. */
 export const DASH_INVULN = 0.25;
 /** Segundos de zero até a velocidade máxima, e dela até parar. Proporcionais: valem para qualquer moveSpeed. */
@@ -98,6 +100,15 @@ function setAnim(player: Player, name: Player["anim"]["name"]): void {
   player.anim.time = 0;
 }
 
+/** `events` ainda traz o tick anterior. */
+function wasHit(player: Player, world: World): boolean {
+  for (let i = 0; i < world.events.length; i++) {
+    const e = world.events[i]!;
+    if (e.type === "hit" && e.damage.targetId === player.id && e.damage.amount > 0) return true;
+  }
+  return false;
+}
+
 /** Leva `vel` até a velocidade pedida, com variação limitada por tick. */
 function accelerate(player: Player, input: InputState, dt: number): void {
   const { vel, stats } = player;
@@ -115,7 +126,7 @@ function accelerate(player: Player, input: InputState, dt: number): void {
  * Comum às duas classes: aceleração, atrito, dash, i-frames e recargas. Chamado por PlayerClassDef.update.
  *
  * Escreve `vel`, nunca `pos`. Um dash começou neste tick se `dash.time === DASH_DURATION`.
- * `anim`: a base alterna idle, walk e dash. A classe inicia attack e ability e devolve a "idle" no fim.
+ * `anim`: a base alterna idle, walk, dash e hurt; hurt não interrompe attack nem ability. A classe inicia attack e ability e devolve a "idle" no fim.
  */
 export function updatePlayerBase(player: Player, input: InputState, world: World, dt: number): void {
   const { vel, dash, facing, stats } = player;
@@ -153,7 +164,11 @@ export function updatePlayerBase(player: Player, input: InputState, world: World
 
   accelerate(player, input, dt);
   const current = player.anim.name;
-  if (current === "idle" || current === "walk" || current === "dash") {
+  if (current === "attack" || current === "ability") return;
+  if (wasHit(player, world)) {
+    player.anim.name = "hurt";
+    player.anim.time = 0;
+  } else if (current !== "hurt" || player.anim.time >= HURT_DURATION) {
     setAnim(player, input.move.x !== 0 || input.move.y !== 0 ? "walk" : "idle");
   }
 }

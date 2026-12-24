@@ -3,7 +3,7 @@ import { applyDamage } from "../combat/damage";
 import { STATS, testWorld, v } from "../combat/testWorld";
 import { FIXED_DT, HIT_INVULN } from "../core/constants";
 import type { InputState, Player, PlayerClassDef, PlayerStats, World } from "../core/types";
-import { createPlayer, DASH_DURATION, DASH_INVULN, DASH_SPEED, updatePlayerBase } from "./player";
+import { createPlayer, DASH_DURATION, DASH_INVULN, DASH_SPEED, HURT_DURATION, updatePlayerBase } from "./player";
 
 const def: PlayerClassDef = {
   id: "swordsman", name: "", description: "", radius: 16, baseStats: STATS, update: updatePlayerBase,
@@ -204,6 +204,23 @@ describe("contadores", () => {
     expect(player.anim).toEqual({ name: "dash", time: 0 });
     tick(world, input(), 12);
     expect(player.anim.name).toBe("idle");
+  });
+
+  it("reage ao dano por HURT_DURATION, sem interromper attack", () => {
+    const { world, player } = setup();
+    hurt(world);
+    tick(world);
+    expect(player.anim).toEqual({ name: "hurt", time: 0 });
+    world.events.length = 0;
+    tick(world, input({ move: v(1, 0) }), Math.round(HURT_DURATION / FIXED_DT) - 1);
+    expect(player.anim.name).toBe("hurt");
+    tick(world, input({ move: v(1, 0) }), 2);
+    expect(player.anim.name).toBe("walk");
+    player.anim.name = "attack";
+    player.invuln = 0;
+    hurt(world);
+    tick(world);
+    expect(player.anim.name).toBe("attack");
   });
 
   it("morto não se move nem dá dash", () => {

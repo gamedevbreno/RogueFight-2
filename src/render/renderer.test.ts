@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import { DEATH_SCENE } from "../core/constants";
 import type { GameState, Screen, SpriteAtlas, UiAction } from "../core/types";
 import { demoState } from "./demoState";
 import { layoutButtons } from "./hud";
-import { registerSpriteAtlas, render } from "./renderer";
+import { render } from "./renderer";
+import { registerSpriteAtlas } from "./sprites";
 
 vi.mock("../progression/upgrades", () => import("./demoProgression"));
 vi.mock("../audio/sfx", () => ({ isMuted: () => false }));
@@ -220,4 +222,26 @@ it("seleciona o quadro do atlas da classe e ancora no pivô dos pés", () => {
   expect(draw(state).images).toEqual([[image, 48, 0, 48, 60, -22, -54, 48, 60]]);
   p.classId = "mage";
   expect(draw(state).images).toEqual([]);
+
+  const foe = state.world!.enemies[0]!;
+  foe.anim = { name: "walk", time: 0 };
+  foe.facing = { x: 1, y: 0 };
+  registerSpriteAtlas(foe.kind, atlas, image);
+  expect(draw(state).images).toContainEqual([image, 0, 0, 48, 60, -22, -54, 48, 60]);
+});
+
+it("na morte, mostra o corpo e só depois o painel e os botões", () => {
+  const state = demoState("death");
+  const p = state.world!.player;
+  p.classId = "swordsman";
+  p.alive = false;
+  p.anim = { name: "death", time: 0 };
+  p.facing = { x: 1, y: 0 };
+  const falling = draw(state);
+  expect(falling.images.length).toBeGreaterThan(0);
+  expect(falling.texts).not.toContain("Derrota");
+  expect(layoutButtons(state)).toEqual([]);
+  p.anim.time = DEATH_SCENE;
+  expect(draw(state).texts).toContain("Derrota");
+  expect(layoutButtons(state)).toHaveLength(2);
 });

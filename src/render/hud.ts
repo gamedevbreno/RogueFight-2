@@ -1,5 +1,5 @@
 import { isMuted } from "../audio/sfx";
-import { VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
+import { DEATH_SCENE, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
 import type { ClassId, GameState, Rarity, UiAction, UiButton } from "../core/types";
 import { META_UNLOCKS, isClassUnlocked } from "../progression/upgrades";
 
@@ -31,6 +31,11 @@ function button(x: number, y: number, w: number, h: number, label: string, actio
 /** A loja não cobra por uma cura sem efeito. */
 function canHeal({ world }: State): boolean {
   return world !== null && world.player.hp < world.player.maxHp;
+}
+
+/** O jogador ainda está caindo: o painel de derrota espera. Quem desiste está vivo e o vê na hora. */
+function dying({ screen, world }: State): boolean {
+  return screen.id === "death" && world !== null && !world.player.alive && world.player.anim.time < DEATH_SCENE;
 }
 
 /** Pura. O render desenha estes botões e o jogo testa o clique neles. */
@@ -86,6 +91,7 @@ export function layoutButtons(state: State): UiButton[] {
       break;
     case "death":
     case "victory":
+      if (dying(state)) break;
       buttons.push(button(334, 561, 220, 60, "Menu", { type: "toMenu" }));
       buttons.push(screen.id === "death"
         ? button(570, 561, 376, 60, "Tentar de novo", { type: "openClassSelect" })
@@ -450,7 +456,7 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
 export function renderHud(state: Readonly<GameState>, ctx: CanvasRenderingContext2D): void {
   ctx.save();
   ctx.textBaseline = "middle";
-  if (state.screen.id === "playing") {
+  if (state.screen.id === "playing" || dying(state)) {
     combat(ctx, state);
   } else {
     backdrop(ctx, state);

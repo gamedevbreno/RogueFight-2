@@ -43,6 +43,8 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Mana**: o mago procura em `events` um `hit` com `tag` `"mage.basic"`.
 - **Invulnerabilidade**: `applyDamage` ignora alvo com `invuln > 0` e gera `blocked`.
 - **Render**: nunca altera `GameState`.
+- **Morte**: o mundo para e só `player.anim` avança; o painel de derrota aparece após `DEATH_SCENE`.
+- **Sprites**: `render/sprites.ts` guarda os atlas por `ClassId` ou `EnemyKind`; sem atlas, vale a forma geométrica.
 - **Câmera**: passa da arena só em cima e embaixo, por `HUD_TOP` e `HUD_BOTTOM`; o HUD de combate cabe nessas faixas.
 - **Ondas**: `World.waves` guarda quem ainda vai entrar; só `game/` o usa.
 - **Acaso**: a simulação usa só `world.rng` ou `createRng(deriveSeed(...))`. `Math.random` é permitido apenas em efeito visual ou sonoro.
