@@ -39,6 +39,15 @@ export interface Rng {
 // ───────────── Input e câmera ─────────────
 export interface Camera { pos: Vec2; zoom: number; viewport: Vec2 } // pos = centro, no mundo
 
+/** Controle. Só `game/` interpreta; classes continuam lendo move, aim, attack, dash e ability. */
+export interface PadInput {
+  aim: Vec2 | null;        // segurado; analógico direito, comprimento de 0 a 1; null = solto
+  nav: "up" | "down" | "left" | "right" | null; // borda (menus)
+  confirm: boolean;        // borda; A (menus)
+  back: boolean;           // borda; B (menus)
+  lost: boolean;           // borda; o controle em uso foi desconectado
+}
+
 /** "segurado" = estado contínuo. "borda" = true em um único tick por aperto. */
 export interface InputState {
   move: Vec2;              // segurado; comprimento de 0 a 1
@@ -50,6 +59,7 @@ export interface InputState {
   pause: boolean;          // borda
   click: boolean;          // borda (menus)
   choice: 0 | 1 | 2 | 3;   // borda; teclas 1, 2, 3; 0 = nenhuma
+  pad?: PadInput;          // ausente = o último dispositivo usado foi teclado ou mouse
 }
 
 // ───────────── Arena ─────────────
@@ -322,6 +332,9 @@ export type Screen =
   | { id: "death"; summary: RunSummary }
   | { id: "victory"; summary: RunSummary };
 
+/** focus = índice em layoutButtons; aim = mira em relação ao jogador, em px de mundo. */
+export interface PadUi { focus: number; aim: Vec2 }
+
 export interface GameState {
   screen: Screen;
   save: SaveData;
@@ -329,6 +342,7 @@ export interface GameState {
   run: RunState | null;    // null em menu e classSelect
   world: World | null;     // idem
   camera: Camera;
+  pad: PadUi | null;       // null = teclado e mouse; só game/ altera
 }
 
 // ───────────── Interface ─────────────

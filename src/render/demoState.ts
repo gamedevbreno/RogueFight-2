@@ -144,5 +144,6 @@ export function demoState(id: Screen["id"], stress = false): GameState {
     } : null,
     world: inRun ? arena(stress, id === "upgrade" || id === "shop" || id === "victory", floor) : null,
     camera: { pos: center(), zoom: 1, viewport: pos(VIEW_WIDTH, VIEW_HEIGHT) },
+    pad: null,
   };
 }

@@ -1,4 +1,5 @@
 import { isMuted } from "../audio/sfx";
+import { worldToScreen } from "../core/camera";
 import { DEATH_SCENE, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
 import type { AnimState, ClassId, GameState, Rarity, RunSummary, UiAction, UiButton } from "../core/types";
 import { META_UNLOCKS, UPGRADES, isClassUnlocked } from "../progression/upgrades";
@@ -487,7 +488,7 @@ function backdrop(c: Ctx, state: State): void {
   switch (s.id) {
     case "upgrade":
       heading(c, floor + " CONCLUÍDO", "Escolha uma melhoria", 126);
-      text(c, "Clique em uma carta ou pressione 1, 2 ou 3.", 640, 608, BODY, GRAY);
+      text(c, state.pad ? "Escolha com o direcional e confirme com A." : "Clique em uma carta ou pressione 1, 2 ou 3.", 640, 608, BODY, GRAY);
       break;
     case "shop":
       heading(c, floor + "     •     " + state.run?.essence + " DE ESSÊNCIA", "Loja", 126, MINT);
@@ -579,15 +580,48 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
   }
 }
 
-export function renderHud(state: Readonly<GameState>, ctx: CanvasRenderingContext2D): void {
+/** Contorno do botão escolhido pelo controle, por fora para não cobrir a borda dele. */
+function focusRing(c: Ctx, { rect, enabled }: UiButton): void {
+  const d = 13, x = rect.x - 4, y = rect.y - 4, w = rect.w + 8, h = rect.h + 8;
+  c.beginPath();
+  c.moveTo(x + d, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h - d);
+  c.lineTo(x + w - d, y + h); c.lineTo(x, y + h); c.lineTo(x, y + d);
+  c.closePath();
+  c.strokeStyle = INK; c.lineWidth = 8; c.stroke();
+  c.strokeStyle = enabled ? WHITE : GRAY; c.lineWidth = 4; c.stroke();
+}
+
+/** Mira do controle, no lugar do cursor. */
+function reticle(c: Ctx, { pad, world, camera }: State, alpha: number): void {
+  if (!pad || !world) return;
+  const { pos, prevPos } = world.player;
+  const { x, y } = worldToScreen(camera, {
+    x: prevPos.x + (pos.x - prevPos.x) * alpha + pad.aim.x,
+    y: prevPos.y + (pos.y - prevPos.y) * alpha + pad.aim.y,
+  });
+  c.beginPath();
+  c.arc(x, y, 11, 0, TAU);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    c.moveTo(x + dx * 6, y + dy * 6);
+    c.lineTo(x + dx * 17, y + dy * 17);
+  }
+  c.strokeStyle = INK; c.lineWidth = 5; c.stroke();
+  c.strokeStyle = WHITE; c.lineWidth = 2; c.stroke();
+}
+
+/** `alpha` interpola o retículo entre dois ticks, como o resto do mundo. */
+export function renderHud(state: Readonly<GameState>, ctx: CanvasRenderingContext2D, alpha = 1): void {
   ctx.save();
   ctx.textBaseline = "middle";
   if (state.screen.id === "playing" || dying(state)) {
+    if (state.screen.id === "playing") reticle(ctx, state, alpha);
     combat(ctx, state);
   } else {
     backdrop(ctx, state);
     const buttons = layoutButtons(state);
     for (let i = 0; i < buttons.length; i++) drawButton(ctx, buttons[i]!, state);
+    const focused = state.pad && buttons[state.pad.focus];
+    if (focused) focusRing(ctx, focused);
   }
   ctx.restore();
 }

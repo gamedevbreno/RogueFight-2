@@ -470,6 +470,6 @@ export function render(state: Readonly<GameState>, ctx: CanvasRenderingContext2D
   if (state.world && state.screen.id !== "menu" && state.screen.id !== "classSelect") {
     drawWorld(ctx, state.world, state.camera, alpha);
   }
-  renderHud(state, ctx);
+  renderHud(state, ctx, alpha);
   ctx.restore();
 }
