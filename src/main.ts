@@ -1,12 +1,15 @@
 /// <reference types="vite/client" />
 // Montagem no navegador: canvas, entrada, som, save e laço. As regras ficam em game/state.ts.
+import mageAtlas from "../public/sprites/mage.json";
+import swordsmanAtlas from "../public/sprites/swordsman.json";
 import { isMuted, playSfx, setMuted, unlockAudio } from "./audio/sfx";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
 import { createInput } from "./core/input";
 import { createLoop } from "./core/loop";
+import type { ClassId, SpriteAtlas } from "./core/types";
 import { createGame, createInputGuard, pauseGame, updateGame, type GameDeps } from "./game/state";
 import { loadSave, writeSave, type KeyValueStore } from "./progression/save";
-import { render } from "./render/renderer";
+import { registerSpriteAtlas, render } from "./render/renderer";
 
 const WARN_NOT_SAVED = "Não foi possível gravar o progresso neste navegador.";
 
@@ -42,6 +45,20 @@ const deps: GameDeps = {
 };
 
 // ───────────── Tela ─────────────
+// Os JSONs entram no bundle para o jogo também abrir por file://, sem fetch.
+// Até o PNG estar pronto, o render mantém o desenho geométrico da classe.
+async function loadSprite(id: ClassId, atlas: SpriteAtlas): Promise<void> {
+  const image = new Image();
+  image.src = `${import.meta.env.BASE_URL}sprites/${atlas.image}`;
+  try {
+    await image.decode();
+  } catch (error) {
+    console.warn(`Não foi possível carregar o sprite de ${id}.`, error);
+    return;
+  }
+  registerSpriteAtlas(id, atlas, image);
+}
+
 /** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
 function fitCanvas(): void {
   const scale = Math.min(window.innerWidth / VIEW_WIDTH, window.innerHeight / VIEW_HEIGHT);
@@ -99,6 +116,8 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pause
 window.addEventListener("pointerdown", unlockAudio);
 window.addEventListener("keydown", unlockAudio);
 
+void loadSprite("swordsman", swordsmanAtlas);
+void loadSprite("mage", mageAtlas);
 loop.start();
 
 // Só no servidor de desenvolvimento: inspeção pelo console. Não entra no build.
