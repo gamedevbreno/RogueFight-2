@@ -2,6 +2,15 @@
 // Montagem no navegador: canvas, entrada, som, save e laço. As regras ficam em game/state.ts.
 import mageAtlas from "../public/sprites/mage.json";
 import swordsmanAtlas from "../public/sprites/swordsman.json";
+import chaserAtlas from "../public/sprites/chaser.json";
+import shooterAtlas from "../public/sprites/shooter.json";
+import bomberAtlas from "../public/sprites/bomber.json";
+import tankAtlas from "../public/sprites/tank.json";
+import chaserEliteAtlas from "../public/sprites/chaserElite.json";
+import shooterEliteAtlas from "../public/sprites/shooterElite.json";
+import summonerAtlas from "../public/sprites/summoner.json";
+import minibossAtlas from "../public/sprites/miniboss.json";
+import bossAtlas from "../public/sprites/boss.json";
 import { isMuted, playSfx, setMuted, unlockAudio } from "./audio/sfx";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
 import { createInput } from "./core/input";
@@ -122,6 +131,15 @@ window.addEventListener("keydown", unlockAudio);
 
 void loadSprite("swordsman", swordsmanAtlas);
 void loadSprite("mage", mageAtlas);
+void loadSprite("chaser", chaserAtlas);
+void loadSprite("shooter", shooterAtlas);
+void loadSprite("bomber", bomberAtlas);
+void loadSprite("tank", tankAtlas);
+void loadSprite("chaserElite", chaserEliteAtlas);
+void loadSprite("shooterElite", shooterEliteAtlas);
+void loadSprite("summoner", summonerAtlas);
+void loadSprite("miniboss", minibossAtlas);
+void loadSprite("boss", bossAtlas);
 loop.start();
 
 // Só no servidor de desenvolvimento: inspeção pelo console. Não entra no build.
