@@ -74,6 +74,9 @@ Nada muda em `core/`, `combat/`, `render/` ou `game/`: o diretor de ondas lê `f
 | `src/render/renderer.ts`, `hud.ts` | 08 | 2 (os tipos já bastam) |
 | `src/game/step.ts`, `run.ts`, `state.ts`, `src/main.ts`, `index.html`, `vite.config.ts` | **11** | 3 |
 | `tools/sim/` | 09 | 4 |
+| `src/render/sprites.ts` | Arquiteto | 5 |
+| `src/render/effects.ts` | 12 | 5 |
+| `public/sprites/` de inimigos, `art/blender/` | 13 | 5 |
 | `public/sprites/` (PNG + JSON `SpriteAtlas`) | 10 | livre |
 
 Cada teste fica ao lado do arquivo (`x.test.ts`) e tem o mesmo dono.
@@ -111,7 +114,7 @@ stateDiagram-v2
 | `upgrade` | botões ou teclas 1–3 | mundo parado, 3 cartões |
 | `shop` | botões | mundo parado, itens, essência |
 | `pause` | botões | mundo parado, menu |
-| `death` | botões | mundo parado, o que matou, tempo, andar, o que dá para desbloquear |
+| `death` | botões e a animação do corpo | mundo parado, o que matou, tempo, andar, o que dá para desbloquear |
 | `victory` | botões | mundo parado, resumo, opção de infinito |
 
 - O mundo **só** avança em `playing`. Trocar de tela descarta as bordas de input, para o clique do cartão não virar ataque.

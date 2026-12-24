@@ -1,35 +1,13 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
-import type {
-  AreaShape, ClassId, Enemy, GameState, Player, SpriteAtlas, SpriteDir, World,
-} from "../core/types";
+import type { AreaShape, Enemy, GameState, Player, World } from "../core/types";
 import { renderHud } from "./hud";
+import { drawSprite } from "./sprites";
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = 2 * Math.PI;
 const INK = "#0a1120";
 const MINT = "#55f5d3";
 const GOLD = "#ffcd69";
-
-interface Sprite { atlas: SpriteAtlas; image: CanvasImageSource }
-const sprites: Partial<Record<ClassId, Sprite>> = {};
-
-/** Registre a imagem já carregada. Sem registro ou sem quadro, usa o desenho geométrico. */
-export function registerSpriteAtlas(id: ClassId, atlas: SpriteAtlas, image: CanvasImageSource): void {
-  sprites[id] = { atlas, image };
-}
-
-function drawSprite(c: Ctx, p: Player, sprite: Sprite): boolean {
-  const { atlas, image } = sprite;
-  const { x, y } = p.facing;
-  const dir: SpriteDir = Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : (y < 0 ? "up" : "down");
-  const anim = atlas.anims[p.anim.name];
-  const frames = anim.frames[dir];
-  const index = Math.floor(p.anim.time * anim.fps);
-  const frame = frames[anim.loop ? index % frames.length : Math.min(index, frames.length - 1)];
-  if (!frame) return false;
-  c.drawImage(image, frame.x, frame.y, frame.w, frame.h, -atlas.pivot.x, -atlas.pivot.y, frame.w, frame.h);
-  return true;
-}
 
 function circle(c: Ctx, x: number, y: number, r: number, color: string): void {
   c.beginPath();
@@ -194,9 +172,21 @@ function attack(c: Ctx, shape: AreaShape, hostile: boolean, active: boolean, pro
   c.stroke();
 }
 
+function lifeBar(c: Ctx, r: number, y: number, color: string, fraction: number): void {
+  c.fillStyle = INK;
+  c.fillRect(-r, y, 2 * r, 4);
+  c.fillStyle = color;
+  c.fillRect(-r, y, 2 * r * fraction, 3);
+}
+
 function drawEnemy(c: Ctx, e: Enemy): void {
   const { color, shape, scale } = e.visual;
   const r = e.radius * scale;
+  if (drawSprite(c, e.kind, e.facing, e.anim)) {
+    // O atlas já traz a marca de elite e de chefe; a barra fica acima da cabeça.
+    if (e.rank === "normal" && e.hp < e.maxHp) lifeBar(c, r, -3.2 * r, color, e.hp / e.maxHp);
+    return;
+  }
   c.translate(0, -r);
   c.fillStyle = color;
   c.strokeStyle = INK;
@@ -238,19 +228,16 @@ function drawEnemy(c: Ctx, e: Enemy): void {
     c.fill();
     c.stroke();
   } else if (e.hp < e.maxHp) {
-    c.fillStyle = INK;
-    c.fillRect(-r, -r - 10, 2 * r, 4);
-    c.fillStyle = color;
-    c.fillRect(-r, -r - 10, 2 * r * e.hp / e.maxHp, 3);
+    lifeBar(c, r, -r - 10, color, e.hp / e.maxHp);
   }
 }
 
 function drawPlayer(c: Ctx, p: Player): void {
   const mage = p.classId === "mage";
   const color = mage ? MINT : GOLD;
-  ring(c, 0, 0, p.radius + 3, p.invuln > 0 ? "#ffffff" : color, 2);
-  const sprite = sprites[p.classId];
-  if (sprite && drawSprite(c, p, sprite)) return;
+  if (p.alive) ring(c, 0, 0, p.radius + 3, p.invuln > 0 ? "#ffffff" : color, 2);
+  if (drawSprite(c, p.classId, p.facing, p.anim)) return;
+  if (!p.alive) c.rotate(Math.PI / 2); // sem atlas, o corpo cai de lado
   const size = p.radius / 16;
   c.scale(p.facing.x < 0 ? -size : size, size);
   c.lineWidth = 2.5;
@@ -285,6 +272,19 @@ function drawPlayer(c: Ctx, p: Player): void {
     c.fillStyle = GOLD;
     c.fillRect(12, -16, 14, 4);
   }
+}
+
+function drawActor(c: Ctx, actor: Player | Enemy, alpha: number): void {
+  const { pos, prevPos, radius } = actor;
+  c.save();
+  c.translate(prevPos.x + (pos.x - prevPos.x) * alpha, prevPos.y + (pos.y - prevPos.y) * alpha);
+  c.fillStyle = "#03091494";
+  c.beginPath();
+  c.ellipse(0, 0, radius * 1.1, radius * 0.45, 0, 0, TAU);
+  c.fill();
+  if (actor.team === "enemy") drawEnemy(c, actor);
+  else drawPlayer(c, actor);
+  c.restore();
 }
 
 // Índices de 0 a n - 1 para inimigos, n para jogador. Reutiliza os buffers entre frames.
@@ -322,18 +322,10 @@ function drawActors(c: Ctx, world: World, alpha: number): void {
   }
   for (let k = 0; k < count; k++) {
     const i = order[k]!;
-    const actor = i === n ? player : enemies[i]!;
-    const x = actor.prevPos.x + (actor.pos.x - actor.prevPos.x) * alpha;
-    c.save();
-    c.translate(x, depth[i]!);
-    c.fillStyle = "#03091494";
-    c.beginPath();
-    c.ellipse(0, 0, actor.radius * 1.1, actor.radius * 0.45, 0, 0, TAU);
-    c.fill();
-    if (actor.team === "enemy") drawEnemy(c, actor);
-    else drawPlayer(c, actor);
-    c.restore();
+    drawActor(c, i === n ? player : enemies[i]!, alpha);
   }
+  // Caído, fica por cima de todos: senão o grupo que o matou esconderia a cena.
+  if (!player.alive) drawActor(c, player, alpha);
 }
 
 function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: number): void {

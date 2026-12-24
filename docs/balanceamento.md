@@ -1,0 +1,100 @@
+# Balanceamento (tarefa 09)
+
+**Situação: proposta aguardando aprovação.** Nenhum número do jogo mudou ainda.
+
+## Resumo
+
+Hoje o bot de habilidade média vence 12% das runs com o espadachim e 83% com o mago. O mini-boss quase não
+causa dano e o boss cai em 13 a 15 s. A proposta leva as vitórias a 27% e 39%, com o boss durando 24 a 28 s
+e sendo a principal causa de morte.
+
+## Como foi medido
+
+- `tools/sim/` roda o jogo real, sem render: menu, andares, cartas, loja, mini-boss e boss. O texto da tarefa pedia
+  `stepWorld` direto, mas as ondas, a economia e as telas ficam uma camada acima; por isso usa `updateGame`.
+- 1.000 runs por classe, seeds 1 a 1000, sem desbloqueios permanentes. Repetir dá o mesmo arquivo, byte a byte.
+- O bot tem limites de pessoa. Médio: reage em 0,22 s mais um atraso sorteado (0,15 s em média) e erra a mira
+  em cerca de 5°. Bom: 0,18 s, 0,07 s e 3°.
+- As cartas são escolhidas ao acaso, para poder compará-las. Quem escolhe bem deve ir melhor que o bot.
+- A proposta foi escolhida com as seeds 1 a 200 e conferida nas seeds 1 a 1000 e em 500 novas.
+
+O bot não é uma pessoa. As comparações entre antes e depois são mais confiáveis que os valores absolutos.
+
+## Antes e depois (1.000 runs, bot médio)
+
+| | Espadachim antes | Espadachim proposta | Mago antes | Mago proposta |
+|---|---|---|---|---|
+| Vitórias | 11,9% | 27,4% | 83,1% | 38,9% |
+| Andar médio | 8,90 | 9,67 | 9,92 | 9,75 |
+| Morrem no andar 8 (de quem chega) | 32,6% | 4,1% | 1,5% | 2,7% |
+| Morrem no andar 9 | 65,1% | 23,7% | 4,8% | 7,8% |
+| Morrem no boss | 49,1% | 62,3% | 11,3% | 55,3% |
+| Dano recebido no mini-boss (vidas) | 0,02 | 0,16 | 0,00 | 0,04 |
+| Tempo no andar do boss | 0:15 | 0:28 | 0:13 | 0:24 |
+| Tempo médio de combate por run | 3:26 | 4:18 | 3:59 | 4:57 |
+
+| Golpe fatal mais comum | Antes | Proposta |
+|---|---|---|
+| Espadachim | rajada do Atirador elite 57,5%, Atirador 14,9%, chuva do boss 11,5% | chuva do boss 55,5%, Atirador elite 17,4%, Atirador 10,2% |
+| Mago | chuva do boss 58,6%, Atirador elite 25,4%, Atirador 7,1% | chuva do boss 72,0%, Atirador elite 8,7%, Atirador 4,4% |
+
+Conferência com 500 seeds novas (vitórias):
+
+| Bot | Espadachim antes | Espadachim proposta | Mago antes | Mago proposta |
+|---|---|---|---|---|
+| Médio | 13,2% | 30,4% | 85,8% | 41,6% |
+| Bom | 24,6% | 68,8% | 90,6% | 57,4% |
+
+O mago fica um pouco melhor para o bot médio e o espadachim para o bom.
+
+## Ajustes propostos
+
+A última coluna retira só aquele ajuste da proposta (200 runs, bot médio). Com todos, nas mesmas 200 seeds, são
+29,0% e 38,5%. A margem é de cerca de 7 pontos para mais ou para menos.
+
+| Ajuste | De | Para | Dado que justifica | Sem ele: espadachim / mago |
+|---|---|---|---|---|
+| Atirador elite: dano por projétil | 11 | 8 | causa 57,5% das mortes do espadachim | 14,0% / 33,5% |
+| Atirador elite: intervalo entre rajadas | 1,5 s | 2,3 s | o mesmo | (medido junto) |
+| Espadachim: vida | 100 | 140 | 32,6% morrem no andar 8 e 65,1% no 9 | 4,0% / 38,5% |
+| Mago: dano do projétil básico | 24 | 17 | 83,1% de vitórias | 29,0% / 62,5% |
+| Mago: vida | 70 | 60 | o mesmo | 29,0% / 46,5% |
+| Boss: vida base | 800 | 1600 | o andar dele dura 13 a 15 s, com três fases | 59,5% / 72,0% |
+| Boss: dano da chuva | 14 | 11 | com o dobro da vida, a chuva pesaria demais | 19,0% / 25,0% |
+| Mini-boss: vida base | 450 | 900 | dano recebido de 0,02 e 0,00 vida; ninguém morre nele | 33,0% / 39,0% |
+| Mini-boss: aviso da pancada | 0,9 s | 0,6 s | o mesmo | (medido junto) |
+| Mini-boss: aviso da investida | 0,9 s | 0,65 s | o mesmo | (medido junto) |
+
+Todos os avisos continuam acima do mínimo de 0,4 s do design. Os ajustes do mini-boss quase não mudam as
+vitórias: servem para ele ser um teste, e mesmo assim o mago ainda passa quase ileso.
+
+## Cartas
+
+Com escolha ao acaso, a frequência só reflete o sorteio. O que compara cartas é a primeira escolha da run
+(39 a 101 runs por carta, margem de uns 10 pontos ou mais).
+
+| | Mais escolhidas | Menos escolhidas | Mais vitórias como 1ª carta (hoje) | Menos vitórias como 1ª carta (hoje) |
+|---|---|---|---|---|
+| Espadachim | Fúria, Foco, Coração de Gigante | Passo Fantasma, Tempestade de Aço | Tempestade de Aço 27%, Mãos Rápidas 22% | Impacto 4%, Corte Veloz 5%, Amplitude 6% |
+| Mago | Mãos Rápidas, Fôlego, Vitalidade | Projétil Extra, Passo Fantasma | Vitalidade 93%, Perfuração 90%, Projétil Extra 90% | Fluxo Arcano, Reservatório, Passos Leves e Amplitude 73% |
+
+Impacto, Corte Veloz e Amplitude continuam entre as mais fracas do espadachim com a proposta (19%, 16% e 14%).
+Vale observar, mas a amostra é pequena demais para propor mudança.
+
+## O que números sozinhos não resolvem
+
+- **Duração.** O bot luta 4 a 5 min por run; o design pede 10 a 20 min. Subir o orçamento das ondas em 40% só
+  acrescentou cerca de 35 s e aumentou as mortes antes do boss. Uma pessoa é mais lenta e ainda lê cartas e loja,
+  então falta o tempo de uma run real antes de decidir.
+- **Texto do mago.** O menu promete "muito dano". Com 17 por projétil, o básico fica abaixo do espadachim; a
+  explosão (90) continua a mais forte do jogo.
+- **Modo infinito** não foi simulado. Mini-boss e boss mais resistentes também valem lá.
+
+## Repetir
+
+```
+node tools/sim/run.mjs --out tools/sim/resultados/antes-medio.json
+node tools/sim/run.mjs --variant tools/sim/variantes/proposta.json --out tools/sim/resultados/proposta-medio.json
+```
+
+Depois de aplicar a proposta em `src/`, o primeiro comando mede o jogo novo, e a variante deixa de se aplicar.

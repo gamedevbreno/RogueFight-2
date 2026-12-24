@@ -6,10 +6,11 @@ import { isMuted, playSfx, setMuted, unlockAudio } from "./audio/sfx";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
 import { createInput } from "./core/input";
 import { createLoop } from "./core/loop";
-import type { ClassId, SpriteAtlas } from "./core/types";
+import type { SpriteAtlas } from "./core/types";
 import { createGame, createInputGuard, pauseGame, updateGame, type GameDeps } from "./game/state";
 import { loadSave, writeSave, type KeyValueStore } from "./progression/save";
-import { registerSpriteAtlas, render } from "./render/renderer";
+import { render } from "./render/renderer";
+import { registerSpriteAtlas, type SpriteId } from "./render/sprites";
 
 const WARN_NOT_SAVED = "Não foi possível gravar o progresso neste navegador.";
 
@@ -46,8 +47,8 @@ const deps: GameDeps = {
 
 // ───────────── Tela ─────────────
 // Os JSONs entram no bundle para o jogo também abrir por file://, sem fetch.
-// Até o PNG estar pronto, o render mantém o desenho geométrico da classe.
-async function loadSprite(id: ClassId, atlas: SpriteAtlas): Promise<void> {
+// Até o PNG estar pronto, o render mantém o desenho geométrico.
+async function loadSprite(id: SpriteId, atlas: SpriteAtlas): Promise<void> {
   const image = new Image();
   image.src = `${import.meta.env.BASE_URL}sprites/${atlas.image}`;
   try {

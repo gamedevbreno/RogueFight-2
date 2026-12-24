@@ -1,5 +1,5 @@
 import { isMuted } from "../audio/sfx";
-import { VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
+import { DEATH_SCENE, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
 import type { ClassId, GameState, Rarity, UiAction, UiButton } from "../core/types";
 import { META_UNLOCKS, isClassUnlocked } from "../progression/upgrades";
 
@@ -26,6 +26,16 @@ const rarityColor = { common: MINT, rare: "#75baff", epic: PURPLE };
 
 function button(x: number, y: number, w: number, h: number, label: string, action: UiAction, enabled = true): UiButton {
   return { rect: { x, y, w, h }, label, action, enabled };
+}
+
+/** A loja não cobra por uma cura sem efeito. */
+function canHeal({ world }: State): boolean {
+  return world !== null && world.player.hp < world.player.maxHp;
+}
+
+/** O jogador ainda está caindo: o painel de derrota espera. Quem desiste está vivo e o vê na hora. */
+function dying({ screen, world }: State): boolean {
+  return screen.id === "death" && world !== null && !world.player.alive && world.player.anim.time < DEATH_SCENE;
 }
 
 /** Pura. O render desenha estes botões e o jogo testa o clique neles. */
@@ -66,7 +76,7 @@ export function layoutButtons(state: State): UiButton[] {
             { type: "pickUpgrade", index: i }, (run?.upgrades[u.id] ?? 0) < u.maxStacks));
         } else {
           const item = screen.items[i]!;
-          const available = item.type === "heal" || (run?.upgrades[item.upgrade.id] ?? 0) < item.upgrade.maxStacks;
+          const available = item.type === "heal" ? canHeal(state) : (run?.upgrades[item.upgrade.id] ?? 0) < item.upgrade.maxStacks;
           buttons.push(button(x, 208, step - 20, 330, item.type === "heal" ? "Cura" : item.upgrade.name,
             { type: "buyItem", index: i }, available && !item.sold && (run?.essence ?? 0) >= item.cost));
         }
@@ -81,6 +91,7 @@ export function layoutButtons(state: State): UiButton[] {
       break;
     case "death":
     case "victory":
+      if (dying(state)) break;
       buttons.push(button(334, 561, 220, 60, "Menu", { type: "toMenu" }));
       buttons.push(screen.id === "death"
         ? button(570, 561, 376, 60, "Tentar de novo", { type: "openClassSelect" })
@@ -416,7 +427,8 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
       const desc = item?.type === "heal" ? "Recupere " + Math.round(item.fraction * 100) + "% da vida máxima." : upgrade!.description;
       const full = upgrade && (state.run?.upgrades[upgrade.id] ?? 0) >= upgrade.maxStacks;
       const price = item ? item.cost + " de essência" : "Escolher  •  " + (action.index + 1);
-      const status = item?.sold ? "Vendido" : full ? "Nível máximo" : price;
+      const status = item?.sold ? "Vendido" : full ? "Nível máximo" :
+        item?.type === "heal" && !canHeal(state) ? "Vida cheia" : price;
       plate(c, x, y, w, h, enabled ? PLATE : "#101b2c", color);
       text(c, upgrade ? rarityName[rarity] : "CONSUMÍVEL", cx, y + 35, SMALL, color);
       gem(c, cx, y + 90, 30, color);
@@ -444,7 +456,7 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
 export function renderHud(state: Readonly<GameState>, ctx: CanvasRenderingContext2D): void {
   ctx.save();
   ctx.textBaseline = "middle";
-  if (state.screen.id === "playing") {
+  if (state.screen.id === "playing" || dying(state)) {
     combat(ctx, state);
   } else {
     backdrop(ctx, state);

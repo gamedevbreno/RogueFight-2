@@ -1,6 +1,6 @@
 // Máquina de estados (docs/arquitetura.md, seção 4), economia da run e ações de interface. Sem DOM.
 import { followCamera } from "../core/camera";
-import { BOSS_FLOOR, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import { BOSS_FLOOR, DEATH_SCENE, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { createRng, deriveSeed } from "../core/rng";
 import type {
   FloorKind, GameState, InputState, Player, RunState, RunSummary, SaveData, Screen, SfxName, UiAction, World,
@@ -205,6 +205,8 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
   followCamera(state.camera, player.pos, arena, dt);
 
   if (!player.alive) {
+    player.anim.name = "death";
+    player.anim.time = 0;
     const hit = run.lastHit;
     endRun(state, run, hit && { name: getEnemyDef(hit.sourceKind).name, kind: hit.kind }, deps);
     return;
@@ -222,13 +224,21 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
 }
 
 // ───────────── Entrada ─────────────
-/** Um tick do jogo. O mundo só avança em "playing". */
+/**
+ * Um tick do jogo. O mundo só avança em "playing". Em "death" anda apenas a animação do corpo, e o
+ * painel espera por ela; o clique espera MENU_GRACE a mais, para um golpe atrasado não escolher nada.
+ */
 export function updateGame(state: GameState, input: InputState, deps: GameDeps, dt: number): void {
   const { screen, run, world } = state;
   if (screen.id === "playing") {
     if (input.pause) pauseGame(state);
     else if (run && world) updatePlaying(state, run, world, input, deps, dt);
     return;
+  }
+  if (screen.id === "death" && world && !world.player.alive) {
+    const { anim } = world.player;
+    anim.time += dt;
+    if (anim.time < DEATH_SCENE + MENU_GRACE) return;
   }
   if (screen.id === "pause" && input.pause) return dispatch(state, { type: "resume" }, deps);
   if (screen.id === "upgrade" && input.choice !== 0) {

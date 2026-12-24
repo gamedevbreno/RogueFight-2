@@ -3,10 +3,15 @@ export const FIXED_DT = 1 / 60;
 export const MAX_STEPS_PER_FRAME = 5;
 export const TELEGRAPH_MIN = 0.4;
 export const HIT_INVULN = 0.5;          // jogador, após receber dano (ajuste A4)
+/** Segundos com o jogador caído em cena, o mundo parado, antes do painel de derrota. */
+export const DEATH_SCENE = 1;
 export const MAX_PROJECTILES = 1024;
 export const GRID_CELL = 64;
 export const VIEW_WIDTH = 1280;         // resolução lógica; o canvas escala por cima
 export const VIEW_HEIGHT = 720;
+/** Faixas de tela cobertas pelo HUD: a câmera passa da arena por elas, para nada ficar escondido na borda. */
+export const HUD_TOP = 106;
+export const HUD_BOTTOM = 94;
 export const MINIBOSS_FLOOR = 5;
 export const BOSS_FLOOR = 10;
 export const SHOP_EVERY = 3;

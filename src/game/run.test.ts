@@ -87,6 +87,18 @@ describe("enterFloor", () => {
 });
 
 describe("releaseWaves", () => {
+  it("as levas pendentes fazem parte do mundo: uma cópia libera os mesmos inimigos", () => {
+    const world = enter(9);
+    const { rng, ...data } = world;
+    const copy: World = { ...structuredClone(data), rng };
+    for (const w of [world, copy]) {
+      w.enemies.length = 0;
+      releaseWaves(w);
+    }
+    expect(copy.enemies.length).toBeGreaterThan(0);
+    expect(copy.enemies.map((e) => [e.id, e.kind, e.pos])).toEqual(world.enemies.map((e) => [e.id, e.kind, e.pos]));
+  });
+
   it("a leva seguinte espera a atual acabar e nunca passa do limite de vivos", () => {
     const world = enter(9);
     const total = planWaves(1, 9).flat().length;

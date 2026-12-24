@@ -1,0 +1,887 @@
+{
+ "runs": 500,
+ "firstSeed": 100001,
+ "skill": "medio",
+ "variant": [
+  {
+   "file": "src/entities/enemies/shooterElite.ts",
+   "from": "damage: 11, knockback: 100",
+   "to": "damage: 8, knockback: 100"
+  },
+  {
+   "file": "src/entities/enemies/shooterElite.ts",
+   "from": "const COOLDOWN = 1.5;",
+   "to": "const COOLDOWN = 2.3;"
+  },
+  {
+   "file": "src/entities/enemies/miniboss.ts",
+   "from": "baseHp: 450",
+   "to": "baseHp: 900"
+  },
+  {
+   "file": "src/entities/enemies/miniboss.ts",
+   "from": "const SLAM_DELAY = 0.9;",
+   "to": "const SLAM_DELAY = 0.6;"
+  },
+  {
+   "file": "src/entities/enemies/miniboss.ts",
+   "from": "delay: 0.9, speed: 720",
+   "to": "delay: 0.65, speed: 720"
+  },
+  {
+   "file": "src/entities/swordsman.ts",
+   "from": "maxHp: 100",
+   "to": "maxHp: 140"
+  },
+  {
+   "file": "src/entities/mage.ts",
+   "from": "damage: 24, knockback: 45",
+   "to": "damage: 17, knockback: 45"
+  },
+  {
+   "file": "src/entities/mage.ts",
+   "from": "maxHp: 70",
+   "to": "maxHp: 60"
+  },
+  {
+   "file": "src/entities/enemies/boss.ts",
+   "from": "baseHp: 800",
+   "to": "baseHp: 1600"
+  },
+  {
+   "file": "src/entities/enemies/boss.ts",
+   "from": "damage: 14, knockback: 120",
+   "to": "damage: 11, knockback: 120"
+  }
+ ],
+ "classes": {
+  "swordsman": {
+   "n": 500,
+   "wins": 152,
+   "limit": 0,
+   "past5": 498,
+   "floorMedian": 10,
+   "floorMean": 9.628,
+   "timeMean": 254.79063333340633,
+   "timeMedian": 258.0833333334273,
+   "winTime": 266.20000000008656,
+   "byFloor": [
+    {
+     "floor": 1,
+     "reached": 500,
+     "died": 0,
+     "time": 6.388233333333315,
+     "damage": 0
+    },
+    {
+     "floor": 2,
+     "reached": 500,
+     "died": 0,
+     "time": 11.59953333333349,
+     "damage": 0.0539341935483871
+    },
+    {
+     "floor": 3,
+     "reached": 500,
+     "died": 0,
+     "time": 13.977400000000259,
+     "damage": 0.04250273204970249
+    },
+    {
+     "floor": 4,
+     "reached": 500,
+     "died": 0,
+     "time": 21.500766666666713,
+     "damage": 0.09168900373020493
+    },
+    {
+     "floor": 5,
+     "reached": 500,
+     "died": 2,
+     "time": 24.309966666666586,
+     "damage": 0.16512683454870705
+    },
+    {
+     "floor": 6,
+     "reached": 498,
+     "died": 0,
+     "time": 35.56455823293092,
+     "damage": 0.09976456911853614
+    },
+    {
+     "floor": 7,
+     "reached": 498,
+     "died": 0,
+     "time": 36.27064926372075,
+     "damage": 0.15204093683088546
+    },
+    {
+     "floor": 8,
+     "reached": 498,
+     "died": 36,
+     "time": 41.96415662650494,
+     "damage": 0.2610826647396336
+    },
+    {
+     "floor": 9,
+     "reached": 462,
+     "died": 104,
+     "time": 46.81111111110974,
+     "damage": 0.2489130739026117
+    },
+    {
+     "floor": 10,
+     "reached": 358,
+     "died": 206,
+     "time": 28.515502793295745,
+     "damage": 0.6074457807080064
+    }
+   ],
+   "killers": [
+    [
+     "boss.rain",
+     181
+    ],
+    [
+     "shooterElite.burst",
+     67
+    ],
+    [
+     "shooter.shot",
+     38
+    ],
+    [
+     "boss.sweep",
+     24
+    ],
+    [
+     "chaserElite.slash",
+     15
+    ],
+    [
+     "tank.slam",
+     11
+    ],
+    [
+     "chaser.slash",
+     6
+    ],
+    [
+     "chaserElite.dash",
+     4
+    ],
+    [
+     "miniboss.slam",
+     2
+    ]
+   ],
+   "damage": [
+    [
+     "shooter.shot",
+     33764.39999999999
+    ],
+    [
+     "boss.rain",
+     32569.90000000004
+    ],
+    [
+     "shooterElite.burst",
+     21802.399999999994
+    ],
+    [
+     "miniboss.slam",
+     12729.59999999998
+    ],
+    [
+     "boss.sweep",
+     10527
+    ],
+    [
+     "chaserElite.slash",
+     8792.550000000001
+    ],
+    [
+     "tank.slam",
+     8173.199999999997
+    ],
+    [
+     "chaser.slash",
+     3407.5
+    ],
+    [
+     "chaserElite.dash",
+     3372.75
+    ],
+    [
+     "miniboss.charge",
+     343.19999999999993
+    ],
+    [
+     "bomber.blast",
+     163.90000000000003
+    ],
+    [
+     "boss.charge",
+     37.699999999999996
+    ]
+   ],
+   "picks": [
+    [
+     "focus",
+     462
+    ],
+    [
+     "fury",
+     461
+    ],
+    [
+     "giant_heart",
+     372
+    ],
+    [
+     "swiftness",
+     311
+    ],
+    [
+     "impact",
+     308
+    ],
+    [
+     "strength",
+     295
+    ],
+    [
+     "greed",
+     288
+    ],
+    [
+     "haste",
+     288
+    ],
+    [
+     "vitality",
+     284
+    ],
+    [
+     "dash_blade",
+     271
+    ],
+    [
+     "dash_recovery",
+     270
+    ],
+    [
+     "reach",
+     264
+    ],
+    [
+     "steel_storm",
+     222
+    ],
+    [
+     "extra_dash",
+     218
+    ]
+   ],
+   "offers": {
+    "giant_heart": 1146,
+    "greed": 881,
+    "swiftness": 865,
+    "fury": 1357,
+    "haste": 866,
+    "dash_recovery": 822,
+    "dash_blade": 850,
+    "focus": 1433,
+    "extra_dash": 653,
+    "reach": 847,
+    "steel_storm": 669,
+    "impact": 838,
+    "strength": 878,
+    "vitality": 837
+   },
+   "bought": [
+    [
+     "heal",
+     446
+    ],
+    [
+     "focus",
+     286
+    ],
+    [
+     "fury",
+     237
+    ],
+    [
+     "giant_heart",
+     202
+    ],
+    [
+     "haste",
+     199
+    ],
+    [
+     "reach",
+     196
+    ],
+    [
+     "impact",
+     191
+    ],
+    [
+     "swiftness",
+     180
+    ],
+    [
+     "vitality",
+     180
+    ],
+    [
+     "strength",
+     177
+    ],
+    [
+     "greed",
+     174
+    ],
+    [
+     "dash_recovery",
+     170
+    ],
+    [
+     "dash_blade",
+     154
+    ],
+    [
+     "extra_dash",
+     73
+    ],
+    [
+     "steel_storm",
+     55
+    ]
+   ],
+   "first": [
+    {
+     "id": "extra_dash",
+     "n": 27,
+     "floor": 9.851851851851851,
+     "wins": 9
+    },
+    {
+     "id": "fury",
+     "n": 63,
+     "floor": 9.80952380952381,
+     "wins": 30
+    },
+    {
+     "id": "haste",
+     "n": 25,
+     "floor": 9.76,
+     "wins": 4
+    },
+    {
+     "id": "giant_heart",
+     "n": 41,
+     "floor": 9.731707317073171,
+     "wins": 18
+    },
+    {
+     "id": "vitality",
+     "n": 39,
+     "floor": 9.717948717948717,
+     "wins": 11
+    },
+    {
+     "id": "strength",
+     "n": 32,
+     "floor": 9.6875,
+     "wins": 14
+    },
+    {
+     "id": "greed",
+     "n": 41,
+     "floor": 9.682926829268293,
+     "wins": 9
+    },
+    {
+     "id": "dash_recovery",
+     "n": 29,
+     "floor": 9.655172413793103,
+     "wins": 10
+    },
+    {
+     "id": "steel_storm",
+     "n": 23,
+     "floor": 9.608695652173912,
+     "wins": 8
+    },
+    {
+     "id": "impact",
+     "n": 40,
+     "floor": 9.6,
+     "wins": 9
+    },
+    {
+     "id": "swiftness",
+     "n": 27,
+     "floor": 9.518518518518519,
+     "wins": 8
+    },
+    {
+     "id": "focus",
+     "n": 50,
+     "floor": 9.46,
+     "wins": 11
+    },
+    {
+     "id": "dash_blade",
+     "n": 41,
+     "floor": 9.341463414634147,
+     "wins": 9
+    },
+    {
+     "id": "reach",
+     "n": 22,
+     "floor": 9.227272727272727,
+     "wins": 2
+    }
+   ]
+  },
+  "mage": {
+   "n": 500,
+   "wins": 208,
+   "limit": 0,
+   "past5": 496,
+   "floorMedian": 10,
+   "floorMean": 9.79,
+   "timeMean": 295.56026666671386,
+   "timeMedian": 295.70000000005973,
+   "winTime": 291.71666666673,
+   "byFloor": [
+    {
+     "floor": 1,
+     "reached": 500,
+     "died": 0,
+     "time": 10.032233333333426,
+     "damage": 0.0026666666666666666
+    },
+    {
+     "floor": 2,
+     "reached": 500,
+     "died": 0,
+     "time": 14.490400000000248,
+     "damage": 0.04553150000000001
+    },
+    {
+     "floor": 3,
+     "reached": 500,
+     "died": 0,
+     "time": 18.059666666666875,
+     "damage": 0.05320668733850115
+    },
+    {
+     "floor": 4,
+     "reached": 500,
+     "died": 0,
+     "time": 23.499466666666613,
+     "damage": 0.05546289534883719
+    },
+    {
+     "floor": 5,
+     "reached": 500,
+     "died": 4,
+     "time": 24.26493333333324,
+     "damage": 0.032867328165374673
+    },
+    {
+     "floor": 6,
+     "reached": 496,
+     "died": 6,
+     "time": 45.871606182794345,
+     "damage": 0.10801778135506095
+    },
+    {
+     "floor": 7,
+     "reached": 490,
+     "died": 0,
+     "time": 43.958911564624664,
+     "damage": 0.09206159400637336
+    },
+    {
+     "floor": 8,
+     "reached": 490,
+     "died": 12,
+     "time": 45.55799319727765,
+     "damage": 0.1891934281072512
+    },
+    {
+     "floor": 9,
+     "reached": 478,
+     "died": 37,
+     "time": 52.53392608089092,
+     "damage": 0.1800320596656994
+    },
+    {
+     "floor": 10,
+     "reached": 441,
+     "died": 233,
+     "time": 24.67112622826893,
+     "damage": 0.687933767632774
+    }
+   ],
+   "killers": [
+    [
+     "boss.rain",
+     217
+    ],
+    [
+     "shooterElite.burst",
+     36
+    ],
+    [
+     "boss.sweep",
+     13
+    ],
+    [
+     "shooter.shot",
+     8
+    ],
+    [
+     "tank.slam",
+     5
+    ],
+    [
+     "boss.charge",
+     3
+    ],
+    [
+     "miniboss.slam",
+     3
+    ],
+    [
+     "bomber.blast",
+     2
+    ],
+    [
+     "chaser.slash",
+     2
+    ],
+    [
+     "chaserElite.dash",
+     1
+    ],
+    [
+     "chaserElite.slash",
+     1
+    ],
+    [
+     "miniboss.charge",
+     1
+    ]
+   ],
+   "damage": [
+    [
+     "boss.rain",
+     24323.749999999956
+    ],
+    [
+     "shooter.shot",
+     11498.400000000012
+    ],
+    [
+     "shooterElite.burst",
+     8374.000000000005
+    ],
+    [
+     "tank.slam",
+     2396.3999999999996
+    ],
+    [
+     "boss.sweep",
+     2146
+    ],
+    [
+     "chaser.slash",
+     1515
+    ],
+    [
+     "chaserElite.dash",
+     1511.25
+    ],
+    [
+     "miniboss.slam",
+     921.6
+    ],
+    [
+     "chaserElite.slash",
+     649.3499999999998
+    ],
+    [
+     "bomber.blast",
+     377.29999999999995
+    ],
+    [
+     "miniboss.charge",
+     218.39999999999998
+    ],
+    [
+     "boss.charge",
+     188.49999999999997
+    ]
+   ],
+   "picks": [
+    [
+     "swiftness",
+     316
+    ],
+    [
+     "mana_pool",
+     312
+    ],
+    [
+     "strength",
+     293
+    ],
+    [
+     "haste",
+     287
+    ],
+    [
+     "greed",
+     286
+    ],
+    [
+     "vitality",
+     285
+    ],
+    [
+     "ricochet",
+     280
+    ],
+    [
+     "fury",
+     279
+    ],
+    [
+     "dash_recovery",
+     277
+    ],
+    [
+     "mana_flow",
+     274
+    ],
+    [
+     "giant_heart",
+     270
+    ],
+    [
+     "reach",
+     267
+    ],
+    [
+     "pierce",
+     264
+    ],
+    [
+     "focus",
+     254
+    ],
+    [
+     "extra_projectile",
+     231
+    ],
+    [
+     "extra_dash",
+     220
+    ]
+   ],
+   "offers": {
+    "focus": 811,
+    "greed": 886,
+    "swiftness": 876,
+    "fury": 806,
+    "haste": 873,
+    "dash_recovery": 835,
+    "giant_heart": 783,
+    "mana_flow": 858,
+    "ricochet": 838,
+    "extra_projectile": 690,
+    "reach": 868,
+    "extra_dash": 661,
+    "pierce": 816,
+    "mana_pool": 857,
+    "strength": 885,
+    "vitality": 842
+   },
+   "bought": [
+    [
+     "heal",
+     438
+    ],
+    [
+     "haste",
+     219
+    ],
+    [
+     "mana_pool",
+     213
+    ],
+    [
+     "reach",
+     204
+    ],
+    [
+     "vitality",
+     194
+    ],
+    [
+     "swiftness",
+     192
+    ],
+    [
+     "greed",
+     190
+    ],
+    [
+     "dash_recovery",
+     182
+    ],
+    [
+     "strength",
+     178
+    ],
+    [
+     "mana_flow",
+     175
+    ],
+    [
+     "pierce",
+     175
+    ],
+    [
+     "focus",
+     171
+    ],
+    [
+     "fury",
+     168
+    ],
+    [
+     "ricochet",
+     152
+    ],
+    [
+     "giant_heart",
+     138
+    ],
+    [
+     "extra_projectile",
+     90
+    ],
+    [
+     "extra_dash",
+     67
+    ]
+   ],
+   "first": [
+    {
+     "id": "extra_projectile",
+     "n": 27,
+     "floor": 10,
+     "wins": 19
+    },
+    {
+     "id": "fury",
+     "n": 31,
+     "floor": 9.96774193548387,
+     "wins": 18
+    },
+    {
+     "id": "pierce",
+     "n": 27,
+     "floor": 9.962962962962964,
+     "wins": 10
+    },
+    {
+     "id": "swiftness",
+     "n": 27,
+     "floor": 9.962962962962964,
+     "wins": 14
+    },
+    {
+     "id": "extra_dash",
+     "n": 23,
+     "floor": 9.956521739130435,
+     "wins": 6
+    },
+    {
+     "id": "focus",
+     "n": 23,
+     "floor": 9.956521739130435,
+     "wins": 8
+    },
+    {
+     "id": "greed",
+     "n": 41,
+     "floor": 9.878048780487806,
+     "wins": 16
+    },
+    {
+     "id": "giant_heart",
+     "n": 42,
+     "floor": 9.80952380952381,
+     "wins": 17
+    },
+    {
+     "id": "dash_recovery",
+     "n": 29,
+     "floor": 9.793103448275861,
+     "wins": 8
+    },
+    {
+     "id": "haste",
+     "n": 25,
+     "floor": 9.76,
+     "wins": 12
+    },
+    {
+     "id": "vitality",
+     "n": 39,
+     "floor": 9.743589743589743,
+     "wins": 20
+    },
+    {
+     "id": "ricochet",
+     "n": 31,
+     "floor": 9.67741935483871,
+     "wins": 10
+    },
+    {
+     "id": "mana_pool",
+     "n": 40,
+     "floor": 9.65,
+     "wins": 10
+    },
+    {
+     "id": "mana_flow",
+     "n": 41,
+     "floor": 9.609756097560975,
+     "wins": 17
+    },
+    {
+     "id": "reach",
+     "n": 22,
+     "floor": 9.590909090909092,
+     "wins": 9
+    },
+    {
+     "id": "strength",
+     "n": 32,
+     "floor": 9.5,
+     "wins": 14
+    }
+   ]
+  }
+ }
+}
