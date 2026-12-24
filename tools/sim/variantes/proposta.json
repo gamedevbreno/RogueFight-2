@@ -1,0 +1,52 @@
+[
+  {
+    "file": "src/entities/enemies/shooterElite.ts",
+    "from": "damage: 11, knockback: 100",
+    "to": "damage: 8, knockback: 100"
+  },
+  {
+    "file": "src/entities/enemies/shooterElite.ts",
+    "from": "const COOLDOWN = 1.5;",
+    "to": "const COOLDOWN = 2.3;"
+  },
+  {
+    "file": "src/entities/enemies/miniboss.ts",
+    "from": "baseHp: 450",
+    "to": "baseHp: 900"
+  },
+  {
+    "file": "src/entities/enemies/miniboss.ts",
+    "from": "const SLAM_DELAY = 0.9;",
+    "to": "const SLAM_DELAY = 0.6;"
+  },
+  {
+    "file": "src/entities/enemies/miniboss.ts",
+    "from": "delay: 0.9, speed: 720",
+    "to": "delay: 0.65, speed: 720"
+  },
+  {
+    "file": "src/entities/swordsman.ts",
+    "from": "maxHp: 100",
+    "to": "maxHp: 140"
+  },
+  {
+    "file": "src/entities/mage.ts",
+    "from": "damage: 24, knockback: 45",
+    "to": "damage: 17, knockback: 45"
+  },
+  {
+    "file": "src/entities/mage.ts",
+    "from": "maxHp: 70",
+    "to": "maxHp: 60"
+  },
+  {
+    "file": "src/entities/enemies/boss.ts",
+    "from": "baseHp: 800",
+    "to": "baseHp: 1600"
+  },
+  {
+    "file": "src/entities/enemies/boss.ts",
+    "from": "damage: 14, knockback: 120",
+    "to": "damage: 11, knockback: 120"
+  }
+]
