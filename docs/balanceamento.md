@@ -1,5 +1,20 @@
 # Balanceamento
 
+## Tarefa 22: onda de fendas do mini-chefe (aplicado)
+
+Golpe novo: três fendas em leque, com 20 de dano, aviso de 0,7 s e mais 0,1 s por círculo, a cada 6 s.
+Mesmas 400 seeds da tarefa 21 (5001 a 5400), com margem de uns 5 pontos.
+
+| | Espadachim antes | Espadachim agora | Maga antes | Maga agora |
+|---|---|---|---|---|
+| Vitórias, bot bom | 26% | 23% | 40% | 42% |
+| Vitórias, bot médio | 4% | 6% | 34% | 29% |
+| Dano no andar 5, bot bom (em vidas) | 0,01 | 0,07 | 0,05 | 0,07 |
+| Morrem no andar 5, bot médio | 6% | 10% | 2% | 4% |
+
+Na primeira versão o contador só andava no tempo livre, e a onda quase nunca saía contra o espadachim.
+O bot bom ainda perde pouca vida nessa luta. Dados: `tools/sim/resultados/onda-22-*.json`.
+
 ## Tarefa 21: chefes e Atirador elite (aplicado)
 
 O usuário terminou a run sem morrer. Os dois chefes caíam em cerca de 15 s e o mini-chefe quase não acertava ninguém.

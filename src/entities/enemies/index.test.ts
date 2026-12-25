@@ -99,7 +99,8 @@ describe.each(KINDS)("regras gerais: %s", (kind) => {
     duel(kind, 3, 25, (world) => {
       for (const a of areasIn(world)) {
         expect(a.delay).toBeGreaterThanOrEqual(TELEGRAPH_MIN);
-        expect(a.cancelOnSourceDeath && a.followSource).toBe(true);
+        expect(a.cancelOnSourceDeath).toBe(true);
+        expect(a.followSource, a.tag).toBe(a.tag !== "miniboss.wave"); // as fendas ficam no chão
         attacks.push(a);
       }
       for (const s of shotsIn(world)) {
