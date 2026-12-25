@@ -1,0 +1,177 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import sceneryJson from "../../public/sprites/scenery.json";
+import type { Arena, FloorKind, GameState, Rect } from "../core/types";
+import { generateArena } from "../world/generator";
+import { demoState } from "./demoState";
+import { render } from "./renderer";
+import { drawScenery, registerSceneryAtlas, spans, type SceneryAtlas } from "./scenery";
+
+vi.mock("../progression/upgrades", () => import("./demoProgression"));
+vi.mock("../audio/sfx", () => ({ isMuted: () => false }));
+
+const atlas: SceneryAtlas = sceneryJson;
+const KINDS: FloorKind[] = ["normal", "miniboss", "boss"];
+const FLOOR_OF: Record<FloorKind, number> = { normal: 9, miniboss: 5, boss: 10 };
+
+interface Draw { image: unknown; from: Rect; to: Rect }
+/** Contexto que anota drawImage e aceita qualquer outra chamada. */
+function fakeContext() {
+  const draws: Draw[] = [], whole: unknown[][] = [], rects: number[][] = [];
+  const ctx = new Proxy({} as Record<string, unknown>, {
+    get(target, key: string) {
+      if (key in target) return target[key];
+      if (key === "drawImage") {
+        return (...a: unknown[]) => {
+          if (a.length < 9) { whole.push(a); return; }
+          const n = a.slice(1) as number[];
+          draws.push({
+            image: a[0], from: { x: n[0]!, y: n[1]!, w: n[2]!, h: n[3]! }, to: { x: n[4]!, y: n[5]!, w: n[6]!, h: n[7]! },
+          });
+        };
+      }
+      if (key === "fillRect") return (...a: number[]) => { rects.push(a); };
+      if (key === "createLinearGradient") return () => ({ addColorStop() {} });
+      if (key === "measureText") return () => ({ width: 10 });
+      if (key === "getTransform") return () => ({ a: 1 });
+      return () => {};
+    },
+    set(target, key: string, value) { target[key] = value; return true; },
+  });
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, draws, whole, rects };
+}
+
+const image = {} as CanvasImageSource;
+let canvases: ReturnType<typeof fakeContext>[] = [];
+function compose(arena: Arena): Draw[] {
+  registerSceneryAtlas(arena.kind, atlas, image); // descarta o cenário montado antes
+  expect(drawScenery(fakeContext().ctx, arena)).toBe(true);
+  return canvases[canvases.length - 1]!.draws.splice(0);
+}
+const inside = (r: Rect, box: Rect) => r.x >= box.x && r.y >= box.y && r.x + r.w <= box.x + box.w && r.y + r.h <= box.y + box.h;
+
+beforeEach(() => {
+  canvases = [];
+  vi.stubGlobal("document", {
+    createElement: () => {
+      const context = fakeContext();
+      canvases.push(context);
+      return { width: 0, height: 0, getContext: () => context.ctx };
+    },
+  });
+});
+afterEach(() => {
+  for (const kind of KINDS) registerSceneryAtlas(kind, atlas, null);
+  vi.unstubAllGlobals();
+});
+
+describe("montagem por peças", () => {
+  it.each([
+    ["obstáculo na horizontal", atlas.block.cols], ["obstáculo na vertical", atlas.block.rows],
+    ["parede na horizontal", atlas.frame.cols], ["parede na vertical", atlas.frame.rows],
+  ])("%s: cobre qualquer medida sem buraco, sobra ou lasca", (_, cut) => {
+    const [start, period, end] = cut as [number, number, number];
+    for (let length = Math.max(40, start + end); length <= 700; length++) {
+      const parts = spans(cut, length);
+      let to = 0;
+      for (const p of parts) {
+        expect(p.to).toBe(to);
+        expect(p.size).toBeGreaterThan(0);
+        expect(Number.isInteger(p.size)).toBe(true);
+        expect(p.from).toBeGreaterThanOrEqual(0);
+        expect(p.from + p.size).toBeLessThanOrEqual(start + period + end);
+        to += p.size;
+      }
+      expect(to).toBe(length);
+      if (length >= start + end + period) {
+        for (const p of parts.slice(1, -1)) expect(p.size).toBeGreaterThanOrEqual(Math.floor(period / 2));
+      }
+    }
+  });
+
+  it("recusa medida menor que as pontas", () => {
+    expect(() => spans([13, 32, 27], 39)).toThrow(RangeError);
+  });
+
+  it.each(KINDS)("%s: cada obstáculo ocupa exatamente o retângulo de colisão, sem esticar", kind => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const arena = generateArena(seed, FLOOR_OF[kind]);
+      const draws = compose(arena);
+      for (const { from, to } of draws) expect([to.w, to.h]).toEqual([from.w, from.h]);
+      const pieces = draws.filter(d => inside(d.from, atlas.block));
+      let area = 0;
+      for (const o of arena.obstacles) {
+        const own = pieces.filter(d => inside(d.to, o));
+        const covered = own.reduce((sum, d) => sum + d.to.w * d.to.h, 0);
+        expect(covered).toBe(o.w * o.h);
+        area += covered;
+      }
+      expect(pieces.reduce((sum, d) => sum + d.to.w * d.to.h, 0)).toBe(area);
+      const ornaments = draws.filter(d => atlas.ornaments.some(r => inside(d.from, r)));
+      for (const d of ornaments) expect(arena.obstacles.some(o => inside(d.to, o))).toBe(true);
+    }
+  });
+
+  it.each(KINDS)("%s: o piso cobre a arena e a parede só entra nela pelo rodapé", kind => {
+    const arena = generateArena(3, FLOOR_OF[kind]);
+    const box = { x: 0, y: 0, w: arena.width, h: arena.height };
+    const draws = compose(arena);
+    const floors = draws.filter(d => atlas.floors.some(r => inside(d.from, r)));
+    for (const d of floors) expect(inside(d.to, box)).toBe(true);
+    expect(floors.reduce((sum, d) => sum + d.to.w * d.to.h, 0)).toBe(arena.width * arena.height);
+    const { margin, cols } = atlas.frame, curb = cols[0]! - margin.left;
+    const core = { x: curb, y: curb, w: arena.width - 2 * curb, h: arena.height - 2 * curb };
+    for (const { to } of draws.filter(d => inside(d.from, atlas.frame))) {
+      const apart = to.x + to.w <= core.x || to.x >= core.x + core.w || to.y + to.h <= core.y || to.y >= core.y + core.h;
+      expect(apart).toBe(true);
+    }
+  });
+});
+
+describe("cenário por arena", () => {
+  it("a mesma seed repete o piso, outra seed muda, e nada sorteia", () => {
+    const random = vi.spyOn(Math, "random");
+    const floorOf = (seed: number) => compose({ ...generateArena(1, 1), seed }).map(d => d.from);
+    expect(floorOf(7)).toEqual(floorOf(7));
+    expect(floorOf(7)).not.toEqual(floorOf(8));
+    expect(random).not.toHaveBeenCalled();
+    random.mockRestore();
+  });
+
+  it("monta uma vez por arena e usa a imagem do tipo de andar", () => {
+    const images = Object.fromEntries(KINDS.map(k => [k, { k } as unknown as CanvasImageSource]));
+    for (const kind of KINDS) registerSceneryAtlas(kind, atlas, images[kind]!);
+    const screen = fakeContext();
+    for (const kind of KINDS) {
+      const arena = generateArena(4, FLOOR_OF[kind]);
+      drawScenery(screen.ctx, arena);
+      const draws = canvases.flatMap(c => c.draws.splice(0));
+      expect(draws.length).toBeGreaterThan(0);
+      expect(draws.every(d => d.image === images[kind])).toBe(true);
+      drawScenery(screen.ctx, arena);
+      expect(canvases.flatMap(c => c.draws)).toEqual([]);
+    }
+    const { left, top } = atlas.frame.margin;
+    expect(screen.whole).toHaveLength(6);
+    expect(screen.whole.every(([, x, y]) => x === -left && y === -top)).toBe(true);
+  });
+
+  it("sem o atlas do andar, vale o desenho geométrico; com ele, o estado não muda", () => {
+    const freeze = (value: unknown): void => {
+      if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
+      Object.freeze(value);
+      Object.values(value).forEach(freeze);
+    };
+    const state: GameState = demoState("playing");
+    freeze(state);
+    const o = state.world!.arena.obstacles[0]!;
+    const geometric = () => {
+      const screen = fakeContext();
+      render(state, screen.ctx, 1);
+      return screen.rects.some(([x, y, w, h]) => x === o.x && y === o.y && w === o.w && h === o.h);
+    };
+    registerSceneryAtlas("normal", atlas, image); // a demonstração usa o andar do boss
+    expect(geometric()).toBe(true);
+    registerSceneryAtlas("boss", atlas, image);
+    expect(geometric()).toBe(false);
+  });
+});

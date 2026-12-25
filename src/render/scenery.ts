@@ -1,0 +1,150 @@
+// Cenário da arena: um atlas por tipo de andar, gerado por tools/sprites/cenario.py. Sem ele, o
+// renderer desenha a arena geométrica.
+import type { Arena, FloorKind, Rect } from "../core/types";
+
+/** `cols` e `rows` cortam a peça em começo, período que se repete e fim. */
+interface Sliced extends Rect { cols: number[]; rows: number[] }
+export interface SceneryAtlas {
+  images: Record<FloorKind, string>;
+  medallion: Rect;
+  /** Parede de borda: passa da arena por `margin`; o miolo é vazio. */
+  frame: Sliced & { margin: { left: number; top: number; right: number; bottom: number } };
+  /** `front` = altura da face da frente, no pé do retângulo. */
+  block: Sliced & { front: number };
+  ornaments: Rect[];
+  /** Os dois últimos são os raros. */
+  floors: Rect[];
+}
+
+type Ctx = CanvasRenderingContext2D;
+interface Theme { atlas: SceneryAtlas; image: CanvasImageSource }
+const themes: Partial<Record<FloorKind, Theme>> = {};
+
+/** O último cenário montado. A arena é imutável, então basta comparar o objeto. */
+let builtFor: Arena | null = null;
+let built: HTMLCanvasElement | null = null;
+
+/** Registre a imagem já carregada. null volta ao desenho geométrico naquele tipo de andar. */
+export function registerSceneryAtlas(kind: FloorKind, atlas: SceneryAtlas, image: CanvasImageSource | null): void {
+  if (image) themes[kind] = { atlas, image };
+  else delete themes[kind];
+  builtFor = built = null;
+}
+
+export interface Span { from: number; to: number; size: number }
+
+/**
+ * Cobre `length` px com começo, períodos inteiros e fim, sem esticar nada. O que sobra vira uma pedra
+ * no meio, de um a dois períodos, feita do começo de um período e do fim de outro: nunca uma lasca.
+ */
+export function spans([start, period, end]: readonly number[], length: number): Span[] {
+  const s = start!, p = period!, e = end!;
+  const inner = length - s - e;
+  if (inner < 0) throw new RangeError(`spans: ${length} px não comporta as pontas (${s + e} px)`);
+  const whole = Math.max(0, Math.floor(inner / p) - 1);
+  const rest = inner - whole * p;
+  const head = Math.ceil(rest / 2), tail = rest - head;
+  const out: Span[] = [];
+  let to = 0;
+  const add = (from: number, size: number): void => {
+    if (size > 0) out.push({ from, to, size });
+    to += size;
+  };
+  add(0, s);
+  for (let i = 0; i < Math.ceil(whole / 2); i++) add(s, p);
+  add(s, head);
+  add(s + p - tail, tail);
+  for (let i = 0; i < Math.floor(whole / 2); i++) add(s, p);
+  add(s + p, e);
+  return out;
+}
+
+function drawSliced(c: Ctx, image: CanvasImageSource, piece: Sliced, x: number, y: number, w: number, h: number, hollow: boolean): void {
+  const cols = spans(piece.cols, w), rows = spans(piece.rows, h);
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r]!, edge = r === 0 || r === rows.length - 1;
+    for (let k = 0; k < cols.length; k++) {
+      if (hollow && !edge && k > 0 && k < cols.length - 1) continue;
+      const col = cols[k]!;
+      c.drawImage(image, piece.x + col.from, piece.y + row.from, col.size, row.size, x + col.to, y + row.to, col.size, row.size);
+    }
+  }
+}
+
+/** Inteiro de 32 bits que só depende da seed e da posição: o mesmo mapa tem sempre o mesmo piso. */
+function pick(seed: number, x: number, y: number): number {
+  let h = seed ^ Math.imul(x + 1, 0x9e3779b1) ^ Math.imul(y + 1, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return (h ^ (h >>> 15)) >>> 0;
+}
+
+/** Um ladrilho raro a cada 20, em média. */
+const RARE = 20;
+/** Folga mínima entre o ornamento e a coroa do bloco. */
+const ORNAMENT_GAP = 4;
+
+/** Desenha a arena inteira, em coordenadas de mundo e sem escala. */
+export function composeScenery(c: Ctx, arena: Arena, { atlas, image }: Theme): void {
+  const { width, height, seed, obstacles } = arena;
+  const { floors, medallion, frame, block, ornaments } = atlas;
+  const put = (piece: Rect, x: number, y: number, w = piece.w, h = piece.h): void =>
+    c.drawImage(image, piece.x, piece.y, w, h, x, y, w, h);
+
+  const tile = floors[0]!.w, common = floors.length - 2;
+  for (let y = 0; y < height; y += tile) {
+    for (let x = 0; x < width; x += tile) {
+      const n = pick(seed, x / tile, y / tile);
+      const index = n % RARE === 0 ? common + (n >>> 8) % 2 : (n >>> 8) % common;
+      put(floors[index]!, x, y, Math.min(tile, width - x), Math.min(tile, height - y));
+    }
+  }
+  put(medallion, Math.round((width - medallion.w) / 2), Math.round((height - medallion.h) / 2));
+
+  // Sombra da parede do fundo sobre o piso.
+  const shade = c.createLinearGradient(0, 0, 0, 56);
+  shade.addColorStop(0, "#00000080");
+  shade.addColorStop(1, "#00000000");
+  c.fillStyle = shade;
+  c.fillRect(0, 0, width, 56);
+  const { left, top, right, bottom } = frame.margin;
+  drawSliced(c, image, frame, -left, -top, width + left + right, height + top + bottom, true);
+
+  // A sombra cai para baixo e para a direita; a luz da cena vem do alto, à esquerda.
+  c.save();
+  c.shadowColor = "#000000a6";
+  c.shadowBlur = 12;
+  c.shadowOffsetX = 6;
+  c.shadowOffsetY = 9;
+  c.fillStyle = "#000000";
+  for (const { x, y, w, h } of obstacles) c.fillRect(x, y, w, h);
+  c.restore();
+  for (const { x, y, w, h } of obstacles) {
+    drawSliced(c, image, block, x, y, w, h, false);
+    const ornament = ornaments[pick(seed, x, y) % ornaments.length]!;
+    const topW = w - block.cols[0]! - block.cols[2]!, topH = h - block.rows[0]! - block.rows[2]!;
+    if (Math.min(topW, topH) < ornament.w + 2 * ORNAMENT_GAP) continue;
+    put(ornament, x + Math.round((w - ornament.w) / 2), y + Math.round((h - block.front - ornament.h) / 2));
+  }
+}
+
+/**
+ * Desenha o cenário pronto; monta uma vez por arena, num canvas à parte. Além de barato, evita as
+ * frestas que apareceriam entre as peças com a tela ampliada. Devolve false sem o atlas deste andar.
+ */
+export function drawScenery(c: Ctx, arena: Arena): boolean {
+  const theme = themes[arena.kind];
+  if (!theme) return false;
+  const { left, top, right, bottom } = theme.atlas.frame.margin;
+  if (builtFor !== arena || !built) {
+    built ??= document.createElement("canvas");
+    built.width = arena.width + left + right; // mudar o tamanho também limpa
+    built.height = arena.height + top + bottom;
+    const target = built.getContext("2d")!;
+    target.translate(left, top);
+    composeScenery(target, arena, theme);
+    builtFor = arena;
+  }
+  c.drawImage(built, -left, -top);
+  return true;
+}

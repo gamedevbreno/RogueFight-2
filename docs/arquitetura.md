@@ -76,6 +76,7 @@ Nada muda em `core/`, `combat/`, `render/` ou `game/`: o diretor de ondas lê `f
 | `tools/sim/` | 09 | 4 |
 | `src/render/sprites.ts` | Arquiteto | 5 |
 | `src/render/effects.ts` | 12 | 5 |
+| `src/render/scenery.ts`, `tools/sprites/cenario.py`, `public/sprites/scenery*` | 18 | 5 |
 | `public/sprites/` de inimigos, `art/blender/` | 13 | 5 |
 | `public/sprites/` (PNG + JSON `SpriteAtlas`) | 10 | livre |
 
