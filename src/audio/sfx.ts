@@ -29,6 +29,7 @@ const effects: Record<SfxName, Effect> = {
 
 let volume = 0.75;
 let muted = false;
+let music = true;
 let audio: { context: AudioContext; limiter: WaveShaperNode; master: GainNode } | undefined;
 const voices = new Set<OscillatorNode>();
 
@@ -36,6 +37,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(AUDIO_KEY) ?? "null");
   if (Number.isFinite(saved?.volume)) volume = Math.max(0, Math.min(1, saved.volume));
   if (typeof saved?.muted === "boolean") muted = saved.muted;
+  if (typeof saved?.music === "boolean") music = saved.music;
 } catch {
   // Sem armazenamento ou com dados inválidos, usa os padrões.
 }
@@ -43,7 +45,7 @@ try {
 function applySettings(): void {
   if (audio) audio.master.gain.value = muted ? 0 : volume;
   try {
-    localStorage.setItem(AUDIO_KEY, JSON.stringify({ volume, muted }));
+    localStorage.setItem(AUDIO_KEY, JSON.stringify({ volume, muted, music }));
   } catch {
     // As preferências continuam valendo nesta sessão.
   }
@@ -138,4 +140,24 @@ export function setMuted(value: boolean): void {
 
 export function isMuted(): boolean {
   return muted;
+}
+
+/** Preferência só da música; o mudo vale para tudo. */
+export function setMusicOn(value: boolean): void {
+  music = value;
+  applySettings();
+}
+
+export function isMusicOn(): boolean {
+  return music;
+}
+
+export function isMusicAudible(): boolean {
+  return music && !muted && volume > 0;
+}
+
+/** Entrada da mixagem, antes do limitador e do volume geral. null até o áudio estar liberado. */
+export function audioOutput(): { context: AudioContext; input: AudioNode } | null {
+  if (!audio || audio.context.state !== "running") return null;
+  return { context: audio.context, input: audio.limiter };
 }

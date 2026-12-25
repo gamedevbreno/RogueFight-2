@@ -356,7 +356,8 @@ export type UiAction =
   | { type: "abandonRun" }
   | { type: "continueEndless" }
   | { type: "toMenu" }
-  | { type: "toggleMute" };
+  | { type: "toggleMute" }
+  | { type: "toggleMusic" };
 
 export interface UiButton { rect: Rect; label: string; action: UiAction; enabled: boolean }
 

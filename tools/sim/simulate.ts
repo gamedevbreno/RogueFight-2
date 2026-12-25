@@ -29,7 +29,7 @@ const bump = (counts: Record<string, number>, key: string, by = 1): void => {
 };
 
 export function simulateRun(seed: number, classId: ClassId, skill: SkillId): RunResult {
-  const deps: GameDeps = { persist() {}, playSfx() {}, toggleMute() {}, newSeed: () => seed };
+  const deps: GameDeps = { persist() {}, playSfx() {}, toggleMute() {}, toggleMusic() {}, newSeed: () => seed };
   const state = createGame({ ...emptySave(), unlocks: { class_mage: 1 } }, null);
   dispatch(state, { type: "openClassSelect" }, deps);
   dispatch(state, { type: "startRun", classId }, deps);

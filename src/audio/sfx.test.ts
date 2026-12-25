@@ -164,7 +164,7 @@ describe("preferências", () => {
     const audio = await loadAudio();
     audio.setVolume(0.42);
     audio.setMuted(true);
-    expect(JSON.parse(store.get(AUDIO_KEY)!)).toEqual({ volume: 0.42, muted: true });
+    expect(JSON.parse(store.get(AUDIO_KEY)!)).toEqual({ volume: 0.42, muted: true, music: true });
 
     const restored = await loadAudio();
     restored.unlockAudio();
@@ -172,6 +172,15 @@ describe("preferências", () => {
     expect(ctx.master.gain.value).toBe(0);
     restored.setMuted(false);
     expect(ctx.master.gain.value).toBe(0.42);
+  });
+
+  it("aceita o que já estava salvo, sem a preferência de música, e passa a gravá-la", async () => {
+    store.set(AUDIO_KEY, '{"volume":0.3,"muted":false}');
+    const audio = await loadAudio();
+    expect([audio.isMuted(), audio.isMusicOn()]).toEqual([false, true]);
+    audio.setMusicOn(false);
+    expect(JSON.parse(store.get(AUDIO_KEY)!)).toEqual({ volume: 0.3, muted: false, music: false });
+    expect((await loadAudio()).isMusicOn()).toBe(false);
   });
 
   it.each(["{", '{"volume":"alto","muted":1}'])("usa os padrões para dados inválidos: %s", async raw => {

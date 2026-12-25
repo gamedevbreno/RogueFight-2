@@ -79,7 +79,7 @@ const SCREENS: Screen["id"][] = ["menu", "classSelect", "playing", "upgrade", "s
 const ACTIONS: UiAction[] = [
   { type: "openClassSelect" }, { type: "startRun", classId: "swordsman" }, { type: "buyUnlock", id: "class_mage" },
   { type: "pickUpgrade", index: 0 }, { type: "buyItem", index: 0 }, { type: "leaveShop" }, { type: "resume" },
-  { type: "abandonRun" }, { type: "continueEndless" }, { type: "toMenu" }, { type: "toggleMute" },
+  { type: "abandonRun" }, { type: "continueEndless" }, { type: "toMenu" }, { type: "toggleMute" }, { type: "toggleMusic" },
 ];
 /** Tela de destino por ação. Ação ausente é ignorada. */
 const EDGES: Record<Screen["id"], Partial<Record<UiAction["type"], Screen["id"]>>> = {

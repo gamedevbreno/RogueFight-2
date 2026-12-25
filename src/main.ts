@@ -12,7 +12,8 @@ import summonerAtlas from "../public/sprites/summoner.json";
 import minibossAtlas from "../public/sprites/miniboss.json";
 import bossAtlas from "../public/sprites/boss.json";
 import attackAtlas from "../public/sprites/attacks.json";
-import { isMuted, playSfx, setMuted, unlockAudio } from "./audio/sfx";
+import { updateMusic } from "./audio/music";
+import { isMusicOn, isMuted, playSfx, setMusicOn, setMuted, unlockAudio } from "./audio/sfx";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
 import { createInput } from "./core/input";
 import { createLoop } from "./core/loop";
@@ -54,6 +55,7 @@ const deps: GameDeps = {
   },
   playSfx,
   toggleMute() { setMuted(!isMuted()); },
+  toggleMusic() { setMusicOn(!isMusicOn()); },
   newSeed: () => Math.floor(Math.random() * 2 ** 32),
 };
 
@@ -123,6 +125,7 @@ const loop = createLoop({
   },
   render(fraction) {
     fitIfNeeded();
+    updateMusic(state.screen.id, state.world?.arena.kind ?? null); // aqui, e não em update, para seguir sem foco
     // Com o mundo parado o acumulador continua girando: interpolar faria tudo vibrar atrás do menu.
     const alpha = state.screen.id === "playing" ? fraction : 1;
     ctx.setTransform(canvas.width / VIEW_WIDTH, 0, 0, canvas.height / VIEW_HEIGHT, 0, 0);
