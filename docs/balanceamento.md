@@ -1,5 +1,20 @@
 # Balanceamento
 
+## Tarefa 26: Arqueiro e Lutadora (aplicado)
+
+Vitórias em 300 seeds por célula (11001 a 11300; margem de uns 5 pontos).
+
+| Classe | Médio, normal | Bom, normal | Bom, tudo comprado, dificuldade 3 | Idem, 5 |
+|---|---|---|---|---|
+| Espadachim | 3% | 21% | 36% | 5% |
+| Maga | 8% | 15% | 49% | 11% |
+| Arqueiro | 6% | 22% | 60% | 22% |
+| Lutadora | 3% | 20% | 56% | 12% |
+
+Sem desbloqueios as quatro se equivalem. Com tudo comprado as novas ficam à frente: aproveitam melhor as cartas e a
+vida extra. O Arqueiro na dificuldade 5 é o caso mais folgado. O bot só usa o dash para fugir, então o tiro forte de um
+jogador deve render mais que isto. Dados: `tools/sim/resultados/classes-26-*.json`.
+
 ## Tarefa 25: progressão permanente e dificuldades (aplicado)
 
 Vitórias do bot bom com **todos** os desbloqueios no máximo, em 300 seeds por linha (10001 a 10300; margem de uns 6

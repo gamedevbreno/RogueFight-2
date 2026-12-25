@@ -1,4 +1,6 @@
 // CONTRATO. Só regras que mais de um módulo precisa respeitar; balanceamento fica em cada módulo.
+import type { ClassId } from "./types";
+
 export const FIXED_DT = 1 / 60;
 export const MAX_STEPS_PER_FRAME = 5;
 export const TELEGRAPH_MIN = 0.4;
@@ -17,6 +19,9 @@ export const BOSS_FLOOR = 10;
 /** Vencer o chefão deste andar é vencer a run; depois dele, só o modo infinito. */
 export const FINAL_FLOOR = 20;
 /** Dificuldades acima da normal (0). Vencer na mais alta liberada abre a seguinte. */
+/** Na ordem das telas. */
+export const CLASS_IDS: readonly ClassId[] = ["swordsman", "mage", "archer", "fighter"];
+
 export const MAX_DIFFICULTY = 5;
 /** Acréscimo por nível de dificuldade sobre a vida e o dano dos inimigos. */
 export const DIFFICULTY_HP = 0.15;

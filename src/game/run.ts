@@ -7,6 +7,8 @@ import type {
   ClassId, EnemyDef, MoveResult, PlayerClassDef, RunState, SaveData, Vec2, World,
 } from "../core/types";
 import { createEnemy, ENEMY_DEFS, getEnemyDef } from "../entities/enemies/index";
+import { ARCHER } from "../entities/archer";
+import { FIGHTER } from "../entities/fighter";
 import { MAGE } from "../entities/mage";
 import { createPlayer } from "../entities/player";
 import { SWORDSMAN } from "../entities/swordsman";
@@ -32,7 +34,9 @@ export const SPAWN_SAFE_DISTANCE = 360;
 const SPAWN_RING = 45;
 const GOLDEN_ANGLE = 2.399963;
 
-const CLASS_DEFS: Readonly<Record<ClassId, PlayerClassDef>> = { swordsman: SWORDSMAN, mage: MAGE };
+const CLASS_DEFS: Readonly<Record<ClassId, PlayerClassDef>> = {
+  swordsman: SWORDSMAN, mage: MAGE, archer: ARCHER, fighter: FIGHTER,
+};
 
 export function getClassDef(id: ClassId): PlayerClassDef {
   return CLASS_DEFS[id];

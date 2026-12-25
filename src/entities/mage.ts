@@ -10,7 +10,7 @@ const BASE_STATS: Readonly<PlayerStats> = {
   extraProjectiles: 0, projectileBounces: 1, projectilePierce: 0,
   maxMana: 100, manaPerHit: 5, essenceMul: 1,
   critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0, hurtBlast: 0,
-  blastEcho: 0, slashWave: 0, wards: 0,
+  blastEcho: 0, slashWave: 0, wards: 0, aimedMul: 0, rainPulses: 0, rechargePerHit: 0, punchEcho: 0,
 };
 const BASIC = {
   tag: "mage.basic", damage: 20, knockback: 45, speed: 900, radius: 6, life: 3,

@@ -138,17 +138,18 @@ export function createBot(seed: number, skill: Skill): Bot {
       input.aim = { x: player.pos.x + dx * cos - dy * sin, y: player.pos.y + dx * sin + dy * cos };
 
       const d = Math.hypot(dx, dy) - target.radius;
-      if (player.classId === "mage") {
+      if (player.classId === "mage" || player.classId === "archer") {
         input.attack = d < 700;
         input.ability = d < 400;
         if (danger) return input;
         const m = toward(world, target.pos);
         input.move = careful(d < 260 ? { x: -m.x * 0.7 - m.y * 0.7, y: -m.y * 0.7 + m.x * 0.7 } : m);
       } else {
-        input.attack = d < 105;
+        const fighter = player.classId === "fighter";
+        input.attack = d < (fighter ? 82 : 105);
         const near = world.enemies.filter((e) => distance(e.pos, player.pos) - e.radius < SPIN_REACH);
         input.ability = near.length >= 2 || near.some((e) => e.maxHp > 100);
-        if (!danger && d >= 60) input.move = careful(toward(world, target.pos));
+        if (!danger && d >= (fighter ? 45 : 60)) input.move = careful(toward(world, target.pos));
       }
       return input;
     },

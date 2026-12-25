@@ -42,7 +42,7 @@ arquivo cópia do projeto, nunca no `.blend` único sem backup.
 
 ## Escopo realista
 
-- Jogáveis anime completos: espadachim e mago.
+- Jogáveis anime completos: espadachim, mago, arqueiro e lutadora.
 - Inimigos: silhuetas estilizadas simples (podem ser modelo único recolorido/escalado
   por tipo no começo); mini-boss e boss com modelo próprio depois que o loop estiver divertido.
 - Se o modelo travar o cronograma, o jogo roda com placeholder geométrico e o sprite
@@ -59,6 +59,7 @@ O Blender roda sem interface e sem MCP. `BLENDER` aponta para outro executável,
   é o próprio script; `art/blender/ataques/ataques.blend` é a cena resultante, para inspeção.
 - `tools/sprites/catacumba.py`: modela, anima e renderiza os seis inimigos dos andares 11 a 20. O modelo é o
   próprio script; com `--prova pasta` grava só folhas de conferência.
+- `tools/sprites/herois.py`: o mesmo para o Arqueiro e a Lutadora. A base comum dos dois scripts é `modelo.py`.
 - `tools/sprites/cenario.py`: modela o cenário e gera `scenery.json` e um PNG por ato e tipo de andar
   (`scenery-normal`, `scenery-miniboss`, `scenery-boss` e os três `scenery-crypt*`). Cores em `THEMES`; as cenas ficam em
   `art/blender/cenario/cenario.blend`. O script para se o obstáculo não cobrir todo o retângulo.

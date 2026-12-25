@@ -68,7 +68,7 @@ function draw(state: GameState, alpha = 1): FakeCanvas {
 const actions: Record<Screen["id"], UiAction["type"][]> = {
   menu: ["openClassSelect", "toggleMute", "toggleMusic", "openUnlocks"],
   unlocks: ["buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock", "toMenu"],
-  classSelect: ["startRun", "startRun", "toMenu"],
+  classSelect: ["startRun", "startRun", "startRun", "startRun", "toMenu"],
   playing: [],
   pause: ["resume", "toggleMute", "toggleMusic", "abandonRun"],
   upgrade: ["pickUpgrade", "pickUpgrade", "pickUpgrade"],
@@ -110,7 +110,7 @@ describe("telas", () => {
     state.save.fragments = 9;
     expect(options()).toEqual([false, false, true, false, false]);
     state.screen = { id: "classSelect" };
-    expect(layoutButtons(state).map(b => b.enabled)).toEqual([true, false, true]);
+    expect(layoutButtons(state).map(b => b.enabled)).toEqual([true, false, false, false, true]);
     state.save.unlocks.mage = 1;
     expect(layoutButtons(state)[1]!.enabled).toBe(true);
   });

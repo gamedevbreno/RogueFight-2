@@ -1,8 +1,9 @@
 import { isMusicOn, isMuted } from "../audio/sfx";
 import { worldToScreen } from "../core/camera";
-import { DEATH_SCENE, DIFFICULTY_DAMAGE, DIFFICULTY_HP, MAX_DIFFICULTY, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
+import { CLASS_IDS, DEATH_SCENE, DIFFICULTY_DAMAGE, DIFFICULTY_HP, MAX_DIFFICULTY, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
 import type { AnimState, ClassId, GameState, Rarity, RunSummary, UiAction, UiButton } from "../core/types";
 import { META_UNLOCKS, UPGRADES, isClassUnlocked } from "../progression/upgrades";
+import { CLASS_COLOR } from "./effects";
 import { drawSprite, type SpriteId } from "./sprites";
 
 type Ctx = CanvasRenderingContext2D;
@@ -16,9 +17,11 @@ const MINT = "#65edcc";
 const RED = "#ff7479";
 const PURPLE = "#be9cff";
 const TAU = Math.PI * 2;
-const classes = {
+const classes: Readonly<Record<ClassId, { name: string; description: string; style: string }>> = {
   swordsman: { name: "Espadachim", description: "Três cortes, dash ofensivo e giro de lâmina.", style: "CORPO A CORPO" },
-  mage: { name: "Maga", description: "Tiros que ricocheteiam e recuperam mana. Explosão na mira.", style: "À DISTÂNCIA" },
+  mage: { name: "Maga", description: "Tiros que ricocheteiam e explosão na mira.", style: "À DISTÂNCIA" },
+  archer: { name: "Arqueiro", description: "Flechas que atravessam. Tiro forte após o dash.", style: "À DISTÂNCIA" },
+  fighter: { name: "Lutadora", description: "Socos velozes que adiantam a recarga do Punho Meteoro.", style: "CORPO A CORPO" },
 };
 const damage = {
   melee: "golpe corpo a corpo", projectile: "projétil", explosion: "explosão", dash: "dash", contact: "investida",
@@ -76,9 +79,8 @@ export function layoutButtons(state: State): UiButton[] {
       break;
     }
     case "classSelect": {
-      const ids: ClassId[] = ["swordsman", "mage"];
-      ids.forEach((id, i) => {
-        buttons.push(button(206 + i * 450, 176, 418, 374, classes[id].name,
+      CLASS_IDS.forEach((id, i) => {
+        buttons.push(button(44 + i * 302, 176, 286, 374, classes[id].name,
           { type: "startRun", classId: id }, isClassUnlocked(save, id)));
       });
       // Quem ainda não venceu só tem a normal: sem nada a escolher, sem seletor.
@@ -416,13 +418,12 @@ function menu(c: Ctx, state: State): void {
   const { save } = state;
   text(c, "Sua jornada", 701, 142, LARGE, WHITE, "left");
   text(c, "PROGRESSO", 702, 172, SMALL, GRAY, "left");
-  const ids: ClassId[] = ["swordsman", "mage"];
-  ids.forEach((id, i) => {
-    const x = 830 + 230 * i, color = id === "mage" ? MINT : GOLD;
-    if (!hasSprite(c, id)) return crest(c, x, 280, 0.55, color, id === "mage");
-    stage(c, x, 350, 2, color);
-    if (isClassUnlocked(save, id)) portrait(c, id, x, 350, 2);
-    else silhouette(c, id, x, 350, 2, "#070d18");
+  CLASS_IDS.forEach((id, i) => {
+    const x = 761 + 123 * i, color = CLASS_COLOR[id];
+    if (!hasSprite(c, id)) return crest(c, x, 290, 0.4, color, id === "mage");
+    stage(c, x, 345, 1.5, color);
+    if (isClassUnlocked(save, id)) portrait(c, id, x, 345, 1.5);
+    else silhouette(c, id, x, 345, 1.5, "#070d18");
   });
   c.fillStyle = "#384961"; c.fillRect(700, 400, 490, 1);
   const facts = [
@@ -517,7 +518,7 @@ function victory(c: Ctx, state: State, r: RunSummary): void {
   if (hasSprite(c, id)) {
     stage(c, 385, 316, 2.8, GOLD);
     portrait(c, id, 385, 316, 3);
-  } else crest(c, 385, 210, 0.75, id === "mage" ? MINT : GOLD, id === "mage");
+  } else crest(c, 385, 210, 0.75, CLASS_COLOR[id], id === "mage");
   text(c, "CHEFÃO DERROTADO" + difficultyTag(state), 740, 112, LABEL, GOLD);
   text(c, "Vitória", 740, 163, TITLE);
   if (r.newDifficulty === null) text(c, "Você venceu os vinte andares.", 740, 210, BODY, GRAY);
@@ -603,7 +604,7 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
     }
     case "startRun": {
       const cls = classes[action.classId];
-      const color = action.classId === "mage" ? MINT : GOLD;
+      const color = CLASS_COLOR[action.classId];
       plate(c, x, y, w, h, "#0d192bf5", enabled ? color : GRAY);
       if (hasSprite(c, action.classId)) {
         stage(c, cx, y + 168, 2, enabled ? color : GRAY);
@@ -612,7 +613,7 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
       } else crest(c, cx, y + 101, 0.58, color, action.classId === "mage");
       text(c, cls.style, cx, y + 197, SMALL, color);
       text(c, label, cx, y + 231, LARGE);
-      wrap(c, cls.description, cx, y + 269, w - 55);
+      wrap(c, cls.description, cx, y + 265, w - 36);
       c.fillStyle = enabled ? color : "#34485d";
       c.fillRect(x + 23, y + h - 53, w - 46, 37);
       if (!enabled) {
