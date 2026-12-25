@@ -3,7 +3,7 @@
 // `PlayerClassDef.update` chama `updatePlayerBase` uma vez, no começo, e depois trata os ataques.
 // Todos os contadores do jogador são decrementados aqui e em nenhum outro lugar: invuln,
 // attackCooldown, abilityCooldown, comboTimer, dash.time e dash.recharge. A classe só os atribui.
-import type { InputState, Player, PlayerClassDef, PlayerStats, Vec2, World } from "../core/types";
+import type { AreaAttack, InputState, Player, PlayerClassDef, PlayerStats, Vec2, World } from "../core/types";
 
 /** Duração do deslocamento. A área de dano do espadachim usa este valor em `active`. */
 export const DASH_DURATION = 0.2;
@@ -95,6 +95,21 @@ function startDash(player: Player, input: InputState, world: World): void {
   world.commands.push({ type: "sfx", name: "dash" });
 }
 
+type Strike = Pick<AreaAttack, "shape" | "kind" | "tag" | "amount" | "knockback" | "active">;
+
+/** Golpe em área que acompanha o corpo. `amount` e `knockback` são os da base: os atributos entram aqui. */
+export function strike(player: Player, world: World, attack: Strike, delay = 0): void {
+  world.commands.push({
+    type: "area",
+    attack: {
+      ...attack, sourceId: player.id, sourceKind: player.classId, team: player.team,
+      amount: attack.amount * player.stats.damageMul,
+      knockback: attack.knockback * player.stats.knockbackMul,
+      delay, followSource: true, cancelOnSourceDeath: true,
+    },
+  });
+}
+
 function setAnim(player: Player, name: Player["anim"]["name"]): void {
   if (player.anim.name === name && name !== "dash") return;
   player.anim.name = name;
@@ -124,7 +139,7 @@ function accelerate(player: Player, input: InputState, dt: number): void {
 }
 
 /**
- * Comum às duas classes: aceleração, atrito, dash, i-frames e recargas. Chamado por PlayerClassDef.update.
+ * Comum às classes: aceleração, atrito, dash, i-frames e recargas. Chamado por PlayerClassDef.update.
  *
  * Escreve `vel`, nunca `pos`. Um dash começou neste tick se `dash.time === DASH_DURATION`.
  * `anim`: a base alterna idle, walk, dash e hurt; hurt não interrompe attack nem ability. A classe inicia attack e ability e devolve a "idle" no fim.

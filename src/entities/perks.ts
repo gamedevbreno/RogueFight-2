@@ -8,7 +8,7 @@ const KILL_BLAST = { tag: "perk.kill", radius: 95, delay: 0.12, knockback: 0 };
 const DASH_BLAST = { tag: "perk.dash", radius: 105, delay: 0.4, knockback: 120 };
 const HURT_BLAST = { tag: "perk.hurt", radius: 150, delay: 0.1, knockback: 420 };
 /** Áreas do jogador que soam ao explodir. */
-const LOUD = new Set<string>([KILL_BLAST.tag, DASH_BLAST.tag, HURT_BLAST.tag, "mage.echo"]);
+const LOUD = new Set<string>([KILL_BLAST.tag, DASH_BLAST.tag, HURT_BLAST.tag, "mage.echo", "fighter.meteor", "fighter.aftershock"]);
 /** Folga ao comparar tempos somados tick a tick. */
 const TIME_EPSILON = 1e-6;
 

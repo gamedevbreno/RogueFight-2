@@ -13,7 +13,7 @@ export const STATS: Readonly<PlayerStats> = {
   dashCharges: 1, dashCooldown: 1.2, dashDamage: 10, abilityCooldownMul: 1, extraProjectiles: 0,
   projectileBounces: 0, projectilePierce: 0, maxMana: 50, manaPerHit: 5, essenceMul: 1,
   critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0,
-  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0,
+  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0, aimedMul: 0, rainPulses: 0, rechargePerHit: 0, punchEcho: 0,
 };
 
 export function testArena(obstacles: Rect[] = [], width = 2000, height = 2000): Arena {

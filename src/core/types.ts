@@ -7,7 +7,7 @@ export interface Vec2 { x: number; y: number }
 export interface Rect { x: number; y: number; w: number; h: number } // x,y = canto superior esquerdo
 
 export type Team = "player" | "enemy" | "neutral";
-export type ClassId = "swordsman" | "mage";
+export type ClassId = "swordsman" | "mage" | "archer" | "fighter";
 /** String aberta de propósito: inimigo novo não exige editar este arquivo. */
 export type EnemyKind = string;
 
@@ -149,7 +149,7 @@ export interface Telegraph { shape: AreaShape; elapsed: number; duration: number
 // ───────────── Comandos e eventos ─────────────
 export type SfxName =
   | "hit" | "dash" | "shoot" | "explosion" | "hurt" | "death" | "upgrade" | "coin" | "boss"
-  | "slash" | "spin";
+  | "slash" | "spin" | "bow" | "punch";
 
 /** Classes e IA só pedem; combat/ e game/ executam no mesmo tick. */
 export type SimCommand =
@@ -193,9 +193,13 @@ export interface PlayerStats {
   killBlast: number;       // dano da explosão; 0 = não tem. O mesmo vale para as de baixo
   dashBlast: number;
   hurtBlast: number;
-  blastEcho: number;       // fração do dano na segunda explosão da Maga
+  blastEcho: number;       // fração do dano na repetição da explosão da Maga e do Punho Meteoro
   slashWave: number;       // dano da onda do terceiro corte do Espadachim
   wards: number;           // golpes fatais que a run perdoa
+  aimedMul: number;        // Arqueiro: dano da primeira flecha depois do dash
+  rainPulses: number;      // Arqueiro: ondas da chuva de flechas
+  rechargePerHit: number;  // Lutadora: segundos a menos na recarga da habilidade por soco que acerta
+  punchEcho: number;       // Lutadora: fração do dano no soco repetido; 0 = não repete
 }
 
 export interface Player extends Entity {
@@ -206,7 +210,7 @@ export interface Player extends Entity {
   wards: number;           // segundas chances que restam na run
   attackCooldown: number;
   abilityCooldown: number;
-  comboStep: number;       // próximo golpe: 0, 1 ou 2
+  comboStep: number;       // próximo golpe: 0, 1 ou 2; no Arqueiro, 1 = tiro forte pronto
   comboTimer: number;      // zera o combo ao expirar
   dash: { charges: number; recharge: number; time: number; dir: Vec2 }; // time > 0 = em dash
 }

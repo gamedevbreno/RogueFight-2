@@ -1,4 +1,4 @@
-// Simula em lote: node tools/sim/run.mjs [--runs 1000] [--skill medio] [--classes swordsman,mage]
+// Simula em lote: node tools/sim/run.mjs [--runs 1000] [--skill medio] [--classes swordsman,mage,archer,fighter]
 //   [--seed 1] [--variant tools/sim/variantes/x.json] [--out arquivo.json] [--workers 6]
 //   [--difficulty 0] [--meta tudo]  (--meta: todos os desbloqueios permanentes no máximo)
 // Uma variante troca trechos do código só no pacote da simulação: [{ file, from, to, why }].
@@ -114,7 +114,7 @@ async function main() {
   const args = process.argv.slice(2);
   const opt = (name, fallback) => { const i = args.indexOf("--" + name); return i < 0 ? fallback : args[i + 1]; };
   const runs = Number(opt("runs", 1000)), firstSeed = Number(opt("seed", 1)), skill = opt("skill", "medio");
-  const classes = opt("classes", "swordsman,mage").split(",");
+  const classes = opt("classes", "swordsman,mage,archer,fighter").split(",");
   const workers = Number(opt("workers", Math.max(1, Math.floor(availableParallelism() / 2))));
   const options = { difficulty: Number(opt("difficulty", 0)), meta: opt("meta", undefined) };
   const variantFile = opt("variant", null);

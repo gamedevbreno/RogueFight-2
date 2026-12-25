@@ -35,6 +35,8 @@ FIRE = ("#b3202a", "#ff6a2b", "#ffe08a")
 CRIMSON = ("#7d0f2b", "#f0243f", "#ffc46b")
 MINT = ("#0f6f86", "#38e0c8", "#eafff8")
 VIOLET = ("#5a1f8f", "#c65cff", "#ffe3ff")
+GREEN = ("#2f6b34", "#9be04f", "#f2ffd0")
+CORAL = ("#a83226", "#ff8f5a", "#fff0c0")
 STONE = ("#4b4656", "#8d8794", "#cfc8c4")
 
 
@@ -247,7 +249,7 @@ def explosion(t, colors, crystals):
     return m.lean()
 
 
-def slam(t):
+def slam(t, ember=FIRE[1], dust="#e9d9bd"):
     m = Model()
     rnd = random.Random(3)
     grow, fade = ease(clamp(t / 0.35)), 1 - clamp((t - 0.45) / 0.55)
@@ -261,9 +263,9 @@ def slam(t):
         for k in range(3):
             w = (17 - 4.5 * k) * (0.25 + 0.75 * fade)
             m.blade(points[k], points[k + 1], w, "#1d1320", 0.2, 0.3)
-            m.blade(points[k], points[k + 1], w * 0.45 * fade, FIRE[1], 0.4, 0.3)
+            m.blade(points[k], points[k + 1], w * 0.45 * fade, ember, 0.4, 0.3)
     wave = 118 * ease(clamp(t / 0.55))
-    m.ring(wave, 13 * fade + 2, "#e9d9bd", 0.1, lambda a: 0.7 + 0.3 * math.sin(13 * a))
+    m.ring(wave, 13 * fade + 2, dust, 0.1, lambda a: 0.7 + 0.3 * math.sin(13 * a))
     for i in range(14):  # pedras que saltam no anel
         a = TAU * i / 14 + rnd.uniform(-0.1, 0.1)
         r = (0.5 + 0.38 * (i % 3) / 2) * 118 * (0.55 + 0.45 * grow)
@@ -383,16 +385,16 @@ def bolt(t):
     return m
 
 
-def arrow(t):
+def arrow(t, colors=("#8a4a22", FIRE[2], FIRE[1], "#ff4a3a"), glow=CRIMSON):
     m = Model()
     for g, z, ink in ((2.5, -2, True), (0, 0, False)):
-        shaft, tip, wing = (INK,) * 3 if ink else ("#8a4a22", FIRE[2], "#ff4a3a")
+        shaft, tip, wing = (INK,) * 3 if ink else (colors[0], colors[1], colors[3])
         m.face([(-24 - g, -2.6 - g, z), (12, -2.6 - g, z), (12, 2.6 + g, z), (-24 - g, 2.6 + g, z)], shaft)
         m.face([(27 + g * 2, 0, z + 1), (6 - g, 11 + g, z + 1), (11 - g, 0, z + 1)], tip)
-        m.face([(27 + g * 2, 0, z + 1), (11 - g, 0, z + 1), (6 - g, -11 - g, z + 1)], tip if ink else FIRE[1])
+        m.face([(27 + g * 2, 0, z + 1), (11 - g, 0, z + 1), (6 - g, -11 - g, z + 1)], tip if ink else colors[2])
         for s in (1, -1):
             m.face([(-10 + g, 0, z), (-20, s * (9 + g), z), (-32 - g, s * (9 + g), z), (-25, 0, z)], wing)
-    tail(m, t, CRIMSON, 9, 62, 4)
+    tail(m, t, glow, 9, 62, 4)
     return m
 
 
@@ -426,6 +428,61 @@ def flame(t):
     return m
 
 
+def punch(t):
+    """Punho que dispara de um lado e estoura na borda do alcance. O jogo espelha o soco do outro braço."""
+    m = Model()
+    go, fade = ease(clamp(t / 0.4)), 1 - clamp((t - 0.45) / 0.55)
+    x, y = 24 + 56 * go, 20 - 18 * go
+    half = math.radians(55)
+    for width, reach, color, z in ((26, 100, CORAL[0], 0), (17, 98, CORAL[1], 2), (6, 96, CORAL[2], 4)):
+        m.crescent(-half * go, half * go, reach * (0.7 + 0.3 * go), width * fade, color, z)
+    for i, side in enumerate((-15, -5, 6, 16)):  # riscos atrás do punho
+        m.blade((x - 4, y + side), (x - (62 - 10 * (i % 2)) * go, y + side * 0.7 + 10), 8 * fade, CORAL[1 + i % 2], 1, 0.2)
+    if fade > 0.3:
+        m.star(8, 15 * fade, 40 * fade * (0.6 + 0.4 * go), CORAL[1], 5, t * 2, lambda i: 0.75 + 0.25 * (i % 2))
+        m.star(8, 10 * fade, 27 * fade, CORAL[2], 6, t * 2, lambda i: 0.75 + 0.25 * (i % 2))
+        moved = Model()
+        moved.ball((0, 0, 20), 15 * fade, "#59506e", (1, 1.15, 1))
+        for i in range(4):
+            moved.ball((11 * fade, (i - 1.5) * 8 * fade, 26), 5.5 * fade, GOLD[1])
+        star = m.verts[-32 * 3:]
+        for v in star:
+            v.x, v.y = v.x + x, v.y + y
+        for face, color in zip(moved.faces, moved.colors):
+            start = len(m.verts)
+            m.verts += [moved.verts[i] + Vector((x, y, 0)) for i in face]
+            m.faces.append(list(range(start, start + len(face))))
+            m.colors.append(color)
+    return m
+
+
+def volley(t):
+    """Flechas que caem do alto, cravam no chão e somem."""
+    m = Model()
+    rnd = random.Random(11)
+    fade = 1 - clamp((t - 0.65) / 0.35)
+    m.ring(118, 5 * fade + 1, GREEN[1], 0)
+    for i in range(15):
+        a, far = 2.4 * i, 104 * math.sqrt((i + 0.5) / 15)
+        x, y = far * math.cos(a), far * math.sin(a)
+        fall = clamp(t / 0.4 - 0.5 * rnd.random())
+        up = 190 * (1 - fall)
+        lean = rnd.uniform(-5, 5)
+        z = 60 - y * 0.2
+        if fade > 0.1:
+            for g, color, dz in ((3, INK, 0), (0, "#c07a3a", 1)):
+                m.face([(x - 2 - g, y + up - g, z + dz), (x + 2 + g, y + up - g, z + dz), (x + lean + 2 + g, y + up + 34 * fade + g, z + dz), (x + lean - 2 - g, y + up + 34 * fade + g, z + dz)], color)
+            for s in (1, -1):
+                m.face([(x + lean, y + up + 22 * fade, z + 2), (x + lean + s * 8, y + up + 30 * fade, z + 2), (x + lean + s * 8, y + up + 42 * fade, z + 2), (x + lean, y + up + 34 * fade, z + 2)], GREEN[1] if s > 0 else GREEN[2])
+            if fall < 1:
+                m.blade((x, y + up + 30), (x + lean, y + up + 95), 7, GREEN[2], z - 1, 0.2)
+        if fall >= 1 and fade > 0:
+            m.star(6, 5 * fade, 15 * fade, GREEN[2], 1 + 0.01 * i, a)
+            for v in m.verts[-12 * 3:]:
+                v.x, v.y = v.x + x, v.y + y
+    return m
+
+
 def frames(count, draw):
     return [draw(i / (count - 1)) for i in range(count)]
 
@@ -452,6 +509,10 @@ def build():
         "arrow": (cycle(4, arrow), 16, True, 12, 1),
         "shard": (cycle(4, shard), 20, True, 12, 1),
         "flame": (cycle(4, flame), 16, True, 12, 1),
+        "feather": (cycle(4, lambda t: arrow(t, ("#c07a3a", GREEN[2], GREEN[1], "#6fbf45"), GREEN)), 16, True, 12, 1),
+        "punch": (frames(5, lambda t: punch(0.2 + 0.8 * t)), 28, False, 100, 0.85),
+        "volley": (frames(6, lambda t: volley(0.3 + 0.68 * t)), 24, False, 118, 1.0),
+        "meteor": (frames(10, lambda t: slam(0.26 + 0.69 * t, CORAL[1], "#ffd9a0")), 22, False, 118, 1.1),
     }
 
 

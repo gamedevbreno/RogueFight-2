@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 // Montagem no navegador: canvas, entrada, som, save e laço. As regras ficam em game/state.ts.
 import mageAtlas from "../public/sprites/mage.json";
+import archerAtlas from "../public/sprites/archer.json";
+import fighterAtlas from "../public/sprites/fighter.json";
 import swordsmanAtlas from "../public/sprites/swordsman.json";
 import chaserAtlas from "../public/sprites/chaser.json";
 import shooterAtlas from "../public/sprites/shooter.json";
@@ -161,6 +163,8 @@ window.addEventListener("keydown", unlockAudio);
 
 void loadSprite("swordsman", swordsmanAtlas);
 void loadSprite("mage", mageAtlas);
+void loadSprite("archer", archerAtlas);
+void loadSprite("fighter", fighterAtlas);
 void loadSprite("chaser", chaserAtlas);
 void loadSprite("shooter", shooterAtlas);
 void loadSprite("bomber", bomberAtlas);

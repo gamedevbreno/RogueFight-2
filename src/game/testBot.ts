@@ -30,7 +30,7 @@ export function fakeDeps(seed = 1): FakeDeps {
 }
 
 export function startGame(deps: GameDeps, classId: ClassId = "swordsman", save: Partial<SaveData> = {}): GameState {
-  const state = createGame({ ...emptySave(), unlocks: { class_mage: 1 }, ...save }, null);
+  const state = createGame({ ...emptySave(), unlocks: { class_mage: 1, class_archer: 1, class_fighter: 1 }, ...save }, null);
   dispatch(state, { type: "openClassSelect" }, deps);
   dispatch(state, { type: "startRun", classId }, deps);
   return state;
@@ -83,16 +83,17 @@ export function botInput(state: GameState): InputState {
   if (!target) return idle();
 
   const d = distance(target.pos, player.pos) - target.radius;
-  const mage = player.classId === "mage";
+  const ranged = player.classId === "mage" || player.classId === "archer";
+  const fighter = player.classId === "fighter";
   const danger = escape(world);
   let move = toward(world, target.pos);
   if (danger) move = danger;
-  else if (mage && d < 260) move = { x: -move.x * 0.7 - move.y * 0.7, y: -move.y * 0.7 + move.x * 0.7 };
-  else if (!mage && d < 60) move = { x: 0, y: 0 };
+  else if (ranged && d < 260) move = { x: -move.x * 0.7 - move.y * 0.7, y: -move.y * 0.7 + move.x * 0.7 };
+  else if (!ranged && d < (fighter ? 45 : 60)) move = { x: 0, y: 0 };
   return idle({
     move, aim: { ...target.pos },
-    attack: d < (mage ? 700 : 105),
-    ability: d < (mage ? 400 : 110),
+    attack: d < (ranged ? 700 : fighter ? 82 : 105),
+    ability: d < (ranged ? 400 : 110),
     dash: danger !== null,
   });
 }

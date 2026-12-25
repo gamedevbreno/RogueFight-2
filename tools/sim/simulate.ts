@@ -36,7 +36,7 @@ export function simulateRun(seed: number, classId: ClassId, skill: SkillId, { di
   const deps: GameDeps = { persist() {}, playSfx() {}, toggleMute() {}, toggleMusic() {}, newSeed: () => seed };
   const state = createGame({
     ...emptySave(), difficulty, maxDifficulty: difficulty,
-    unlocks: meta === "tudo" ? Object.fromEntries(META_UNLOCKS.map((m) => [m.id, m.maxLevel])) : { class_mage: 1, ...meta },
+    unlocks: meta === "tudo" ? Object.fromEntries(META_UNLOCKS.map((m) => [m.id, m.maxLevel])) : { class_mage: 1, class_archer: 1, class_fighter: 1, ...meta },
   }, null);
   dispatch(state, { type: "openClassSelect" }, deps);
   dispatch(state, { type: "startRun", classId }, deps);

@@ -1,5 +1,5 @@
-import type { AreaAttack, Player, PlayerClassDef, PlayerStats, World } from "../core/types";
-import { DASH_DURATION, updatePlayerBase } from "./player";
+import type { Player, PlayerClassDef, PlayerStats, World } from "../core/types";
+import { DASH_DURATION, strike, updatePlayerBase } from "./player";
 
 const RADIUS = 16;
 const BASE_STATS: Readonly<PlayerStats> = {
@@ -8,7 +8,7 @@ const BASE_STATS: Readonly<PlayerStats> = {
   extraProjectiles: 0, projectileBounces: 0, projectilePierce: 0,
   maxMana: 0, manaPerHit: 0, essenceMul: 1,
   critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0, hurtBlast: 0,
-  blastEcho: 0, slashWave: 0, wards: 0,
+  blastEcho: 0, slashWave: 0, wards: 0, aimedMul: 0, rainPulses: 0, rechargePerHit: 0, punchEcho: 0,
 };
 
 const SLASHES = [
@@ -29,20 +29,6 @@ const SPIN_DURATION = 0.3;
 const SPIN_COOLDOWN = 8;
 
 export type SwordsmanDef = PlayerClassDef & { readonly id: "swordsman" };
-
-type Strike = Pick<AreaAttack, "shape" | "kind" | "tag" | "amount" | "knockback" | "active">;
-
-function strike(player: Player, world: World, attack: Strike): void {
-  world.commands.push({
-    type: "area",
-    attack: {
-      ...attack, sourceId: player.id, sourceKind: player.classId, team: player.team,
-      amount: attack.amount * player.stats.damageMul,
-      knockback: attack.knockback * player.stats.knockbackMul,
-      delay: 0, followSource: true, cancelOnSourceDeath: true,
-    },
-  });
-}
 
 function slash(player: Player, world: World): void {
   const { stats } = player;

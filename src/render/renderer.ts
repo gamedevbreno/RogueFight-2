@@ -1,5 +1,6 @@
 import { FLOOR_CLEAR_DELAY, PORTAL_RADIUS, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import type { AreaShape, AreaZone, Enemy, GameState, Player, Vec2, World } from "../core/types";
+import { aimedReady } from "../entities/archer";
 import { drawAttack, hasAttackAtlas, isCharge, projectileModel } from "./attacks";
 import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
 import { renderHud } from "./hud";
@@ -225,7 +226,7 @@ function drawEnemy(c: Ctx, e: Enemy): void {
 function drawPlayer(c: Ctx, p: Player): void {
   const mage = p.classId === "mage";
   const color = CLASS_COLOR[p.classId];
-  if (p.alive) ring(c, 0, 0, p.radius + 3, p.invuln > 0 ? "#ffffff" : color, 2);
+  if (p.alive) ring(c, 0, 0, p.radius + 3, p.invuln > 0 ? "#ffffff" : color, aimedReady(p) ? 5 : 2);
   if (drawSprite(c, p.classId, p.facing, p.anim)) return;
   if (!p.alive) c.rotate(Math.PI / 2); // sem atlas, o corpo cai de lado
   const size = p.radius / 16;
@@ -384,6 +385,11 @@ function drawStrikes(c: Ctx, hostile: boolean, alpha: number): void {
     const x = s.prevX + (s.x - s.prevX) * alpha, y = s.prevY + (s.y - s.prevY) * alpha;
     const time = Math.max(0, s.life - s.left - back);
     // O segundo corte do Espadachim volta no sentido contrário; o terceiro cruza os dois.
+    // O direto da Lutadora espelha o jab: um punho de cada lado.
+    if (s.tag === "fighter.punch2") {
+      drawAttack(c, s.model, x, y, s.angle, s.size, time, true);
+      continue;
+    }
     if (s.tag !== "swordsman.slash2") drawAttack(c, s.model, x, y, s.angle, s.size, time);
     if (s.tag === "swordsman.slash2" || s.tag === "swordsman.slash3") {
       drawAttack(c, s.model, x, y, s.angle, s.size, time, true);
@@ -412,12 +418,22 @@ function drawPortal(c: Ctx, world: World): void {
   ring(c, x, y, size, MINT, 3);
 }
 
-/** Círculo mágico onde a explosão da Maga vai sair. */
+/** Onde a habilidade do jogador vai cair: círculo mágico da Maga ou alvo da chuva de flechas. */
 function drawRunes(c: Ctx, world: World): void {
   for (let i = 0; i < world.zones.length; i++) {
     const z = world.zones[i]!;
     if (z.team !== "player" || z.elapsed >= z.delay || z.shape.type !== "circle") continue;
+    if (z.sourceKind === "fighter" && z.followSource) continue; // o salto já mostra onde cai
     const { center, radius } = z.shape, progress = z.elapsed / z.delay;
+    if (z.tag === "archer.rain") {
+      // Uma área por onda: o alvo clareia conforme elas caem.
+      c.globalAlpha = 0.07;
+      circle(c, center.x, center.y, radius, CLASS_COLOR.archer);
+      c.globalAlpha = 0.25;
+      ring(c, center.x, center.y, radius, CLASS_COLOR.archer, 2);
+      c.globalAlpha = 1;
+      continue;
+    }
     c.globalAlpha = 0.4 + 0.6 * progress;
     drawAttack(c, "rune", center.x, center.y, progress * 0.8, radius * (0.75 + 0.25 * progress), 0);
     c.globalAlpha = 1;

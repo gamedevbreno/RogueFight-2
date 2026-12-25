@@ -36,6 +36,10 @@ function upgrade(def: Omit<UpgradeDef, "apply">, ...effects: readonly Effect[]):
 
 const SWORDSMAN_ONLY: readonly ClassId[] = ["swordsman"];
 const MAGE_ONLY: readonly ClassId[] = ["mage"];
+const ARCHER_ONLY: readonly ClassId[] = ["archer"];
+const FIGHTER_ONLY: readonly ClassId[] = ["fighter"];
+const MELEE: readonly ClassId[] = ["swordsman", "fighter"];
+const SHOOTERS: readonly ClassId[] = ["mage", "archer"];
 
 /**
  * A ordem importa: computeStats aplica nesta sequência. Para cada atributo, as somas vêm antes das
@@ -72,7 +76,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
     description: "+15% de essência ganha por pilha (soma).",
   }, add("essenceMul", 0.15)),
   upgrade({
-    id: "impact", name: "Impacto", rarity: "common", maxStacks: 3, classes: SWORDSMAN_ONLY,
+    id: "impact", name: "Impacto", rarity: "common", maxStacks: 3, classes: MELEE,
     description: "+25% de empurrão por pilha (soma).",
   }, add("knockbackMul", 0.25)),
   upgrade({
@@ -110,11 +114,11 @@ export const UPGRADES: readonly UpgradeDef[] = [
     description: "-15% na recarga da habilidade por pilha (multiplica).",
   }, mul("abilityCooldownMul", 0.85)),
   upgrade({
-    id: "ricochet", name: "Ricochete", rarity: "rare", maxStacks: 3, classes: MAGE_ONLY,
+    id: "ricochet", name: "Ricochete", rarity: "rare", maxStacks: 3, classes: SHOOTERS,
     description: "+1 ricochete em parede por pilha (soma).",
   }, add("projectileBounces", 1)),
   upgrade({
-    id: "pierce", name: "Perfuração", rarity: "rare", maxStacks: 3, classes: MAGE_ONLY,
+    id: "pierce", name: "Perfuração", rarity: "rare", maxStacks: 3, classes: SHOOTERS,
     description: "O projétil atravessa +1 inimigo por pilha (soma).",
   }, add("projectilePierce", 1)),
   upgrade({
@@ -144,7 +148,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
 
   // Épicos
   upgrade({
-    id: "extra_projectile", name: "Projétil Extra", rarity: "epic", maxStacks: 3, classes: MAGE_ONLY,
+    id: "extra_projectile", name: "Projétil Extra", rarity: "epic", maxStacks: 3, classes: SHOOTERS,
     description: "+1 projétil por disparo por pilha (soma).",
   }, add("extraProjectiles", 1)),
   upgrade({
@@ -187,6 +191,28 @@ export const UPGRADES: readonly UpgradeDef[] = [
     id: "death_gaze", name: "Olhar da Morte", rarity: "epic", maxStacks: 2, requiresUnlock: "pool_catacomb",
     description: "Por pilha: +12% de crítico (soma) e +30% de dano em quem tem menos de 35% da vida (soma).",
   }, add("critChance", 0.12), add("executeMul", 0.3)),
+
+  // Arqueiro e Lutadora
+  upgrade({
+    id: "true_aim", name: "Mira Firme", rarity: "common", maxStacks: 4, classes: ARCHER_ONLY,
+    description: "A primeira flecha depois do dash causa +50% de dano por pilha (soma).",
+  }, add("aimedMul", 0.5)),
+  upgrade({
+    id: "arrow_storm", name: "Tempestade de Flechas", rarity: "epic", maxStacks: 2, classes: ARCHER_ONLY,
+    description: "A chuva de flechas ganha +3 ondas por pilha (soma).",
+  }, add("rainPulses", 3)),
+  upgrade({
+    id: "fight_rhythm", name: "Ritmo de Luta", rarity: "common", maxStacks: 4, classes: FIGHTER_ONLY,
+    description: "Cada soco que acerta adianta o Punho Meteoro em +0,1 s por pilha (soma).",
+  }, add("rechargePerHit", 0.1)),
+  upgrade({
+    id: "aftershock", name: "Réplica", rarity: "epic", maxStacks: 2, classes: FIGHTER_ONLY,
+    description: "O Punho Meteoro treme de novo em seguida com +60% do dano por pilha (soma).",
+  }, add("blastEcho", 0.6)),
+  upgrade({
+    id: "hundred_fists", name: "Cem Punhos", rarity: "epic", maxStacks: 2, classes: FIGHTER_ONLY,
+    description: "Cada soco acerta outra vez com +30% do dano por pilha (soma).",
+  }, add("punchEcho", 0.3)),
 ];
 
 // ───────────── Meta-progressão ─────────────
@@ -201,6 +227,16 @@ export const META_UNLOCKS: readonly MetaUnlockDef[] = [
     id: "class_mage", name: "Maga", cost: 18, maxLevel: 1,
     description: "Libera a classe Maga: ataca à distância, com pouca vida e muito dano.",
     effect: { type: "class", classId: "mage" },
+  },
+  {
+    id: "class_archer", name: "Arqueiro", cost: 25, maxLevel: 1,
+    description: "Libera a classe Arqueiro: flechas que atravessam e um tiro forte depois do dash.",
+    effect: { type: "class", classId: "archer" },
+  },
+  {
+    id: "class_fighter", name: "Lutadora", cost: 25, maxLevel: 1,
+    description: "Libera a classe Lutadora: socos rápidos de perto e um salto que quebra o chão.",
+    effect: { type: "class", classId: "fighter" },
   },
   {
     id: "max_hp", name: "Vigor", cost: 8, maxLevel: 5,

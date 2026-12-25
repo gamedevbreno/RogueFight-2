@@ -1,27 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "../core/rng";
 import type { ClassId, PlayerStats, Rarity, SaveData, UpgradeDef } from "../core/types";
+import { ARCHER } from "../entities/archer";
+import { FIGHTER } from "../entities/fighter";
 import { emptySave, loadSave } from "./save";
 import {
   META_UNLOCKS, UPGRADES, buyUnlock, computeStats, isClassUnlocked, rollOffers, rollShop,
 } from "./upgrades";
 
-const CLASSES: readonly ClassId[] = ["swordsman", "mage"];
+const CLASSES: readonly ClassId[] = ["swordsman", "mage", "archer", "fighter"];
 const BASE: Readonly<Record<ClassId, Readonly<PlayerStats>>> = {
   swordsman: {
     maxHp: 100, moveSpeed: 300, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
     dashCharges: 1, dashCooldown: 1.2, dashDamage: 10, abilityCooldownMul: 1, extraProjectiles: 0,
     projectileBounces: 0, projectilePierce: 0, maxMana: 0, manaPerHit: 0, essenceMul: 1,
   critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0,
-  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0,
+  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0, aimedMul: 0, rainPulses: 0, rechargePerHit: 0, punchEcho: 0,
   },
   mage: {
     maxHp: 70, moveSpeed: 250, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
     dashCharges: 1, dashCooldown: 1.5, dashDamage: 0, abilityCooldownMul: 1, extraProjectiles: 0,
     projectileBounces: 1, projectilePierce: 0, maxMana: 100, manaPerHit: 10, essenceMul: 1,
   critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0,
-  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0,
+  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0, aimedMul: 0, rainPulses: 0, rechargePerHit: 0, punchEcho: 0,
   },
+  archer: ARCHER.baseStats,
+  fighter: FIGHTER.baseStats,
 };
 
 const saveWith = (unlocks: Record<string, number>, fragments = 0): SaveData => ({ ...emptySave(), unlocks, fragments });
@@ -74,6 +78,11 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
   retaliation: [["hurtBlast", "+", 40]],
   last_flame: [["killBlast", "+", 40]],
   second_chance: [["wards", "+", 1]],
+  true_aim: [["aimedMul", "+", 0.5]],
+  arrow_storm: [["rainPulses", "+", 3]],
+  fight_rhythm: [["rechargePerHit", "+", 0.1]],
+  aftershock: [["blastEcho", "+", 0.6]],
+  hundred_fists: [["punchEcho", "+", 0.3]],
   wind_blade: [["slashWave", "+", 30]],
   arcane_echo: [["blastEcho", "+", 0.6]],
   blood_pact: [["killHeal", "+", 0.5], ["maxHp", "*", 0.85]],
@@ -100,9 +109,9 @@ describe("UPGRADES", () => {
 
   it.each(UPGRADES.map((u) => [u.id, u] as const))("%s: descrição traz os números e a regra", (id, def) => {
     for (const [stat, op, value] of RULES[id] ?? []) {
-      const percent = op === "*" || stat.endsWith("Mul") || stat === "critChance" || stat === "blastEcho";
+      const percent = op === "*" || stat.endsWith("Mul") || stat === "critChance" || stat.endsWith("Echo");
       const amount = op === "*" ? value - 1 : value;
-      const text = `${amount < 0 ? "-" : "+"}${Math.round(Math.abs(amount) * (percent ? 100 : 1))}${percent ? "%" : ""}`;
+      const text = stat === "rechargePerHit" ? "+" + String(amount).replace(".", ",") + " s" : `${amount < 0 ? "-" : "+"}${Math.round(Math.abs(amount) * (percent ? 100 : 1))}${percent ? "%" : ""}`;
       expect(def.description).toContain(text);
       expect(def.description).toContain(op === "*" ? "(multiplica)" : "(soma)");
     }
@@ -129,15 +138,16 @@ describe("UPGRADES", () => {
     }
   });
 
-  it("projétil e mana são só da maga; dano do dash e empurrão, só do espadachim", () => {
-    const exclusive: Partial<Record<keyof PlayerStats, ClassId>> = {
-      extraProjectiles: "mage", projectileBounces: "mage", projectilePierce: "mage", maxMana: "mage",
-      manaPerHit: "mage", dashDamage: "swordsman", knockbackMul: "swordsman",
-      slashWave: "swordsman", blastEcho: "mage",
+  it("atributo próprio de uma classe só entra em carta das classes que o usam", () => {
+    const exclusive: Partial<Record<keyof PlayerStats, readonly ClassId[]>> = {
+      extraProjectiles: ["mage", "archer"], projectileBounces: ["mage", "archer"], projectilePierce: ["mage", "archer"],
+      maxMana: ["mage"], manaPerHit: ["mage"], dashDamage: ["swordsman"], knockbackMul: ["swordsman", "fighter"],
+      slashWave: ["swordsman"], blastEcho: ["mage", "fighter"], aimedMul: ["archer"], rainPulses: ["archer"],
+      rechargePerHit: ["fighter"], punchEcho: ["fighter"],
     };
     for (const def of UPGRADES) for (const [stat] of RULES[def.id] ?? []) {
-      const owner = exclusive[stat];
-      if (owner) expect(def.classes).toEqual([owner]);
+      const owners = exclusive[stat];
+      if (owners) for (const id of def.classes ?? CLASSES) expect(owners).toContain(id);
     }
   });
 });

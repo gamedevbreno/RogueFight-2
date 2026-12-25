@@ -3,7 +3,8 @@ import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
 
 export type AttackId =
   | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
-  | "bolt" | "arrow" | "shard" | "flame" | "portal";
+  | "volley" | "punch" | "meteor"
+  | "feather" | "bolt" | "arrow" | "shard" | "flame" | "portal";
 
 /** `unit` = medida do quadro, em px, que equivale ao raio ou alcance do ataque. */
 interface AttackAnim { fps: number; loop: boolean; unit: number; pivot: Vec2; frames: Rect[] }
@@ -29,7 +30,7 @@ export function attackDuration(id: AttackId): number {
 }
 
 const SHOTS: Readonly<Record<string, AttackId>> = {
-  "mage.basic": "bolt", "shooter.shot": "arrow", "shooterElite.burst": "shard", "boss.rain": "flame",
+  "mage.basic": "bolt", "archer.arrow": "feather", "archer.aimed": "feather", "shooter.shot": "arrow", "shooterElite.burst": "shard", "boss.rain": "flame",
   "lich.ring": "shard",
 };
 
@@ -42,12 +43,20 @@ export function isCharge(z: Readonly<AreaZone>): boolean {
   return z.telegraphShape?.type === "line";
 }
 
+/** Golpes do jogador com modelo próprio. Os outros são escolhidos pela forma. */
+const OWN: Readonly<Record<string, AttackId>> = {
+  "archer.rain": "volley", "fighter.punch1": "punch", "fighter.punch2": "punch", "fighter.punch3": "punch",
+  "fighter.flurry": "punch", "fighter.meteor": "meteor", "fighter.aftershock": "meteor",
+};
+
 /** Varreduras largas, de meia-volta ou quase. */
 const WIDE = new Set(["boss.sweep", "reaper.reap", "colossus.swipe", "lich.scythe"]);
 
 /** Modelo do golpe quando o dano começa. null = o corpo já mostra o ataque (dash e investida). */
 export function strikeModel(z: Readonly<AreaZone>): AttackId | null {
   if (isCharge(z) || z.kind === "dash" || z.shape.type === "line") return null;
+  const own = OWN[z.tag];
+  if (own) return own;
   if (z.kind === "explosion") return z.team === "player" ? "arcane" : "blast";
   if (z.shape.type === "circle") return z.team === "player" ? "spin" : "slam";
   return z.team === "player" ? "slash" : WIDE.has(z.tag) ? "sweep" : "claw";

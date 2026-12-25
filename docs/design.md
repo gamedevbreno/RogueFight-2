@@ -43,6 +43,18 @@
 - Dash com i-frames, sem dano.
 - Vida baixa, dano alto. Recompensa posicionamento.
 
+### Arqueiro (arco)
+- Flecha rápida que atravessa um inimigo, sem ricochete e sem mana.
+- Dash com i-frames, sem dano; por 3 s, a próxima flecha causa o dobro e atravessa todos.
+- Habilidade: chuva de flechas no cursor, em cinco ondas.
+- Vida baixa. Recompensa alternar dash e tiro.
+
+### Lutadora (punhos)
+- Três socos muito rápidos, de alcance menor que o da espada; o terceiro empurra.
+- Cada soco que acerta adianta a habilidade, uma vez por soco.
+- Habilidade: Punho Meteoro, salto com i-frames até o cursor que bate em área ao pousar. Conta como dash para as cartas.
+- Vida média, a mais veloz. Recompensa ficar colada no inimigo.
+
 ## Inimigos
 
 | Inimigo | Surge | Comportamento | Papel |
@@ -72,7 +84,7 @@ menos 0,4s antes do dano. Sem dano instantâneo sem aviso.
   Um upgrade pode ser exclusivo de uma classe (ex.: projétil extra, só mago).
 - Meta-progressão: desbloquear classe, upgrades novos no pool, vida inicial +1 nível (+10 de vida, base
   na casa de 100), dash extra. Compra na tela de menu.
-- Espadachim começa livre; mago custa cerca de 2 runs curtas em fragmentos.
+- Espadachim começa livre; mago custa cerca de 2 runs curtas em fragmentos. Arqueiro e Lutadora, 25 cada.
 - Também permanentes: essência inicial, troca de cartas, carta antes do andar 1 e um golpe fatal perdoado por run.
 - Save em `localStorage`: meta-moeda, desbloqueios, melhor andar, runs jogadas, tempo total, dificuldade.
 

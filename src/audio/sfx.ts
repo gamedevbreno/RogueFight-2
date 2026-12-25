@@ -23,6 +23,8 @@ const effects: Record<SfxName, Effect> = {
   upgrade:   { wave: "triangle", level: 1,    attack: 0.005, notes: [[523, 523, 0.08], [659, 659, 0.08], [784, 784, 0.08], [1047, 1047, 0.18]] },
   coin:      { wave: "sine",     level: 0.8,  attack: 0.003, notes: [[988, 988, 0.055], [1319, 1319, 0.14]] },
   slash:     { wave: "sine",     level: 0.75, attack: 0.008, notes: [[760, 190, 0.09]] },
+  bow:       { wave: "triangle", level: 0.85, attack: 0.002, notes: [[520, 940, 0.03], [700, 150, 0.09]] },
+  punch:     { wave: "triangle", level: 0.95, attack: 0.002, notes: [[230, 70, 0.07]] },
   spin:      { wave: "triangle", level: 0.9,  attack: 0.03,  notes: [[210, 640, 0.14], [640, 170, 0.16]] },
   boss:      { wave: "sawtooth", level: 0.85, attack: 0.045, notes: [[65, 98, 0.19], [73, 110, 0.27]] },
 };
