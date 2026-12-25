@@ -280,7 +280,7 @@ describe("desenho", () => {
 
 describe("modelos dos ataques", () => {
   const ids: AttackId[] = [
-    "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame",
+    "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal",
   ];
   const anim = { fps: 20, loop: false, unit: 100, pivot: { x: 0, y: 0 }, frames: [0, 1, 2, 3].map((i) => ({ x: i, y: 0, w: 1, h: 1 })) };
   const atlas = { image: "", effects: Object.fromEntries(ids.map((id) => [id, anim])) } as unknown as AttackAtlas;

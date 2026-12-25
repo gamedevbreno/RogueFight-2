@@ -300,6 +300,35 @@ def rune(_):
     return m
 
 
+def portal(t):
+    """Redemoinho no chão com aro de pedra. Quatro braços: um quarto de volta fecha o laço."""
+    m = Model()
+    m.ring(100, 100, INK, 0)
+    m.ring(82, 82, VIOLET[0], 1)
+    turn = -TAU / 4 * t
+    for color, width, shift, z in ((VIOLET[1], 0.62, 0, 2), (MINT[1], 0.34, 0.12, 3), (MINT[2], 0.12, 0.2, 4)):
+        for arm in range(4):
+            for i in range(26):
+                points = []
+                for s in (i / 26, (i + 1) / 26):
+                    a, r = turn + TAU * arm / 4 + shift + 2.6 * s, 82 * (1 - s) + 6
+                    fat = width * math.sin(math.pi * min(1, 0.12 + s * 0.88)) ** 0.8
+                    points.append(((r * math.cos(a - fat), r * math.sin(a - fat), z), (r * math.cos(a + fat), r * math.sin(a + fat), z)))
+                (p, q), (r2, s2) = points
+                m.face([p, q, s2, r2], color)
+    m.star(8, 9, 20, MINT[2], 6, turn * 2)
+    for i in range(12):
+        a0, a1 = TAU * (i + 0.06) / 12, TAU * (i + 0.94) / 12
+        for r0, r1, color, z in ((80, 101, STONE[0], 7), (83, 97, STONE[1], 8), (92, 97, STONE[2], 9)):
+            m.face([(r * math.cos(a), r * math.sin(a), z) for r, a in ((r0, a0), (r1, a0), (r1, (a0 + a1) / 2), (r1, a1), (r0, a1), (r0, (a0 + a1) / 2))], color)
+    glow = 0.5 + 0.5 * math.cos(TAU * t)
+    for i in range(4):
+        c = Matrix.Rotation(TAU * i / 4 + TAU / 8, 4, "Z")
+        for size, color, z in ((15, INK, 10), (11, MINT[0], 11), (5 + 3 * glow, MINT[2], 12)):
+            m.face([c @ Vector(v) for v in ((90 - size, 0, z), (90, -size * 0.7, z), (90 + size, 0, z), (90, size * 0.7, z))], color)
+    return m
+
+
 def rush(t):
     """Onda de choque da investida. A frente fica na borda do círculo de dano, a cauda para trás."""
     m = Model()
@@ -418,6 +447,7 @@ def build():
         "slam": (frames(10, lambda t: slam(0.26 + 0.69 * t)), 22, False, 118, 1.45),
         "rune": ([rune(0)], 1, True, 119, 1.25),
         "rush": (cycle(4, rush), 20, True, 47, 1.15),
+        "portal": (cycle(8, portal), 14, True, 100, 0.8),
         "bolt": (cycle(4, bolt), 20, True, 12, 1),
         "arrow": (cycle(4, arrow), 16, True, 12, 1),
         "shard": (cycle(4, shard), 20, True, 12, 1),

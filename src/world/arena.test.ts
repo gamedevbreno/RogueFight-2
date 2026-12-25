@@ -5,7 +5,7 @@ import { floorKind, isWalkable } from "./arena";
 const ARENA: Arena = {
   seed: 0, floor: 1, kind: "normal", width: 400, height: 300,
   obstacles: [{ x: 100, y: 100, w: 50, h: 50 }],
-  playerSpawn: { x: 30, y: 30 }, enemySpawns: [], exit: { pos: { x: 370, y: 270 }, radius: 20 },
+  playerSpawn: { x: 30, y: 30 }, enemySpawns: [],
 };
 
 describe("floorKind", () => {

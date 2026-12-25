@@ -3,7 +3,7 @@ import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
 
 export type AttackId =
   | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
-  | "bolt" | "arrow" | "shard" | "flame";
+  | "bolt" | "arrow" | "shard" | "flame" | "portal";
 
 /** `unit` = medida do quadro, em px, que equivale ao raio ou alcance do ataque. */
 interface AttackAnim { fps: number; loop: boolean; unit: number; pivot: Vec2; frames: Rect[] }

@@ -4,7 +4,7 @@ import { addArea, updateAreas } from "../combat/areas";
 import { killEntity } from "../combat/damage";
 import { spawnProjectile, updateProjectiles } from "../combat/projectiles";
 import { createGrid, moveCircle } from "../core/collision";
-import { BOSS_FLOOR, GRID_CELL } from "../core/constants";
+import { GRID_CELL } from "../core/constants";
 import type { Entity, InputState, MoveResult, Vec2, World } from "../core/types";
 import { createEnemy, getEnemyDef } from "../entities/enemies/index";
 import { getClassDef, pendingEnemies, releaseWaves } from "./run";
@@ -84,16 +84,16 @@ export function stepWorld(world: World, input: InputState, dt: number): void {
   updateAreas(world, grid, dt);
   updateProjectiles(world, grid, dt);
 
-  // 8. Autodestruição, limpeza, próxima leva e saída.
+  // 8. Autodestruição, limpeza, próxima leva e fim do andar.
   for (let i = 0; i < commands.length; i++) {
     const c = commands[i]!;
     if (c.type === "kill") killEntity(world, c.targetId);
   }
   removeDead(world);
   releaseWaves(world);
-  // Na fase 10 não há saída: a morte do boss é a vitória, tratada em state.ts.
-  if (player.alive && enemies.length === 0 && world.arena.floor !== BOSS_FLOOR && pendingEnemies(world) === 0) {
-    world.exitOpen = true;
+  // Andar de chefão não termina aqui: a morte dele encerra tudo e abre o portal, em state.ts.
+  if (world.clearedAt === null && player.alive && enemies.length === 0 && world.arena.kind !== "boss" && pendingEnemies(world) === 0) {
+    world.clearedAt = world.time;
   }
 
   world.tick++;

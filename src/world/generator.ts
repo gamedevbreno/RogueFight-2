@@ -32,7 +32,6 @@ const WALL_THICKNESS_MAX = 72;
 /** Entre centros de célula. Com o desvio, o inimigo surge a 440 px ou mais do jogador. */
 const ENEMY_CELL_DISTANCE = 2 * CELL;
 const SPAWN_JITTER = 28; // por eixo; na diagonal dá menos de 40 px
-const EXIT_RADIUS = 40;
 
 interface Cell { col: number; row: number }
 
@@ -52,16 +51,16 @@ export function generateArena(seed: number, floor: number): Arena {
   const normalObstacles = BASE_OBSTACLES + Math.floor(level * OBSTACLES_PER_FLOOR);
   const obstacleCount = open ? Math.floor(normalObstacles * OPEN_OBSTACLE_FACTOR) : normalObstacles;
 
-  // Jogador e saída em lados opostos.
+  // Jogador de um lado; do outro, uma célula sempre livre, para a arena respirar.
   const playerOnLeft = rng.next() < 0.5;
   const playerCell: Cell = { col: playerOnLeft ? 0 : cols - 1, row: rng.int(0, rows - 1) };
-  const exitCell: Cell = { col: playerOnLeft ? cols - 1 : 0, row: rng.int(0, rows - 1) };
+  const openCell: Cell = { col: playerOnLeft ? cols - 1 : 0, row: rng.int(0, rows - 1) };
 
   const free: Cell[] = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       const cell = { col, row };
-      if (!sameCell(cell, playerCell) && !sameCell(cell, exitCell)) free.push(cell);
+      if (!sameCell(cell, playerCell) && !sameCell(cell, openCell)) free.push(cell);
     }
   }
   shuffle(free, rng);
@@ -90,7 +89,6 @@ export function generateArena(seed: number, floor: number): Arena {
     obstacles: placeObstacles(forObstacles, obstacleCount, inset, !open, rng),
     playerSpawn: cellCenter(playerCell, inset),
     enemySpawns,
-    exit: { pos: cellCenter(exitCell, inset), radius: EXIT_RADIUS },
   };
 }
 

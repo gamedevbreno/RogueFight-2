@@ -19,7 +19,7 @@ function emptyWorld(floor = 1): World {
     world.enemies.length = 0;
     stepWorld(world, idle(), DT);
   }
-  world.exitOpen = false;
+  world.clearedAt = null;
   return world;
 }
 
@@ -94,33 +94,33 @@ describe("stepWorld", () => {
     // A explosão acerta no mesmo tick em que ele some.
     expect(world.player.hp).toBeLessThan(hp);
     expect(world.enemies).toEqual([]);
-    expect(world.exitOpen).toBe(true);
+    expect(world.clearedAt).not.toBeNull();
   });
 
-  it("invocados e levas pendentes seguram a saída; limpo, ela abre", () => {
+  it("invocados e levas pendentes seguram o andar; sem eles, ele termina", () => {
     const world = emptyWorld();
     const minion = add(world, "chaser", 400, 12345);
     stepWorld(world, idle(), DT);
-    expect(world.exitOpen).toBe(false);
+    expect(world.clearedAt).toBeNull();
     minion.alive = false;
     stepWorld(world, idle(), DT);
     expect(world.enemies).toEqual([]);
-    expect(world.exitOpen).toBe(true);
+    expect(world.clearedAt).not.toBeNull();
 
     const waves = floorWorld(2);
     waves.enemies.length = 0;
     stepWorld(waves, idle(), DT);
-    expect(waves.exitOpen).toBe(false);
+    expect(waves.clearedAt).toBeNull();
     expect(waves.enemies.length).toBeGreaterThan(0);
   });
 
-  it("a fase 10 não abre saída; a 20 abre", () => {
-    for (const [floor, open] of [[10, false], [20, true]] as const) {
+  it("andar de chefão não termina pela limpeza: quem encerra é a morte dele", () => {
+    for (const [floor, ends] of [[10, false], [15, true], [20, false]] as const) {
       const world = floorWorld(floor);
       world.enemies[0]!.alive = false;
       stepWorld(world, idle(), DT);
       expect(world.enemies).toEqual([]);
-      expect(world.exitOpen).toBe(open);
+      expect(world.clearedAt !== null).toBe(ends);
     }
   });
 });

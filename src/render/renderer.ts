@@ -1,4 +1,4 @@
-import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import { FLOOR_CLEAR_DELAY, PORTAL_RADIUS, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import type { AreaShape, AreaZone, Enemy, GameState, Player, Vec2, World } from "../core/types";
 import { drawAttack, hasAttackAtlas, isCharge, projectileModel } from "./attacks";
 import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
@@ -28,7 +28,7 @@ function ring(c: Ctx, x: number, y: number, r: number, color: string, width: num
 }
 
 function arena(c: Ctx, world: World, left: number, top: number, right: number, bottom: number): void {
-  const { width, height, obstacles, exit } = world.arena;
+  const { width, height, obstacles } = world.arena;
   c.fillStyle = "#101b2a";
   c.fillRect(0, 0, width, height);
   const tile = 80;
@@ -86,29 +86,6 @@ function arena(c: Ctx, world: World, left: number, top: number, right: number, b
     c.fillRect(x + 4, y + 4, 5, 5);
     c.fillRect(x + w - 9, y + h - 17, 5, 5);
   }
-
-  const { x, y } = exit.pos;
-  const color = world.exitOpen ? MINT : "#728596";
-  circle(c, x, y, exit.radius, world.exitOpen ? "#15685f" : "#101b29");
-  ring(c, x, y, exit.radius, color, 3);
-  c.lineWidth = 3;
-  c.strokeStyle = color;
-  c.beginPath();
-  if (world.exitOpen) {
-    ring(c, x, y, exit.radius + 6, "#55f5d35c", 2);
-    c.beginPath();
-    c.strokeStyle = color;
-    c.moveTo(x - 8, y + 2);
-    c.lineTo(x, y - 7);
-    c.lineTo(x + 8, y + 2);
-    c.moveTo(x, y - 6);
-    c.lineTo(x, y + 10);
-  } else {
-    c.arc(x, y - 2, 5, Math.PI, TAU);
-    c.fillStyle = color;
-    c.fillRect(x - 8, y - 2, 16, 11);
-  }
-  c.stroke();
 }
 
 /** Mesmo contorno para aviso, progresso e golpe. A linha de comprimento zero vira círculo. */
@@ -422,6 +399,17 @@ function drawCharges(c: Ctx, world: World): void {
   }
 }
 
+/** Portal do chefão: cresce enquanto abre, sob os personagens. */
+function drawPortal(c: Ctx, world: World): void {
+  if (!world.portal || world.clearedAt === null) return;
+  const { x, y } = world.portal;
+  const open = Math.min(1, (world.time - world.clearedAt) / FLOOR_CLEAR_DELAY);
+  const size = PORTAL_RADIUS * 1.6 * (1 - (1 - open) ** 3);
+  if (size <= 0 || drawAttack(c, "portal", x, y, 0, size, world.time)) return;
+  circle(c, x, y, size, "#15685f");
+  ring(c, x, y, size, MINT, 3);
+}
+
 /** Círculo mágico onde a explosão da Maga vai sair. */
 function drawRunes(c: Ctx, world: World): void {
   for (let i = 0; i < world.zones.length; i++) {
@@ -477,6 +465,7 @@ function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: num
   if (live) drawGhosts(c, world.player);
   drawZones(c, world, false, attackFill);
   drawZones(c, world, false, attackEdge);
+  drawPortal(c, world);
   drawZones(c, world, true, attackFill);
   drawTelegraphs(c, world, attackFill);
   drawRunes(c, world);

@@ -3,7 +3,7 @@
 // Quem decrementa `invuln` (uma única vez por tick, sempre no passo 2, antes do combate):
 //   - jogador: `updatePlayerBase`, em entities/player.ts;
 //   - inimigos: `updateEnemy`, em ai/behaviors.ts.
-// combat/ só lê `invuln` e o eleva quando o jogador é atingido; game/ não mexe nele.
+// combat/ só lê `invuln` e o eleva quando o jogador é atingido; game/ só o eleva com o andar já limpo.
 //
 // `amount` e `knockback` chegam prontos: quem cria o ataque já aplicou damageMul e afins.
 import type { SpatialGrid } from "../core/collision";

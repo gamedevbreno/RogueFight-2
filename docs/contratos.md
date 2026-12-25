@@ -31,7 +31,7 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 5. Move entidades com `vel + impulse` via `moveCircle` e atenua `impulse`.
 6. Refaz a grade.
 7. `updateAreas`, depois `updateProjectiles`. O dano passa por `applyDamage`, que gera `events`.
-8. Executa os comandos `kill`, remove mortos, avalia a saída.
+8. Executa os comandos `kill`, remove mortos, avalia o fim do andar (`clearedAt`).
 
 `commands` e `events` continuam legíveis depois do tick: `game/` os usa para sons, essência e tela de morte.
 
