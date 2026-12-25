@@ -1,5 +1,6 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
-import type { AreaShape, Enemy, GameState, Player, Vec2, World } from "../core/types";
+import type { AreaShape, AreaZone, Enemy, GameState, Player, Vec2, World } from "../core/types";
+import { drawAttack, hasAttackAtlas, isCharge, projectileModel } from "./attacks";
 import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
 import { renderHud } from "./hud";
 import { drawSprite } from "./sprites";
@@ -395,12 +396,56 @@ function drawNumbers(c: Ctx, alpha: number): void {
   c.globalAlpha = 1;
 }
 
+/** Golpes em andamento. Os do inimigo ficam sob os personagens, para nunca esconder o jogador. */
+function drawStrikes(c: Ctx, hostile: boolean, alpha: number): void {
+  const back = effects.step * (1 - alpha);
+  for (let i = 0; i < effects.strikes.length; i++) {
+    const s = effects.strikes[i]!;
+    if (s.left <= 0 || s.hostile !== hostile) continue;
+    const x = s.prevX + (s.x - s.prevX) * alpha, y = s.prevY + (s.y - s.prevY) * alpha;
+    const time = Math.max(0, s.life - s.left - back);
+    // O segundo corte do Espadachim volta no sentido contrário; o terceiro cruza os dois.
+    if (s.tag !== "swordsman.slash2") drawAttack(c, s.model, x, y, s.angle, s.size, time);
+    if (s.tag === "swordsman.slash2" || s.tag === "swordsman.slash3") {
+      drawAttack(c, s.model, x, y, s.angle, s.size, time, true);
+    }
+  }
+}
+
+/** Onda das investidas em curso, na direção do caminho avisado. */
+function drawCharges(c: Ctx, world: World): void {
+  for (let i = 0; i < world.zones.length; i++) {
+    const z = world.zones[i]!, path = z.telegraphShape;
+    if (z.elapsed < z.delay || path?.type !== "line" || z.shape.type !== "circle") continue;
+    const { center, radius } = z.shape;
+    drawAttack(c, "rush", center.x, center.y, Math.atan2(path.to.y - path.from.y, path.to.x - path.from.x), radius, world.time);
+  }
+}
+
+/** Círculo mágico onde a explosão da Maga vai sair. */
+function drawRunes(c: Ctx, world: World): void {
+  for (let i = 0; i < world.zones.length; i++) {
+    const z = world.zones[i]!;
+    if (z.team !== "player" || z.elapsed >= z.delay || z.shape.type !== "circle") continue;
+    const { center, radius } = z.shape, progress = z.elapsed / z.delay;
+    c.globalAlpha = 0.4 + 0.6 * progress;
+    drawAttack(c, "rune", center.x, center.y, progress * 0.8, radius * (0.75 + 0.25 * progress), 0);
+    c.globalAlpha = 1;
+  }
+}
+
+/** Com o modelo na tela, a forma só serve de aviso do inimigo. */
+function shapeHidden(z: Readonly<AreaZone>, active: boolean): boolean {
+  return hasAttackAtlas() && (z.team === "player" || (active && (isCharge(z) || z.shape.type !== "line")));
+}
+
 type AttackPart = typeof attackFill;
 function drawZones(c: Ctx, world: World, hostile: boolean, draw: AttackPart): void {
   for (let i = 0; i < world.zones.length; i++) {
     const z = world.zones[i]!;
     if ((z.team === "enemy") !== hostile) continue;
     const active = z.elapsed >= z.delay;
+    if (shapeHidden(z, active)) continue;
     const shape = active ? z.shape : z.telegraphShape ?? z.shape;
     draw(c, shape, hostile, active, active ? 1 : z.elapsed / z.delay);
   }
@@ -434,9 +479,13 @@ function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: num
   drawZones(c, world, false, attackEdge);
   drawZones(c, world, true, attackFill);
   drawTelegraphs(c, world, attackFill);
+  drawRunes(c, world);
+  if (live) drawStrikes(c, true, alpha);
+  drawCharges(c, world);
   // Com o jogador caído não há mais o que avisar, e as bordas congeladas cobririam o corpo.
   if (!world.player.alive) drawHostileEdges(c, world);
   drawActors(c, world, alpha);
+  if (live) drawStrikes(c, false, alpha);
   if (live) drawParticles(c, alpha);
   drawPlayerOutline(c, world.player, alpha);
   if (live) drawNumbers(c, alpha);
@@ -447,6 +496,7 @@ function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: num
     if (!p.alive) continue;
     const x = p.prevPos.x + (p.pos.x - p.prevPos.x) * alpha;
     const y = p.prevPos.y + (p.pos.y - p.prevPos.y) * alpha;
+    if (drawAttack(c, projectileModel(p), x, y, Math.atan2(p.vel.y, p.vel.x), p.radius, world.time)) continue;
     const color = p.team === "player" ? MINT : "#ff705e";
     c.beginPath();
     c.moveTo(x - p.vel.x * 0.038, y - p.vel.y * 0.038);

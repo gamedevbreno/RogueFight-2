@@ -11,6 +11,7 @@ import shooterEliteAtlas from "../public/sprites/shooterElite.json";
 import summonerAtlas from "../public/sprites/summoner.json";
 import minibossAtlas from "../public/sprites/miniboss.json";
 import bossAtlas from "../public/sprites/boss.json";
+import attackAtlas from "../public/sprites/attacks.json";
 import { isMuted, playSfx, setMuted, unlockAudio } from "./audio/sfx";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
 import { createInput } from "./core/input";
@@ -18,6 +19,7 @@ import { createLoop } from "./core/loop";
 import type { SpriteAtlas } from "./core/types";
 import { createGame, createInputGuard, pauseGame, updateGame, type GameDeps } from "./game/state";
 import { loadSave, writeSave, type KeyValueStore } from "./progression/save";
+import { registerAttackAtlas } from "./render/attacks";
 import { registerSilhouettes, updateEffects } from "./render/effects";
 import { render } from "./render/renderer";
 import { registerSpriteAtlas, type SpriteId } from "./render/sprites";
@@ -57,18 +59,29 @@ const deps: GameDeps = {
 
 // ───────────── Tela ─────────────
 // Os JSONs entram no bundle para o jogo também abrir por file://, sem fetch.
-// Até o PNG estar pronto, o render mantém o desenho geométrico.
-async function loadSprite(id: SpriteId, atlas: SpriteAtlas): Promise<void> {
+/** null se a imagem não carregar. Até ela estar pronta, e sem ela, o render usa o desenho geométrico. */
+async function loadImage(file: string): Promise<HTMLImageElement | null> {
   const image = new Image();
-  image.src = `${import.meta.env.BASE_URL}sprites/${atlas.image}`;
+  image.src = `${import.meta.env.BASE_URL}sprites/${file}`;
   try {
     await image.decode();
+    return image;
   } catch (error) {
-    console.warn(`Não foi possível carregar o sprite de ${id}.`, error);
-    return;
+    console.warn(`Não foi possível carregar ${file}.`, error);
+    return null;
   }
+}
+
+async function loadSprite(id: SpriteId, atlas: SpriteAtlas): Promise<void> {
+  const image = await loadImage(atlas.image);
+  if (!image) return;
   registerSpriteAtlas(id, atlas, image);
   registerSilhouettes(id, atlas, image);
+}
+
+async function loadAttacks(): Promise<void> {
+  const image = await loadImage(attackAtlas.image);
+  if (image) registerAttackAtlas(attackAtlas, image);
 }
 
 /** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
@@ -140,6 +153,7 @@ void loadSprite("shooterElite", shooterEliteAtlas);
 void loadSprite("summoner", summonerAtlas);
 void loadSprite("miniboss", minibossAtlas);
 void loadSprite("boss", bossAtlas);
+void loadAttacks();
 loop.start();
 
 // Só no servidor de desenvolvimento: inspeção pelo console. Não entra no build.
