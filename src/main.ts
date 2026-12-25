@@ -12,16 +12,18 @@ import summonerAtlas from "../public/sprites/summoner.json";
 import minibossAtlas from "../public/sprites/miniboss.json";
 import bossAtlas from "../public/sprites/boss.json";
 import attackAtlas from "../public/sprites/attacks.json";
+import sceneryAtlas from "../public/sprites/scenery.json";
 import { isMuted, playSfx, setMuted, unlockAudio } from "./audio/sfx";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
 import { createInput } from "./core/input";
 import { createLoop } from "./core/loop";
-import type { SpriteAtlas } from "./core/types";
+import type { FloorKind, SpriteAtlas } from "./core/types";
 import { createGame, createInputGuard, pauseGame, updateGame, type GameDeps } from "./game/state";
 import { loadSave, writeSave, type KeyValueStore } from "./progression/save";
 import { registerAttackAtlas } from "./render/attacks";
 import { registerSilhouettes, updateEffects } from "./render/effects";
 import { render } from "./render/renderer";
+import { registerSceneryAtlas } from "./render/scenery";
 import { registerSpriteAtlas, type SpriteId } from "./render/sprites";
 
 const WARN_NOT_SAVED = "Não foi possível gravar o progresso neste navegador.";
@@ -82,6 +84,11 @@ async function loadSprite(id: SpriteId, atlas: SpriteAtlas): Promise<void> {
 async function loadAttacks(): Promise<void> {
   const image = await loadImage(attackAtlas.image);
   if (image) registerAttackAtlas(attackAtlas, image);
+}
+
+async function loadScenery(kind: FloorKind): Promise<void> {
+  const image = await loadImage(sceneryAtlas.images[kind]);
+  if (image) registerSceneryAtlas(kind, sceneryAtlas, image);
 }
 
 /** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
@@ -154,6 +161,9 @@ void loadSprite("summoner", summonerAtlas);
 void loadSprite("miniboss", minibossAtlas);
 void loadSprite("boss", bossAtlas);
 void loadAttacks();
+void loadScenery("normal");
+void loadScenery("miniboss");
+void loadScenery("boss");
 loop.start();
 
 // Só no servidor de desenvolvimento: inspeção pelo console. Não entra no build.

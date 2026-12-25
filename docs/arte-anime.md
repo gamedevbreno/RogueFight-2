@@ -57,3 +57,6 @@ O Blender roda sem interface e sem MCP. `BLENDER` aponta para outro executável,
   bater. Quem mudar a animação de propósito precisa refazer o JSON antes.
 - `tools/sprites/ataques.py`: modela os ataques e gera `public/sprites/attacks.png` e `.json`. O modelo
   é o próprio script; `art/blender/ataques/ataques.blend` é a cena resultante, para inspeção.
+- `tools/sprites/cenario.py`: modela o cenário e gera `scenery.json` e um PNG por tipo de andar
+  (`scenery-normal`, `scenery-miniboss`, `scenery-boss`). Cores em `THEMES`; as cenas ficam em
+  `art/blender/cenario/cenario.blend`. O script para se o obstáculo não cobrir todo o retângulo.

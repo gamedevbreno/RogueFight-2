@@ -3,6 +3,7 @@ import type { AreaShape, AreaZone, Enemy, GameState, Player, Vec2, World } from 
 import { drawAttack, hasAttackAtlas, isCharge, projectileModel } from "./attacks";
 import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
 import { renderHud } from "./hud";
+import { drawScenery } from "./scenery";
 import { drawSprite } from "./sprites";
 
 type Ctx = CanvasRenderingContext2D;
@@ -27,6 +28,7 @@ function ring(c: Ctx, x: number, y: number, r: number, color: string, width: num
   c.stroke();
 }
 
+/** Reserva geométrica, enquanto o atlas do andar não carrega ou se ele faltar. */
 function arena(c: Ctx, world: World, left: number, top: number, right: number, bottom: number): void {
   const { width, height, obstacles } = world.arena;
   c.fillStyle = "#101b2a";
@@ -461,7 +463,7 @@ function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: num
   c.save();
   c.scale(zoom, zoom);
   c.translate(-left, -top);
-  arena(c, world, left, top, left + viewport.x / zoom, top + viewport.y / zoom);
+  if (!drawScenery(c, world.arena)) arena(c, world, left, top, left + viewport.x / zoom, top + viewport.y / zoom);
   if (live) drawGhosts(c, world.player);
   drawZones(c, world, false, attackFill);
   drawZones(c, world, false, attackEdge);
