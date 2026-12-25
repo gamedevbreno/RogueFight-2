@@ -8,13 +8,23 @@ const line = (zone: AreaZone): { from: { x: number; y: number }; to: { x: number
   if (zone.telegraphShape?.type !== "line") throw new Error("sem linha de aviso");
   return zone.telegraphShape;
 };
-/** Só a investida: sem invocação. */
+/** Só a investida: sem invocação nem onda. */
 function charger(world: World, x: number, y: number): ReturnType<typeof spawn> {
   const e = spawn(world, "miniboss", x, y);
   e.ai.mem.charge = 0;
   e.ai.mem.summon = 99;
+  e.ai.mem.wave = 99;
   return e;
 }
+/** Só a onda. */
+function waver(world: World, x: number, y: number): ReturnType<typeof spawn> {
+  const e = charger(world, x, y);
+  e.ai.mem.charge = 99;
+  e.ai.mem.wave = 0;
+  return e;
+}
+const centers = (world: World): { x: number; y: number }[] =>
+  areasIn(world).map((a) => (a.shape.type === "circle" ? a.shape.center : { x: NaN, y: NaN }));
 
 describe("mini-boss: investida", () => {
   it("avisa a linha, parado e com direção travada, e só depois corre e fere", () => {
@@ -97,6 +107,76 @@ describe("mini-boss: investida", () => {
     charger(walled, 640, 1000);
     step(walled);
     expect(areasIn(walled)).toEqual([]);
+  });
+});
+
+describe("mini-boss: onda de fendas", () => {
+  it("mostra três fendas de uma vez, que estouram de dentro para fora", () => {
+    const world = enemyWorld();
+    waver(world, 700, 1000);
+    step(world);
+    const areas = areasIn(world);
+    expect(areas).toHaveLength(18);
+    for (const a of areas) expect(a).toMatchObject({ tag: "miniboss.wave", followSource: false, cancelOnSourceDeath: true });
+    const middle = areas.slice(6, 12);
+    middle.forEach((a, i) => {
+      expect(a.delay).toBeCloseTo(0.7 + 0.1 * i);
+      expect(centers(world)[6 + i]).toEqual({ x: 795 + 84 * i, y: 1000 });
+    });
+  });
+
+  it("fere uma vez quem fica parado na frente", () => {
+    const world = enemyWorld();
+    waver(world, 700, 1000);
+    let hits = 0;
+    for (let i = 0; i < ticks(1.3); i++) { step(world); hits += hitsOnPlayer(world).length; }
+    expect(hits).toBe(1);
+    expect(world.player.hp).toBeCloseTo(1e6 - 20);
+  });
+
+  it("um passo até o vão entre as fendas basta para escapar", () => {
+    const world = enemyWorld();
+    waver(world, 700, 1000);
+    step(world);
+    for (let i = 0; i < ticks(1.3); i++) {
+      // 0,3 s de reação e a velocidade da maga, a mais lenta.
+      world.player.vel.y = i > ticks(0.3) && world.player.pos.y < 1085 ? 260 : 0;
+      step(world);
+      expect(hitsOnPlayer(world)).toEqual([]);
+    }
+  });
+
+  it("empurrado, as fendas ficam onde foram avisadas; morto, elas somem", () => {
+    const world = enemyWorld();
+    const e = waver(world, 700, 1000);
+    step(world);
+    const before = structuredClone(world.zones.map((z) => z.shape));
+    e.impulse.y = 400;
+    for (let i = 0; i < 10; i++) step(world);
+    expect(world.zones.map((z) => z.shape)).toEqual(before);
+    applyDamage(world, { sourceId: 1, sourceKind: "mage", targetId: e.id, amount: 1e9, kind: "melee", tag: "t" });
+    step(world);
+    expect(world.zones).toEqual([]);
+  });
+
+  it("também sai contra quem luta colado", () => {
+    const world = enemyWorld();
+    const e = spawn(world, "miniboss", 1100, 1000);
+    e.ai.mem.summon = 99;
+    let waves = 0;
+    for (let i = 0; i < ticks(20); i++) {
+      world.player.pos = { x: Math.max(20, e.pos.x - 100), y: e.pos.y };
+      step(world);
+      if (areasIn(world).some((a) => a.tag === "miniboss.wave")) waves++;
+    }
+    expect(waves).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a parede segura a fenda", () => {
+    const world = enemyWorld([{ x: 850, y: 900, w: 60, h: 200 }]);
+    waver(world, 700, 1000);
+    step(world);
+    expect(centers(world).filter((c) => c.y === 1000)).toEqual([{ x: 795, y: 1000 }]);
   });
 });
 

@@ -1,6 +1,6 @@
-// Mini-boss: tanque colossal. Além da pancada em área, investe em linha e invoca explosivos.
+// Mini-boss: tanque colossal. Além da pancada em área, investe em linha, abre fendas no chão e invoca explosivos.
 import {
-  animateMovement, chase, circleShape, cooldownReady, distance, enterState, face, recover, requestArea, separate,
+  animateMovement, chase, circleShape, cooldownReady, distance, enterState, face, recover, requestArea, requestWave, separate,
   startCharge, stateDone, stop, summon, summonRoom, updateCharge,
 } from "../../ai/behaviors";
 import type { EnemyDef } from "../../core/types";
@@ -21,6 +21,19 @@ const CHARGE_RANGE_MIN = 180;
 const CHARGE_COOLDOWN = 2;                // tempo livre entre investidas
 const FIRST_CHARGE = 1.5;
 
+/**
+ * Três fendas em leque. A investida se evita correndo para o lado; aqui quem corre cai na fenda vizinha:
+ * o lugar seguro é o vão entre duas delas.
+ */
+const WAVE = {
+  tag: "miniboss.wave", damage: 20, knockback: 260,
+  delay: 0.7, stepDelay: 0.1, start: 95, spacing: 84, count: 6, radius: 46,
+  angles: [-0.62, 0, 0.62],
+};
+/** Conta em qualquer estado, como a invocação: senão quem luta colado nunca veria a onda. */
+const WAVE_COOLDOWN = 6;
+const FIRST_WAVE = 3;
+
 const SUMMON_KIND = "bomber";
 const SUMMON_COUNT = 2;
 const SUMMON_CAP = 4;
@@ -39,10 +52,17 @@ export const MINIBOSS: EnemyDef = {
   update(e, world, dt) {
     const mem = e.ai.mem;
     const summonReady = cooldownReady(e, "summon", dt, FIRST_SUMMON);
+    const waveReady = cooldownReady(e, "wave", dt, FIRST_WAVE);
     switch (e.ai.state) {
       case "slam":
         stop(e);
         if (stateDone(e, SLAM_DELAY)) enterState(e, "recover", "idle");
+        return;
+      case "wave":
+        stop(e);
+        if (!stateDone(e, WAVE.delay)) return;
+        world.commands.push({ type: "sfx", name: "explosion" });
+        enterState(e, "recover", "idle");
         return;
       case "chargeWarning":
       case "charge":
@@ -67,6 +87,13 @@ export const MINIBOSS: EnemyDef = {
       stop(e);
       mem.summon = SUMMON_COOLDOWN;
       enterState(e, "summon", "ability");
+      return;
+    }
+    if (waveReady) {
+      stop(e);
+      requestWave(e, world, WAVE);
+      mem.wave = WAVE_COOLDOWN;
+      enterState(e, "wave", "attack");
       return;
     }
     if (d <= SLAM_TRIGGER) {

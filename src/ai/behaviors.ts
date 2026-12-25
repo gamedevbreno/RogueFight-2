@@ -369,6 +369,38 @@ export function circleShape(enemy: Enemy, radius: number): AreaShape {
   return { type: "circle", center: { x: enemy.pos.x, y: enemy.pos.y }, radius };
 }
 
+/** Onda pelo chão: raios de círculos que estouram um após o outro, do inimigo para fora. */
+export interface WaveNumbers extends AttackNumbers {
+  delay: number;           // aviso do primeiro círculo
+  stepDelay: number;       // a mais para cada círculo seguinte
+  start: number;           // do centro do inimigo ao primeiro círculo
+  spacing: number;
+  count: number;           // círculos por raio
+  radius: number;
+  angles: readonly number[]; // de cada raio, em relação a `facing`
+}
+
+/** Pede a onda inteira de uma vez, então o caminho todo já aparece no aviso. Cada raio para na primeira parede. */
+export function requestWave(enemy: Enemy, world: World, wave: WaveNumbers): void {
+  const { pos, facing } = enemy;
+  const last = wave.start + wave.spacing * (wave.count - 1);
+  for (const angle of wave.angles) {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const x = facing.x * cos - facing.y * sin, y = facing.x * sin + facing.y * cos;
+    path.x = x * last;
+    path.y = y * last;
+    castCircle(world.arena, pos, path, 0, cast);
+    const reach = distance(pos, cast.pos);
+    for (let i = 0; i < wave.count; i++) {
+      const d = wave.start + wave.spacing * i;
+      if (d > reach + TIME_EPSILON) break;
+      const center = { x: pos.x + x * d, y: pos.y + y * d };
+      requestArea(enemy, world, wave, { type: "circle", center, radius: wave.radius },
+        wave.delay + wave.stepDelay * i, { followSource: false });
+    }
+  }
+}
+
 /** Cone na direção de `facing`. */
 export function coneShape(enemy: Enemy, arc: number, range: number): AreaShape {
   return {
