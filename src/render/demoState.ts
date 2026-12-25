@@ -101,14 +101,14 @@ function arena(stress: boolean, cleared: boolean, floor: number): World {
   return {
     arena: {
       seed: 32, floor, kind: floor === 10 ? "boss" : "normal", width: VIEW_WIDTH, height: VIEW_HEIGHT,
-      playerSpawn: center(), enemySpawns: [], exit: { pos: pos(1180, 365), radius: 38 },
+      playerSpawn: center(), enemySpawns: [],
       obstacles: [
         { x: 136, y: 178, w: 80, h: 100 }, { x: 1032, y: 158, w: 103, h: 72 },
         { x: 240, y: 534, w: 98, h: 60 }, { x: 554, y: 543, w: 112, h: 55 },
       ],
     },
     player, enemies: cleared ? [] : enemies, projectiles, zones: cleared ? [] : zones,
-    tick: 240, time: 4, nextId: 301, rng: createRng(32), exitOpen: cleared, waves: { waves: [], releasing: false, spawned: 0 }, commands: [], events: [],
+    tick: 240, time: 4, nextId: 301, rng: createRng(32), clearedAt: cleared ? 3 : null, waves: { waves: [], releasing: false, spawned: 0 }, commands: [], events: [],
   };
 }
 

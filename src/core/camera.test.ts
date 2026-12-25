@@ -5,7 +5,7 @@ import type { Arena, Camera } from "./types";
 
 const arena = (width: number, height: number): Arena => ({
   seed: 1, floor: 1, kind: "normal", width, height, obstacles: [],
-  playerSpawn: { x: 0, y: 0 }, enemySpawns: [], exit: { pos: { x: 0, y: 0 }, radius: 1 },
+  playerSpawn: { x: 0, y: 0 }, enemySpawns: [],
 });
 const camera = (x: number, y: number, zoom = 1): Camera => ({ pos: { x, y }, zoom, viewport: { x: 1280, y: 720 } });
 

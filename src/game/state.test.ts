@@ -8,7 +8,7 @@ import { emptySave } from "../progression/save";
 import { UPGRADES } from "../progression/upgrades";
 import { layoutButtons } from "../render/hud";
 import { enterFloor, pendingEnemies } from "./run";
-import { createGame, createInputGuard, dispatch, MENU_GRACE, pauseGame, updateGame } from "./state";
+import { createGame, createInputGuard, dispatch, FLOOR_CLEAR_DELAY, MENU_GRACE, pauseGame, updateGame } from "./state";
 import { DT, fakeDeps, idle, startGame, type FakeDeps } from "./testBot";
 
 /** Leva a run direto ao começo de um andar. */
@@ -42,9 +42,9 @@ function clearFloor(state: GameState, deps: FakeDeps): void {
   }
 }
 
-function enterExit(state: GameState, deps: FakeDeps): void {
-  state.world!.player.pos = { ...state.world!.arena.exit.pos };
-  tick(state, deps);
+/** Deixa passar a pausa entre o fim do andar e a tela seguinte. */
+function waitUpgrade(state: GameState, deps: FakeDeps): void {
+  for (let i = 0; i < 120 && state.screen.id === "playing"; i++) tick(state, deps);
 }
 
 /** Estado em cada tela, alcançado por um caminho real. */
@@ -68,7 +68,7 @@ function at(id: Screen["id"], deps: FakeDeps): GameState {
   if (id === "upgrade" || id === "shop") {
     goTo(state, 3);
     clearFloor(state, deps);
-    enterExit(state, deps);
+    waitUpgrade(state, deps);
     if (id === "shop") dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
   }
   expect(state.screen.id).toBe(id);
@@ -127,7 +127,7 @@ describe("máquina de estados", () => {
     const deps = fakeDeps();
     const state = startGame(deps);
     clearFloor(state, deps);
-    enterExit(state, deps);
+    waitUpgrade(state, deps);
     expect(state.screen.id).toBe("upgrade");
     tick(state, deps, { choice: 2 });
     expect([state.screen.id, state.run!.floor, state.world!.arena.floor]).toEqual(["playing", 2, 2]);
@@ -139,7 +139,7 @@ describe("máquina de estados", () => {
     for (const u of UPGRADES) state.run!.upgrades[u.id] = u.maxStacks;
     goTo(state, 4);
     clearFloor(state, deps);
-    enterExit(state, deps);
+    waitUpgrade(state, deps);
     expect([state.screen.id, state.run!.floor]).toEqual(["playing", 5]);
   });
 
@@ -177,15 +177,44 @@ describe("máquina de estados", () => {
 });
 
 describe("fim do andar", () => {
+  it("a melhoria abre sozinha, após a pausa, sem o jogador andar", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    goTo(state, 1);
+    clearFloor(state, deps);
+    const { x, y } = state.world!.player.pos;
+    let ticks = 0;
+    for (; ticks < 200 && state.screen.id === "playing"; ticks++) tick(state, deps);
+    expect(state.screen.id).toBe("upgrade");
+    expect(ticks / 60).toBeGreaterThan(FLOOR_CLEAR_DELAY - 0.1);
+    expect(ticks / 60).toBeLessThan(FLOOR_CLEAR_DELAY + 0.1);
+    expect(state.world!.player.pos).toEqual({ x, y });
+  });
+
+  it("projétil que sobrou no ar não mata depois do andar limpo", () => {
+    const deps = fakeDeps();
+    const state = startGame(deps);
+    goTo(state, 1);
+    clearFloor(state, deps);
+    state.world!.player.invuln = 0;
+    const { hp } = state.world!.player;
+    for (let i = 0; i < 200 && state.screen.id === "playing"; i++) {
+      hurtPlayer(state, 1e6);
+      tick(state, deps);
+    }
+    expect(state.screen.id).toBe("upgrade");
+    expect(state.world!.player.hp).toBe(hp);
+  });
+
   it.each([[1, 1], [5, 5], [15, 5], [20, 15]])("andar %i limpo rende %i fragmentos uma única vez", (floor, reward) => {
     const deps = fakeDeps();
     const state = startGame(deps);
     goTo(state, floor);
     clearFloor(state, deps);
-    expect(state.world!.exitOpen).toBe(true);
+    expect(state.world!.clearedAt).not.toBeNull();
     expect(deps.saved.at(-1)!.fragments).toBe(reward);
     for (let i = 0; i < 30; i++) tick(state, deps);
-    enterExit(state, deps);
+    waitUpgrade(state, deps);
     dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
     expect([state.save.fragments, state.run!.fragmentsEarned]).toEqual([reward, reward]);
   });
@@ -297,6 +326,7 @@ describe("essência e loja", () => {
     const { world, run } = state;
     for (let i = 0; i < 1000; i++) {
       world!.player.stats.essenceMul = 1.15;
+      world!.clearedAt = null; // segura o andar aberto entre os abates
       world!.enemies = [createEnemy(getEnemyDef("chaser"), world!.nextId++, world!.arena.enemySpawns[0]!, 1, null)];
       kill(state, world!.enemies[0]!);
       tick(state, deps);

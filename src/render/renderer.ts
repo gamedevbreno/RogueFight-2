@@ -28,7 +28,7 @@ function ring(c: Ctx, x: number, y: number, r: number, color: string, width: num
 }
 
 function arena(c: Ctx, world: World, left: number, top: number, right: number, bottom: number): void {
-  const { width, height, obstacles, exit } = world.arena;
+  const { width, height, obstacles } = world.arena;
   c.fillStyle = "#101b2a";
   c.fillRect(0, 0, width, height);
   const tile = 80;
@@ -86,29 +86,6 @@ function arena(c: Ctx, world: World, left: number, top: number, right: number, b
     c.fillRect(x + 4, y + 4, 5, 5);
     c.fillRect(x + w - 9, y + h - 17, 5, 5);
   }
-
-  const { x, y } = exit.pos;
-  const color = world.exitOpen ? MINT : "#728596";
-  circle(c, x, y, exit.radius, world.exitOpen ? "#15685f" : "#101b29");
-  ring(c, x, y, exit.radius, color, 3);
-  c.lineWidth = 3;
-  c.strokeStyle = color;
-  c.beginPath();
-  if (world.exitOpen) {
-    ring(c, x, y, exit.radius + 6, "#55f5d35c", 2);
-    c.beginPath();
-    c.strokeStyle = color;
-    c.moveTo(x - 8, y + 2);
-    c.lineTo(x, y - 7);
-    c.lineTo(x + 8, y + 2);
-    c.moveTo(x, y - 6);
-    c.lineTo(x, y + 10);
-  } else {
-    c.arc(x, y - 2, 5, Math.PI, TAU);
-    c.fillStyle = color;
-    c.fillRect(x - 8, y - 2, 16, 11);
-  }
-  c.stroke();
 }
 
 /** Mesmo contorno para aviso, progresso e golpe. A linha de comprimento zero vira círculo. */

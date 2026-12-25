@@ -96,7 +96,7 @@ stateDiagram-v2
   pause --> death: desistir
   playing --> death: hp = 0
   playing --> victory: boss da fase 10 morto
-  playing --> upgrade: arena limpa e entrou na saída
+  playing --> upgrade: arena limpa, após 0,9 s
   upgrade --> shop: andar múltiplo de 3
   upgrade --> playing: próximo andar
   shop --> playing: próximo andar
@@ -119,7 +119,8 @@ stateDiagram-v2
 
 - O mundo **só** avança em `playing`. Trocar de tela descarta as bordas de input, para o clique do cartão não virar ataque.
 - Se jogador e boss morrem no mesmo tick, vale a morte.
-- Na fase 10 não há saída: matar o boss leva direto à vitória. No infinito, os bosses seguintes abrem a saída normalmente.
+- Não há portal: limpo o andar, a melhoria abre após `FLOOR_CLEAR_DELAY`, e nessa pausa o jogador não toma dano.
+- Na fase 10, matar o boss leva direto à vitória. No infinito, os bosses seguintes terminam o andar normalmente.
 
 ## 5. Riscos técnicos
 

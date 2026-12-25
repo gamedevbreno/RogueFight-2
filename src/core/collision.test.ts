@@ -7,7 +7,7 @@ const v = (x: number, y: number): Vec2 => ({ x, y });
 const result = (): MoveResult => ({ pos: v(0, 0), hit: false, normal: v(0, 0) });
 const arena = (obstacles: Rect[] = [], width = 1000, height = 800): Arena => ({
   seed: 1, floor: 1, kind: "normal", width, height, obstacles,
-  playerSpawn: v(0, 0), enemySpawns: [], exit: { pos: v(0, 0), radius: 1 },
+  playerSpawn: v(0, 0), enemySpawns: [],
 });
 const box: Rect = { x: 400, y: 300, w: 200, h: 100 };
 

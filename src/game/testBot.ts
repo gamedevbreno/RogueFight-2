@@ -76,7 +76,6 @@ export function botInput(state: GameState): InputState {
   const { world, screen } = state;
   if (!world || screen.id !== "playing") return idle();
   const { player } = world;
-  if (world.exitOpen) return idle({ move: toward(world, world.arena.exit.pos), aim: { ...world.arena.exit.pos } });
   const target = world.enemies.reduce<Enemy | null>(
     (best, e) => (best && distance(best.pos, player.pos) <= distance(e.pos, player.pos) ? best : e), null);
   if (!target) return idle();

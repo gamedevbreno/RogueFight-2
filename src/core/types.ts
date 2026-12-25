@@ -75,7 +75,6 @@ export interface Arena {
   readonly obstacles: readonly Rect[];    // as bordas da arena são paredes implícitas
   readonly playerSpawn: Readonly<Vec2>;
   readonly enemySpawns: readonly Readonly<Vec2>[];
-  readonly exit: { readonly pos: Readonly<Vec2>; readonly radius: number };
 }
 
 export interface MoveResult {
@@ -246,7 +245,7 @@ export interface World {
   nextId: number;
   rng: Rng;                // única fonte de acaso da simulação
   arena: Arena;
-  exitOpen: boolean;
+  clearedAt: number | null; // `time` em que o andar ficou limpo; a melhoria abre em seguida
   waves: WaveQueue;        // só game/ lê e altera
   player: Player;
   enemies: Enemy[];

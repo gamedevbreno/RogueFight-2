@@ -65,7 +65,7 @@ describe("enterFloor", () => {
     expect([second.player.hp, second.player.mana, second.player.maxHp]).toEqual([12.5, 31, 70]);
     expect(second.player.id).toBe(first.player.id);
     expect(Math.min(...second.enemies.map((e) => e.id))).toBe(900);
-    expect(second.exitOpen).toBe(false);
+    expect(second.clearedAt).toBeNull();
   });
 
   it("aplica a meta-progressão e os upgrades da run", () => {

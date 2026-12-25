@@ -53,10 +53,10 @@ describe("BFS do teste", () => {
   const corridor = (gap: number): Arena => ({
     seed: 0, floor: 1, kind: "normal", width: 600, height: 400,
     obstacles: [{ x: 280, y: 0, w: 40, h: 200 }, { x: 280, y: 200 + gap, w: 40, h: 200 - gap }],
-    playerSpawn: { x: 80, y: 200 }, enemySpawns: [], exit: { pos: { x: 520, y: 200 }, radius: 20 },
+    playerSpawn: { x: 80, y: 200 }, enemySpawns: [],
   });
   const crosses = (arena: Arena): boolean[] =>
-    reachable(arena, arena.playerSpawn, [arena.exit.pos], PLAYER_RADIUS, 8);
+    reachable(arena, arena.playerSpawn, [{ x: 520, y: 200 }], PLAYER_RADIUS, 8);
 
   it("não aceita corredor mais estreito que o jogador", () => {
     expect(crosses(corridor(0))).toEqual([false]);
@@ -66,18 +66,16 @@ describe("BFS do teste", () => {
 });
 
 describe("generateArena", () => {
-  it("em 1.000 seeds, a saída e todos os spawns são alcançáveis", () => {
+  it("em 1.000 seeds, todos os spawns são alcançáveis", () => {
     forEachArena(1000, (arena, label) => {
-      const targets = [arena.exit.pos, ...arena.enemySpawns];
-      const result = reachable(arena, arena.playerSpawn, targets, PLAYER_RADIUS, 16);
+      const result = reachable(arena, arena.playerSpawn, arena.enemySpawns, PLAYER_RADIUS, 16);
       expect(result.every(Boolean), label).toBe(true);
     });
   }, 60_000);
 
   it("inimigos grandes também passam em todos os vãos", () => {
     forEachArena(100, (arena, label) => {
-      const targets = [arena.exit.pos, ...arena.enemySpawns];
-      const result = reachable(arena, arena.playerSpawn, targets, HEAVY_RADIUS, 8);
+      const result = reachable(arena, arena.playerSpawn, arena.enemySpawns, HEAVY_RADIUS, 8);
       expect(result.every(Boolean), label).toBe(true);
     });
   }, 60_000);
@@ -116,7 +114,6 @@ describe("generateArena", () => {
         expect(isWalkable(arena, s, HEAVY_RADIUS), label).toBe(true);
       }
       expect(isWalkable(arena, p, HEAVY_RADIUS), label).toBe(true);
-      expect(isWalkable(arena, arena.exit.pos, arena.exit.radius), label).toBe(true);
     });
   });
 

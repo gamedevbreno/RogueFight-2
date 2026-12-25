@@ -18,6 +18,8 @@ export const MINIBOSS_HEAL = 0.3;
 export const UPGRADE_CHOICES = 3;
 /** Segundos sem aceitar clique nem tecla de escolha depois que o combate dá lugar a outra tela. */
 export const MENU_GRACE = 0.35;
+/** Segundos entre o fim do andar e a tela de melhoria: dá para ver o último inimigo cair. */
+export const FLOOR_CLEAR_DELAY = 0.9;
 /** Distância da mira do controle com o analógico no fim do curso, em px de mundo. É o alcance da explosão da Maga. */
 export const PAD_AIM_RANGE = 320;
 
@@ -208,7 +210,9 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
   // Quem surge e morre no mesmo tick não está aqui, e só invocado faz isso.
   const paying = new Set<number>();
   for (const e of world.enemies) if (e.summonerId === null) paying.add(e.id);
-  const wasOpen = world.exitOpen;
+  const wasCleared = world.clearedAt !== null;
+  // Andar vencido não se perde para um projétil que ainda estava no ar.
+  if (wasCleared) world.player.invuln = Math.max(world.player.invuln, 2 * dt);
 
   stepWorld(world, input, dt);
   run.time += dt;
@@ -230,10 +234,9 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
     state.screen = { id: "victory", summary: summarize(state, run, null) };
     return;
   }
-  if (!world.exitOpen) return;
-  if (!wasOpen) payFloor(state, run, world, deps);
-  const dx = player.pos.x - arena.exit.pos.x, dy = player.pos.y - arena.exit.pos.y;
-  if (dx * dx + dy * dy <= arena.exit.radius ** 2) openUpgrade(state, run, deps);
+  if (world.clearedAt === null) return;
+  if (!wasCleared) payFloor(state, run, world, deps);
+  if (world.time - world.clearedAt >= FLOOR_CLEAR_DELAY) openUpgrade(state, run, deps);
 }
 
 // ───────────── Controle ─────────────
