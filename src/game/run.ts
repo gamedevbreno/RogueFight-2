@@ -1,7 +1,7 @@
 // Uma run: criação, montagem de cada andar e ondas de inimigos. Sem DOM.
 import { createProjectilePool } from "../combat/projectiles";
 import { castCircle } from "../core/collision";
-import { MAX_PROJECTILES } from "../core/constants";
+import { BOSS_FLOOR, MAX_PROJECTILES } from "../core/constants";
 import { createRng, deriveSeed } from "../core/rng";
 import type {
   ClassId, EnemyDef, MoveResult, PlayerClassDef, RunState, SaveData, Vec2, World,
@@ -11,7 +11,7 @@ import { MAGE } from "../entities/mage";
 import { createPlayer } from "../entities/player";
 import { SWORDSMAN } from "../entities/swordsman";
 import { computeStats } from "../progression/upgrades";
-import { floorKind } from "../world/arena";
+import { floorAct, floorKind } from "../world/arena";
 import { generateArena } from "../world/generator";
 
 // ───────────── Balanceamento das ondas (tarefa 09) ─────────────
@@ -21,7 +21,7 @@ export const WAVE_BUDGET_PER_FLOOR = 10;
 /** No infinito o orçamento para de crescer aqui; vida e dano dos inimigos continuam subindo. */
 export const WAVE_BUDGET_MAX = 160;
 /** Primeiro andar com 2, 3, 4... levas. Mantém cada leva perto de 10 a 16 de custo. */
-export const WAVE_COUNT_FLOORS: readonly number[] = [2, 3, 6, 7, 8, 9];
+export const WAVE_COUNT_FLOORS: readonly number[] = [2, 3, 6, 7, 8, 9, 13, 16, 18];
 /** Inimigos vivos ao mesmo tempo. O resto da leva entra conforme abrem vagas. Invocações podem passar disso. */
 export const MAX_ALIVE = 14;
 /** A próxima leva começa quando restam no máximo estes vivos. */
@@ -54,14 +54,17 @@ export function waveBudget(floor: number): number {
 export function planWaves(seed: number, floor: number): EnemyDef[][] {
   const kind = floorKind(floor);
   if (kind !== "normal") {
-    const chief = ENEMY_DEFS.find((def) => def.rank === kind);
+    const chiefs = ENEMY_DEFS.filter((def) => def.rank === kind);
+    const chief = chiefs[floorAct(floor)];
     if (!chief) throw new Error(`Nenhum inimigo com rank "${kind}" para o andar ${floor}`);
     return [[chief]];
   }
 
   const rng = createRng(deriveSeed(seed, "waves", floor));
   const pool = ENEMY_DEFS.filter((def) => def.rank === "normal" && def.spawnCost > 0 && def.firstFloor <= floor);
-  const debuts = pool.filter((def) => def.firstFloor === floor);
+  // Na catacumba, os inimigos dela contam em dobro: senão se perderiam no meio dos sete antigos.
+  if (floorAct(floor) > 0) pool.push(...pool.filter((def) => def.firstFloor > BOSS_FLOOR));
+  const debuts = pool.filter((def, i) => def.firstFloor === floor && pool.indexOf(def) === i);
   const count = 1 + WAVE_COUNT_FLOORS.filter((first) => floor >= first).length;
   const total = waveBudget(floor);
 

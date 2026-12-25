@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Arena } from "../core/types";
-import { floorKind, isWalkable } from "./arena";
+import { floorAct, floorKind, isWalkable } from "./arena";
 
 const ARENA: Arena = {
   seed: 0, floor: 1, kind: "normal", width: 400, height: 300,
   obstacles: [{ x: 100, y: 100, w: 50, h: 50 }],
   playerSpawn: { x: 30, y: 30 }, enemySpawns: [],
 };
+
+it("floorAct troca a cada dez andares e alterna no infinito", () => {
+  expect([1, 10, 11, 20, 21, 30, 31, 40].map(floorAct)).toEqual([0, 0, 1, 1, 0, 0, 1, 1]);
+});
 
 describe("floorKind", () => {
   it("alterna mini-boss e boss a cada 5 andares, também no infinito", () => {

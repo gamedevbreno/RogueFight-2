@@ -43,8 +43,8 @@ describe("planWaves", () => {
   });
 
   it("andar de chefe tem só o chefe, também no infinito", () => {
-    for (const floor of [5, 15, 25]) expect(kinds(3, floor)).toEqual(["miniboss"]);
-    for (const floor of [10, 20, 30]) expect(kinds(3, floor)).toEqual(["boss"]);
+    for (const [floor, kind] of [[5, "miniboss"], [15, "colossus"], [25, "miniboss"], [35, "colossus"]] as const) expect(kinds(3, floor)).toEqual([kind]);
+    for (const [floor, kind] of [[10, "boss"], [20, "lich"], [30, "boss"], [40, "lich"]] as const) expect(kinds(3, floor)).toEqual([kind]);
   });
 
   it("o orçamento para de crescer no infinito", () => {

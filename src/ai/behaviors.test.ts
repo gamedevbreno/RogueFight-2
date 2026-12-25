@@ -192,11 +192,11 @@ describe("summon", () => {
     for (const def of ENEMY_DEFS) {
       const world = enemyWorld();
       const e = spawn(world, def.kind, 600, 1000);
-      if (def.kind === "boss") e.hp = e.maxHp * 0.2;
+      if (def.rank === "boss") e.hp = e.maxHp * 0.2;
       for (let i = 0; i < ticks(20); i++) {
         step(world);
         for (const c of world.commands) {
-          if (c.type === "spawnEnemy") expect(["chaser", "bomber"]).toContain(c.kind);
+          if (c.type === "spawnEnemy") expect(["chaser", "bomber", "spearman"]).toContain(c.kind);
         }
       }
     }

@@ -33,7 +33,7 @@ function play(seed: number, classId: ClassId, lastFloor: number, sustain: boolea
     visited.add(state.screen.id);
     if (state.screen.id === "death" || state.run!.floor > lastFloor) return { state, deps, visited };
     if (state.screen.id === "victory") {
-      if (lastFloor <= 10) return { state, deps, visited };
+      if (lastFloor <= 20) return { state, deps, visited };
       dispatch(state, { type: "continueEndless" }, deps);
       continue;
     }
@@ -57,7 +57,7 @@ describe("runs completas com bot", () => {
 
   it("sem ajuda, a run acaba sozinha em qualquer seed", () => {
     for (let seed = 1; seed <= 12; seed++) for (const classId of ["swordsman", "mage"] as const) {
-      const { state } = play(seed, classId, 10, false);
+      const { state } = play(seed, classId, 20, false);
       expect(["death", "victory"]).toContain(state.screen.id);
     }
   }, 60_000);

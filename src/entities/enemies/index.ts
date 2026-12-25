@@ -3,13 +3,19 @@
 // Fora desta pasta, importe os tipos sempre daqui, nunca do arquivo de cada um: behaviors.ts depende
 // deste registro, e entrar no ciclo por um arquivo de tipo leria a definição antes de ela existir.
 import type { Enemy, EnemyDef, EnemyKind, Vec2 } from "../../core/types";
+import { BANSHEE } from "./banshee";
+import { BOMBARDIER } from "./bombardier";
 import { BOMBER } from "./bomber";
 import { BOSS } from "./boss";
 import { CHASER } from "./chaser";
 import { CHASER_ELITE } from "./chaserElite";
+import { COLOSSUS } from "./colossus";
+import { LICH } from "./lich";
 import { MINIBOSS } from "./miniboss";
+import { REAPER } from "./reaper";
 import { SHOOTER } from "./shooter";
 import { SHOOTER_ELITE } from "./shooterElite";
+import { SPEARMAN } from "./spearman";
 import { SUMMONER } from "./summoner";
 import { TANK } from "./tank";
 
@@ -20,7 +26,10 @@ import { TANK } from "./tank";
 export const HP_PER_FLOOR = 0.15;
 export const DAMAGE_PER_FLOOR = 0.05;
 
-/** Uma linha por inimigo. A ordem é fixa: o sorteio de ondas depende dela. */
+/**
+ * Uma linha por inimigo. O enésimo chefe de cada posto é o do enésimo ato (`floorAct`).
+ * A ordem é fixa: o sorteio de ondas depende dela.
+ */
 export const ENEMY_DEFS: readonly EnemyDef[] = [
   CHASER,
   SHOOTER,
@@ -31,6 +40,12 @@ export const ENEMY_DEFS: readonly EnemyDef[] = [
   CHASER_ELITE,
   SHOOTER_ELITE,
   BOSS,
+  SPEARMAN,
+  BOMBARDIER,
+  REAPER,
+  COLOSSUS,
+  BANSHEE,
+  LICH,
 ];
 
 export function getEnemyDef(kind: EnemyKind): EnemyDef {

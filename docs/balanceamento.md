@@ -1,5 +1,22 @@
 # Balanceamento
 
+## Tarefa 23: andares 11 a 20 (aplicado)
+
+A vitória passou para o andar 20. Medido em 400 seeds novas (7001 a 7400), com margem de uns 5 pontos, maior
+onde poucas runs chegam.
+
+| | Espadachim, bom | Maga, bom | Espadachim, médio | Maga, médio |
+|---|---|---|---|---|
+| Passam do andar 10 | 25% | 41% | 5% | 24% |
+| Vencem a run | 12% | 20% | 1% | 10% |
+| Vencem, de quem passou do 10 | 48% | 50% | 16% | 42% |
+| Tempo de combate na vitória | 14,6 min | 13,3 min | 12,8 min | 13,1 min |
+
+Na primeira medição, metade morria nos andares 11 e 12 sofrendo pouco dano: chegava do chefão quase sem vida.
+Por isso vencer o chefão cura tudo. Depois disso, o Colosso derrota de 14% a 30% de quem chega nele, e o Lich, de
+19% a 42%. Os andares 16 a 19 derrotam pouco o bot bom (0% a 3%).
+O modo infinito não foi simulado. Dados: `tools/sim/resultados/andares-23-*.json`.
+
 ## Tarefa 22: onda de fendas do mini-chefe (aplicado)
 
 Golpe novo: três fendas em leque, com 20 de dano, aviso de 0,7 s e mais 0,1 s por círculo, a cada 6 s.

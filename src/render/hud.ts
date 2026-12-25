@@ -461,7 +461,7 @@ function victory(c: Ctx, state: State, r: RunSummary): void {
   } else crest(c, 385, 210, 0.75, id === "mage" ? MINT : GOLD, id === "mage");
   text(c, "CHEFÃO DERROTADO", 740, 112, LABEL, GOLD);
   text(c, "Vitória", 740, 163, TITLE);
-  text(c, "Você venceu os dez andares.", 740, 210, BODY, GRAY);
+  text(c, "Você venceu os vinte andares.", 740, 210, BODY, GRAY);
   stats(c, r, 566, 256, 116);
 
   c.fillStyle = "#384961"; c.fillRect(288, 341, 704, 1);

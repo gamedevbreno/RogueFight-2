@@ -14,6 +14,8 @@ export const HUD_TOP = 106;
 export const HUD_BOTTOM = 94;
 export const MINIBOSS_FLOOR = 5;
 export const BOSS_FLOOR = 10;
+/** Vencer o chefão deste andar é vencer a run; depois dele, só o modo infinito. */
+export const FINAL_FLOOR = 20;
 export const SHOP_EVERY = 3;
 /** Segundos entre o fim do andar e a tela seguinte; o portal do chefão leva o mesmo tempo para abrir. */
 export const FLOOR_CLEAR_DELAY = 0.9;

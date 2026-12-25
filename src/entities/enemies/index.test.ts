@@ -6,17 +6,23 @@ import { areasIn, enemyWorld, hitsOnPlayer, shotsIn, spawn, step, ticks } from "
 
 const KINDS = [
   "chaser", "shooter", "bomber", "tank", "miniboss", "summoner", "chaserElite", "shooterElite", "boss",
+  "spearman", "bombardier", "reaper", "colossus", "banshee", "lich",
 ];
+
+/** Golpes que ficam no chão, onde foram avisados; os outros acompanham o corpo. */
+const GROUND = new Set([
+  "miniboss.wave", "bombardier.blast", "banshee.wail", "colossus.grid", "colossus.skull", "lich.cross", "lich.soul",
+]);
 
 describe("registro", () => {
   it("tem ordem fixa e a fase de cada tipo", () => {
     expect(ENEMY_DEFS.map((d) => d.kind)).toEqual(KINDS);
-    expect(ENEMY_DEFS.map((d) => d.firstFloor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 10]);
+    expect(ENEMY_DEFS.map((d) => d.firstFloor)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 20]);
   });
 
   it("só mini-boss e boss ficam fora do orçamento de onda", () => {
-    expect(ENEMY_DEFS.filter((d) => d.spawnCost === 0).map((d) => d.rank)).toEqual(["miniboss", "boss"]);
-    expect(ENEMY_DEFS.filter((d) => d.rank !== "normal")).toHaveLength(2);
+    expect(ENEMY_DEFS.filter((d) => d.spawnCost === 0).map((d) => d.rank)).toEqual(["miniboss", "boss", "miniboss", "boss"]);
+    expect(ENEMY_DEFS.filter((d) => d.rank !== "normal")).toHaveLength(4);
     for (const d of ENEMY_DEFS) expect(d.spawnCost).toBeGreaterThanOrEqual(0);
   });
 
@@ -61,7 +67,7 @@ function duel(kind: string, seed: number, seconds: number, watch?: (world: World
   const world = enemyWorld([{ x: 780, y: 900, w: 90, h: 60 }], seed);
   const e = spawn(world, kind, 700, 940);
   for (let i = 0; i < ticks(seconds); i++) {
-    if (kind === "boss") e.hp = e.maxHp * (1 - (0.9 * i) / ticks(seconds));
+    if (kind === "boss" || kind === "lich") e.hp = e.maxHp * (1 - (0.9 * i) / ticks(seconds));
     step(world, () => {
       // Vai e vem, sorteado, para haver perseguição e ataques em várias distâncias.
       const a = i / 50 + seed;
@@ -100,7 +106,7 @@ describe.each(KINDS)("regras gerais: %s", (kind) => {
       for (const a of areasIn(world)) {
         expect(a.delay).toBeGreaterThanOrEqual(TELEGRAPH_MIN);
         expect(a.cancelOnSourceDeath).toBe(true);
-        expect(a.followSource, a.tag).toBe(a.tag !== "miniboss.wave"); // as fendas ficam no chão
+        expect(a.followSource, a.tag).toBe(!GROUND.has(a.tag));
         attacks.push(a);
       }
       for (const s of shotsIn(world)) {

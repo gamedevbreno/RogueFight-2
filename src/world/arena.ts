@@ -9,6 +9,14 @@ export function floorKind(floor: number): FloorKind {
   return "normal";
 }
 
+/** Conjuntos de dez andares com arena, chefes e inimigos próprios. */
+export const ACTS = 2;
+
+/** 0 = fortaleza (1 a 10), 1 = catacumba (11 a 20). No infinito, os dois se alternam. */
+export function floorAct(floor: number): number {
+  return Math.floor((Math.max(1, floor) - 1) / BOSS_FLOOR) % ACTS;
+}
+
 /** O círculo cabe na posição? Encostar em parede ou obstáculo é permitido. */
 export function isWalkable(arena: Arena, pos: Readonly<Vec2>, radius: number): boolean {
   const { x, y } = pos;

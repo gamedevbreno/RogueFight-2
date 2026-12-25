@@ -11,6 +11,12 @@ import shooterEliteAtlas from "../public/sprites/shooterElite.json";
 import summonerAtlas from "../public/sprites/summoner.json";
 import minibossAtlas from "../public/sprites/miniboss.json";
 import bossAtlas from "../public/sprites/boss.json";
+import spearmanAtlas from "../public/sprites/spearman.json";
+import bombardierAtlas from "../public/sprites/bombardier.json";
+import reaperAtlas from "../public/sprites/reaper.json";
+import colossusAtlas from "../public/sprites/colossus.json";
+import bansheeAtlas from "../public/sprites/banshee.json";
+import lichAtlas from "../public/sprites/lich.json";
 import attackAtlas from "../public/sprites/attacks.json";
 import sceneryAtlas from "../public/sprites/scenery.json";
 import { updateMusic } from "./audio/music";
@@ -18,13 +24,13 @@ import { isMusicOn, isMuted, playSfx, setMusicOn, setMuted, unlockAudio } from "
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
 import { createInput } from "./core/input";
 import { createLoop } from "./core/loop";
-import type { FloorKind, SpriteAtlas } from "./core/types";
+import type { SpriteAtlas } from "./core/types";
 import { createGame, createInputGuard, pauseGame, updateGame, type GameDeps } from "./game/state";
 import { loadSave, writeSave, type KeyValueStore } from "./progression/save";
 import { registerAttackAtlas } from "./render/attacks";
 import { registerSilhouettes, updateEffects } from "./render/effects";
 import { render } from "./render/renderer";
-import { registerSceneryAtlas } from "./render/scenery";
+import { registerSceneryAtlas, type SceneryId } from "./render/scenery";
 import { registerSpriteAtlas, type SpriteId } from "./render/sprites";
 
 const WARN_NOT_SAVED = "Não foi possível gravar o progresso neste navegador.";
@@ -88,9 +94,9 @@ async function loadAttacks(): Promise<void> {
   if (image) registerAttackAtlas(attackAtlas, image);
 }
 
-async function loadScenery(kind: FloorKind): Promise<void> {
-  const image = await loadImage(sceneryAtlas.images[kind]);
-  if (image) registerSceneryAtlas(kind, sceneryAtlas, image);
+async function loadScenery(id: SceneryId): Promise<void> {
+  const image = await loadImage(sceneryAtlas.images[id]);
+  if (image) registerSceneryAtlas(id, sceneryAtlas, image);
 }
 
 /** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
@@ -164,10 +170,14 @@ void loadSprite("shooterElite", shooterEliteAtlas);
 void loadSprite("summoner", summonerAtlas);
 void loadSprite("miniboss", minibossAtlas);
 void loadSprite("boss", bossAtlas);
+void loadSprite("spearman", spearmanAtlas);
+void loadSprite("bombardier", bombardierAtlas);
+void loadSprite("reaper", reaperAtlas);
+void loadSprite("colossus", colossusAtlas);
+void loadSprite("banshee", bansheeAtlas);
+void loadSprite("lich", lichAtlas);
 void loadAttacks();
-void loadScenery("normal");
-void loadScenery("miniboss");
-void loadScenery("boss");
+for (const id of Object.keys(sceneryAtlas.images)) void loadScenery(id as SceneryId);
 loop.start();
 
 // Só no servidor de desenvolvimento: inspeção pelo console. Não entra no build.
