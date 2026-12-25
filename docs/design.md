@@ -12,11 +12,12 @@
 - A cada 10 andares, o chefão derrotado deixa um portal onde caiu: entrar nele encerra o andar.
 - A cada andar: escolha 1 de 3 upgrades (dano, vida, dash, projétil extra, etc.).
 - **Fase 5: mini-boss** (versão reforçada de um inimigo comum, com 1 mecânica nova).
-- **Fase 10: boss de verdade** (3 fases, arena própria, barra de vida) = fim da run.
+- **Fase 10: boss de verdade** (3 fases, arena própria, barra de vida). Vencê-lo cura tudo e leva à catacumba.
+- **Fases 11 a 20: catacumba**, com arena e inimigos próprios, mini-boss na 15 e boss final na 20 = fim da run.
   Vencer abre modo infinito opcional com escala contínua e mini-boss/boss alternando a cada 5.
 - Tipos de inimigo **surgem ao longo das fases** (tabela abaixo); nunca despejar todos de uma vez.
 - Moeda da run (essência), ganha por inimigo morto, compra itens em loja a cada 3 andares.
-- Cura: item na loja (30% da vida) e 30% ao vencer o mini-boss.
+- Cura: item na loja (30% da vida) 30% ao vencer o mini-boss e toda a vida ao vencer o boss.
 - Após receber dano, o jogador fica 0,5s invulnerável.
 - Morte: perde upgrades e essência; mantém meta-moeda (fragmentos) para desbloqueios permanentes.
   Desistir pela pausa conta como morte.
@@ -38,7 +39,7 @@
 - Dash com i-frames, sem dano.
 - Vida baixa, dano alto. Recompensa posicionamento.
 
-## Inimigos (5 tipos + chefão)
+## Inimigos
 
 | Inimigo | Surge | Comportamento | Papel |
 |---|---|---|---|
@@ -50,7 +51,13 @@
 | Invocador | Fase 6 | Fica longe, invoca perseguidores em intervalos | Alvo de valor |
 | Perseguidor elite | Fase 7 | Perseguidor rápido com dash próprio | Pressão avançada |
 | Atirador elite | Fase 8 | Rajada de 3 projéteis em leque | Controle de espaço avançado |
-| **Boss** | **Fase 10** | 3 fases: perseguição, chuva de projéteis, invocação + investida | Teste final da run |
+| **Boss** | **Fase 10** | 3 fases: perseguição, chuva de projéteis, invocação + investida | Teste da primeira metade |
+| Lanceiro de Ossos | Fase 11 | Estocada longa e estreita | Alcance corpo a corpo |
+| Bombardeiro de Almas | Fase 12 | Joga almas por cima das paredes, uma à frente de quem foge | Força mudar de rumo |
+| Ceifador | Fase 13 | Varre um lado e depois o outro | Força trocar de lado |
+| **Colosso de Ossos** | **Fase 15** | Varredura dupla, grade de faixas alternadas, crânios e invocação de lanceiros | Teste de posição |
+| Carpideira | Fase 16 | Cruz de faixas no chão, centrada no jogador | Controle de espaço |
+| **Rei Lich** | **Fase 20** | 3 fases: cruzes e almas, anéis de projéteis, estrela + invocação | Teste final da run |
 
 Regra de legibilidade: todo ataque inimigo tem telegraph visual (cor/forma) de pelo
 menos 0,4s antes do dano. Sem dano instantâneo sem aviso.

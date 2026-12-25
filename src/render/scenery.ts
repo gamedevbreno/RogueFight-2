@@ -1,11 +1,20 @@
-// Cenário da arena: um atlas por tipo de andar, gerado por tools/sprites/cenario.py. Sem ele, o
+// Cenário da arena: um atlas por ato e tipo de andar, gerado por tools/sprites/cenario.py. Sem ele, o
 // renderer desenha a arena geométrica.
 import type { Arena, FloorKind, Rect } from "../core/types";
+import { floorAct } from "../world/arena";
+
+/** Fortaleza (andares 1 a 10) e catacumba (11 a 20). */
+export type SceneryId = FloorKind | "crypt" | "cryptMiniboss" | "cryptBoss";
+const CRYPT: Readonly<Record<FloorKind, SceneryId>> = { normal: "crypt", miniboss: "cryptMiniboss", boss: "cryptBoss" };
+
+export function sceneryId({ floor, kind }: Readonly<Pick<Arena, "floor" | "kind">>): SceneryId {
+  return floorAct(floor) === 0 ? kind : CRYPT[kind];
+}
 
 /** `cols` e `rows` cortam a peça em começo, período que se repete e fim. */
 interface Sliced extends Rect { cols: number[]; rows: number[] }
 export interface SceneryAtlas {
-  images: Record<FloorKind, string>;
+  images: Record<SceneryId, string>;
   medallion: Rect;
   /** Parede de borda: passa da arena por `margin`; o miolo é vazio. */
   frame: Sliced & { margin: { left: number; top: number; right: number; bottom: number } };
@@ -18,16 +27,16 @@ export interface SceneryAtlas {
 
 type Ctx = CanvasRenderingContext2D;
 interface Theme { atlas: SceneryAtlas; image: CanvasImageSource }
-const themes: Partial<Record<FloorKind, Theme>> = {};
+const themes: Partial<Record<SceneryId, Theme>> = {};
 
 /** O último cenário montado. A arena é imutável, então basta comparar o objeto. */
 let builtFor: Arena | null = null;
 let built: HTMLCanvasElement | null = null;
 
-/** Registre a imagem já carregada. null volta ao desenho geométrico naquele tipo de andar. */
-export function registerSceneryAtlas(kind: FloorKind, atlas: SceneryAtlas, image: CanvasImageSource | null): void {
-  if (image) themes[kind] = { atlas, image };
-  else delete themes[kind];
+/** Registre a imagem já carregada. null volta ao desenho geométrico nesse cenário. */
+export function registerSceneryAtlas(id: SceneryId, atlas: SceneryAtlas, image: CanvasImageSource | null): void {
+  if (image) themes[id] = { atlas, image };
+  else delete themes[id];
   builtFor = built = null;
 }
 
@@ -133,7 +142,7 @@ export function composeScenery(c: Ctx, arena: Arena, { atlas, image }: Theme): v
  * frestas que apareceriam entre as peças com a tela ampliada. Devolve false sem o atlas deste andar.
  */
 export function drawScenery(c: Ctx, arena: Arena): boolean {
-  const theme = themes[arena.kind];
+  const theme = themes[sceneryId(arena)];
   if (!theme) return false;
   const { left, top, right, bottom } = theme.atlas.frame.margin;
   if (builtFor !== arena || !built) {

@@ -4,7 +4,7 @@
 // construção: não há sorteio a repetir, e a geração sempre termina.
 import { createRng, deriveSeed } from "../core/rng";
 import type { Arena, Rect, Rng, Vec2 } from "../core/types";
-import { floorKind } from "./arena";
+import { floorAct, floorKind } from "./arena";
 
 const CELL = 240;
 /** Recuo do obstáculo na célula: vãos de 96 px no andar comum e de 144 px nos de chefe. */
@@ -25,7 +25,8 @@ const ENEMY_SPAWNS_PER_FLOOR = 0.5;
 const OPEN_OBSTACLE_FACTOR = 0.5;
 
 const BLOCK_MIN = 48;
-const WALL_CHANCE = 0.4;
+/** Por ato: a catacumba tem mais muros, e com eles mais corredores. */
+const WALL_CHANCE: readonly number[] = [0.4, 0.75];
 const WALL_THICKNESS_MIN = 40;
 const WALL_THICKNESS_MAX = 72;
 
@@ -86,7 +87,7 @@ export function generateArena(seed: number, floor: number): Arena {
     kind,
     width: cols * CELL + 2 * inset,
     height: rows * CELL + 2 * inset,
-    obstacles: placeObstacles(forObstacles, obstacleCount, inset, !open, rng),
+    obstacles: placeObstacles(forObstacles, obstacleCount, inset, open ? 0 : WALL_CHANCE[floorAct(floor)]!, rng),
     playerSpawn: cellCenter(playerCell, inset),
     enemySpawns,
   };
@@ -94,7 +95,7 @@ export function generateArena(seed: number, floor: number): Arena {
 
 /** Consome `cells`. Um muro ocupa duas células vizinhas; um bloco, uma. */
 function placeObstacles(
-  cells: Cell[], count: number, inset: number, allowWalls: boolean, rng: Rng,
+  cells: Cell[], count: number, inset: number, wallChance: number, rng: Rng,
 ): Rect[] {
   const obstacles: Rect[] = [];
   while (obstacles.length < count) {
@@ -103,7 +104,7 @@ function placeObstacles(
 
     // Só gasta a segunda célula se ainda sobrar uma para cada obstáculo que falta.
     const missing = count - obstacles.length - 1;
-    const wantsWall = allowWalls && rng.next() < WALL_CHANCE;
+    const wantsWall = wallChance > 0 && rng.next() < wallChance;
     const other = wantsWall && cells.length > missing ? takeNeighbor(cells, cell) : null;
     obstacles.push(other ? makeWall(cell, other, inset, rng) : makeBlock(cell, inset, rng));
   }

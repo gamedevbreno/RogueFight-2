@@ -66,7 +66,7 @@ function at(id: Screen["id"], deps: FakeDeps): GameState {
     tick(state, deps);
   }
   if (id === "victory") {
-    goTo(state, 10);
+    goTo(state, 20);
     clearFloor(state, deps);
     waitUpgrade(state, deps);
   }
@@ -224,27 +224,29 @@ describe("fim do andar", () => {
     expect([state.save.fragments, state.run!.fragmentsEarned]).toEqual([reward, reward]);
   });
 
-  it("boss da fase 10 leva os invocados junto, o portal dá a vitória, e o infinito não paga de novo", () => {
+  it("boss da fase 20 leva os invocados junto, o portal dá a vitória, e o infinito não paga de novo", () => {
     const deps = fakeDeps();
     const state = startGame(deps);
-    goTo(state, 10);
+    goTo(state, 20);
     const world = state.world!;
+    world.player.hp = 1;
     const boss = world.enemies[0]!;
-    world.enemies.push(createEnemy(getEnemyDef("chaser"), world.nextId++, world.arena.enemySpawns[1]!, 10, boss.id));
+    world.enemies.push(createEnemy(getEnemyDef("chaser"), world.nextId++, world.arena.enemySpawns[1]!, 20, boss.id));
     kill(state, boss);
     const fell = { ...boss.pos };
     tick(state, deps);
     expect([state.screen.id, world.enemies.length, state.run!.kills]).toEqual(["playing", 0, 1]);
     expect(world.portal).toEqual(fell);
+    expect(world.player.hp).toBe(world.player.maxHp); // vencer o chefão cura tudo
     waitUpgrade(state, deps);
-    expect(state.screen).toMatchObject({ id: "victory", summary: { floor: 10, killedBy: null, fragmentsEarned: 15 } });
+    expect(state.screen).toMatchObject({ id: "victory", summary: { floor: 20, killedBy: null, fragmentsEarned: 15 } });
     expect(deps.saved.at(-1)!.fragments).toBe(15);
     dispatch(state, { type: "continueEndless" }, deps);
     dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
-    expect([state.run!.floor, state.run!.endless, state.save.fragments, state.screen.id]).toEqual([11, true, 15, "playing"]);
+    expect([state.run!.floor, state.run!.endless, state.save.fragments, state.screen.id]).toEqual([21, true, 15, "playing"]);
   });
 
-  it.each([[10, "victory"], [20, "upgrade"]] as const)("andar %i: o portal espera o jogador entrar", (floor, screen) => {
+  it.each([[10, "upgrade"], [20, "victory"]] as const)("andar %i: o portal espera o jogador entrar", (floor, screen) => {
     const deps = fakeDeps();
     const state = startGame(deps);
     goTo(state, floor);

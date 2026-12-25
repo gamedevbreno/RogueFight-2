@@ -1,6 +1,6 @@
 // Máquina de estados (docs/arquitetura.md, seção 4), economia da run e ações de interface. Sem DOM.
 import { followCamera } from "../core/camera";
-import { BOSS_FLOOR, DEATH_SCENE, FLOOR_CLEAR_DELAY, PORTAL_RADIUS, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import { DEATH_SCENE, FINAL_FLOOR, FLOOR_CLEAR_DELAY, PORTAL_RADIUS, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { createRng, deriveSeed } from "../core/rng";
 import type {
   FloorKind, GameState, InputState, PadInput, Player, RunState, RunSummary, SaveData, Screen, SfxName, UiAction, UiButton, Vec2, World,
@@ -15,6 +15,8 @@ import { stepWorld } from "./step";
 export const FLOOR_FRAGMENTS: Readonly<Record<FloorKind, number>> = { normal: 1, miniboss: 5, boss: 15 };
 /** Cura ao vencer o mini-boss, em fração da vida máxima. */
 export const MINIBOSS_HEAL = 0.3;
+/** O mesmo para o chefão: quem passa dele começa o próximo conjunto de andares inteiro. */
+export const BOSS_HEAL = 1;
 export const UPGRADE_CHOICES = 3;
 /** Segundos sem aceitar clique nem tecla de escolha depois que o combate dá lugar a outra tela. */
 export const MENU_GRACE = 0.35;
@@ -197,7 +199,9 @@ function settleTick(run: RunState, world: World, paying: ReadonlySet<number>, de
       run.kills++;
       if (paying.has(e.id)) run.essence += essenceFor(run, e.id, def.essence * player.stats.essenceMul);
       if (def.rank === "miniboss" && player.alive) heal(player, MINIBOSS_HEAL);
-      if (def.rank === "boss") bossFell = { ...e.pos };
+      if (def.rank !== "boss") continue;
+      if (player.alive) heal(player, BOSS_HEAL);
+      bossFell = { ...e.pos };
     }
   }
   for (const name of sounds) deps.playSfx(name);
@@ -245,7 +249,7 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
   if (!wasCleared) payFloor(state, run, world, deps);
   if (world.time - world.clearedAt < FLOOR_CLEAR_DELAY) return;
   if (world.portal && Math.hypot(player.pos.x - world.portal.x, player.pos.y - world.portal.y) > PORTAL_RADIUS) return;
-  if (arena.floor === BOSS_FLOOR) state.screen = { id: "victory", summary: summarize(state, run, null) };
+  if (arena.floor === FINAL_FLOOR) state.screen = { id: "victory", summary: summarize(state, run, null) };
   else openUpgrade(state, run, deps);
 }
 

@@ -61,6 +61,24 @@ THEMES = {
         "top": "#463966", "rim": "#a98a50", "front": "#50427a", "ink": "#0d0818",
         "wall": "#352a52", "wallJoint": "#161026", "cap": "#8d7347", "accent": "#7d4bb0", "metal": "#c3a15c",
     },
+    # Catacumba: terra e osso, com o verde das almas. Andares 11 a 20.
+    "crypt": {
+        "floor": "#2a2622", "joint": "#1c1916", "worn": "#3a342c", "inlay": ("#37312a", "#474036"),
+        "top": "#6d6455", "rim": "#a89b80", "front": "#746a59", "ink": "#0f0c0a",
+        "wall": "#4a4239", "wallJoint": "#1c1814", "cap": "#8c8069", "accent": "#4fbf7f", "metal": "#d8ccb0",
+    },
+    # Ossário do Colosso: mais claro, com ferrugem.
+    "cryptMiniboss": {
+        "floor": "#2e2824", "joint": "#1f1916", "worn": "#443a30", "inlay": ("#3d342c", "#524638"),
+        "top": "#7a6c58", "rim": "#c2b392", "front": "#80705a", "ink": "#100b08",
+        "wall": "#54473a", "wallJoint": "#201812", "cap": "#a19074", "accent": "#5fa86f", "metal": "#e8dcc0",
+    },
+    # Sala do trono do Rei Lich: quase preta, com jade.
+    "cryptBoss": {
+        "floor": "#15211f", "joint": "#0e1716", "worn": "#22332f", "inlay": ("#1f302c", "#2d463e"),
+        "top": "#3c5049", "rim": "#b5a988", "front": "#465c53", "ink": "#060b0a",
+        "wall": "#2b3d38", "wallJoint": "#0f1816", "cap": "#968b6e", "accent": "#37d08a", "metal": "#e8dcc0",
+    },
 }
 
 
@@ -188,6 +206,27 @@ def medallion(x, y, theme, kind):
             m.gem(*polar(169, a + TAU / 12), 7, 7, 0.3, 4, light, 6)
         m.ring(c, c, 68, 40, 0.1, dark)
         m.ring(c, c, 44, 40, 0.2, light)
+    elif kind.startswith("crypt"):  # caveira num anel de runas
+        for i in range(24):
+            a = TAU * i / 24
+            m.poly([polar(228, a - 0.03), polar(228, a + 0.03), polar(200, a + 0.012), polar(200, a - 0.012)], 0.1, dark if i % 2 else light)
+        m.ring(c, c, 190, 184, 0.1, light)
+        if kind == "cryptBoss":  # raios de almas atrás da caveira
+            for i in range(12):
+                a = TAU * i / 12
+                m.poly([polar(180, a), polar(120, a + 0.1), polar(120, a - 0.1)], 0.1, light if i % 2 else dark)
+        skull = [(c + 96 * math.sin(TAU * i / 40), c - 18 - 88 * math.cos(TAU * i / 40)) for i in range(40)]
+        m.poly(skull[::-1], 0.3, dark)
+        m.poly([(c - 56, c + 40), (c - 46, c + 112), (c + 46, c + 112), (c + 56, c + 40)], 0.3, dark)
+        for s in (-1, 1):
+            m.poly([(c + s * 42 + 27 * math.sin(TAU * i / 20), c - 8 - 25 * math.cos(TAU * i / 20)) for i in range(20)][::-1], 0.5, theme["floor"])
+            m.gem(c + s * 42, c - 8, 9, 9, 0.6, 5, shade(theme["accent"], 0.55), 6)
+        m.poly([(c, c + 20), (c - 12, c + 46), (c + 12, c + 46)], 0.5, theme["floor"])
+        for i in range(-2, 3):
+            m.poly([(c + 17 * i - 2, c + 74), (c + 17 * i - 2, c + 112), (c + 17 * i + 2, c + 112), (c + 17 * i + 2, c + 74)], 0.5, theme["floor"])
+        if kind != "crypt":  # tíbias cruzadas
+            for s in (-1, 1):
+                m.crack([(c - s * 128, c + 92), (c + s * 128, c + 156)], 14, 0.2, light)
     else:  # sol negro com coroa de lâminas
         for i in range(16):
             a, reach = TAU * i / 16, 230 if i % 2 == 0 else 186
@@ -236,7 +275,7 @@ def block(x, y, theme, kind):
         m.face([(a, depth + 0.3, 0.5), (b, depth + 0.3, 0.5), (b, depth + 0.3, 4.2), (a, depth + 0.3, 4.2)], shade(theme["front"], 0.75))
     if kind != "normal":  # cravos de ferro ou losangos de ouro, só nos cantos: o período é recortado
         for c in (7, w - 6):
-            r, z = (3 if kind == "miniboss" else 4), 14
+            r, z = (3 if kind in ("miniboss", "crypt") else 4), 14
             m.face([(c - r, depth + 1, z), (c, depth + 1, z - r * 1.4), (c + r, depth + 1, z), (c, depth + 1, z + r * 1.4)], theme["metal"])
     return [under, m]
 
@@ -308,6 +347,15 @@ def frame(x, y, theme, kind):
             m.plate(cx - 10, face + 25, cx + 10, face + 59, 5.2, ink)
             for k in range(3):
                 m.box(cx - 7.5 + 6 * k, face + 25, cx - 4.5 + 6 * k, face + 59, 5.2, 8, shade(theme["metal"], 0.7), 1)
+        elif kind.startswith("crypt"):  # nicho com caveira de olhos acesos
+            m.box(cx - 15, face + 18, cx + 15, face + 64, 2, 5, shade(cap, 0.8), 2)
+            m.plate(cx - 12, face + 21, cx + 12, face + 61, 5.2, ink)
+            bone = shade(theme["metal"], 0.72)
+            m.poly([(cx + 8.5 * math.sin(TAU * i / 16), face + 42 - 8.5 * math.cos(TAU * i / 16)) for i in range(16)][::-1], 6, bone)
+            m.plate(cx - 5, face + 47, cx + 5, face + 56, 6, bone)
+            for s in (-1, 1):
+                m.gem(cx + s * 3.6, face + 43, 2.6, 2.6, 6.3, 7, theme["accent"], 6)
+            m.plate(cx - 0.6, face + 51, cx + 0.6, face + 56, 6.3, ink)
         else:
             m.poly([(cx - 11, face + 12), (cx - 11, face + 68), (cx, face + 58), (cx + 11, face + 68), (cx + 11, face + 12)], 4, shade(theme["accent"], 0.62))
             m.box(cx - 13, face + 9, cx + 13, face + 13, 4, 7, theme["metal"], 1)

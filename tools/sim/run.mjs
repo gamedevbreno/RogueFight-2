@@ -76,7 +76,7 @@ function summarize(results) {
     add(damage, r.damage); add(picks, r.picked); add(offers, r.offered); add(bought, r.bought);
     if (r.firstPick) (first[r.firstPick] ??= []).push(r);
   }
-  const byFloor = Array.from({ length: 10 }, (_, i) => {
+  const byFloor = Array.from({ length: 20 }, (_, i) => {
     const reached = results.filter((r) => r.floor > i);
     const cleared = reached.filter((r) => r.floor > i + 1 || r.end === "vitoria");
     const mean = (f) => reached.reduce((s, r) => s + (f(r) ?? 0), 0) / (reached.length || 1);
@@ -87,7 +87,7 @@ function summarize(results) {
   });
   return {
     n, wins: count((r) => r.end === "vitoria"), limit: count((r) => r.end === "limite"),
-    past5: count((r) => r.floor > 5), floorMedian: quantile(floors, 0.5),
+    past5: count((r) => r.floor > 5), past10: count((r) => r.floor > 10), floorMedian: quantile(floors, 0.5),
     floorMean: floors.reduce((a, b) => a + b, 0) / n,
     timeMean: times.reduce((a, b) => a + b, 0) / n, timeMedian: quantile(times, 0.5), winTime: quantile(wins, 0.5),
     byFloor, killers: top(killers), damage: top(damage), picks: top(picks), offers, bought: top(bought),
@@ -101,7 +101,7 @@ function summarize(results) {
 function print(classId, s) {
   const deaths = s.killers.reduce((sum, [, v]) => sum + v, 0), hurt = s.damage.reduce((sum, [, v]) => sum + v, 0);
   console.log(`\n## ${classId}: ${s.n} runs\n`);
-  console.log(`Vitórias ${pct(s.wins, s.n)} · passou do mini-boss ${pct(s.past5, s.n)} · andar mediano ${s.floorMedian}, ` +
+  console.log(`Vitórias ${pct(s.wins, s.n)} · passou do mini-boss ${pct(s.past5, s.n)}, do andar 10 ${pct(s.past10, s.n)} · andar mediano ${s.floorMedian}, ` +
     `médio ${s.floorMean.toFixed(2)} · tempo médio ${clock(s.timeMean)}, vitória ${clock(s.winTime)} · sem fim ${s.limit}\n`);
   console.log(table(["andar", "chegaram", "morrem nele", "tempo", "dano recebido (vidas)"], s.byFloor.map((f) =>
     [f.floor, f.reached, f.reached ? pct(f.died, f.reached) : "-", clock(f.time), f.damage.toFixed(2)])));

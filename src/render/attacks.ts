@@ -30,6 +30,7 @@ export function attackDuration(id: AttackId): number {
 
 const SHOTS: Readonly<Record<string, AttackId>> = {
   "mage.basic": "bolt", "shooter.shot": "arrow", "shooterElite.burst": "shard", "boss.rain": "flame",
+  "lich.ring": "shard",
 };
 
 export function projectileModel(p: Readonly<Projectile>): AttackId {
@@ -41,12 +42,15 @@ export function isCharge(z: Readonly<AreaZone>): boolean {
   return z.telegraphShape?.type === "line";
 }
 
+/** Varreduras largas, de meia-volta ou quase. */
+const WIDE = new Set(["boss.sweep", "reaper.reap", "colossus.swipe", "lich.scythe"]);
+
 /** Modelo do golpe quando o dano começa. null = o corpo já mostra o ataque (dash e investida). */
 export function strikeModel(z: Readonly<AreaZone>): AttackId | null {
   if (isCharge(z) || z.kind === "dash" || z.shape.type === "line") return null;
   if (z.kind === "explosion") return z.team === "player" ? "arcane" : "blast";
   if (z.shape.type === "circle") return z.team === "player" ? "spin" : "slam";
-  return z.team === "player" ? "slash" : z.tag === "boss.sweep" ? "sweep" : "claw";
+  return z.team === "player" ? "slash" : WIDE.has(z.tag) ? "sweep" : "claw";
 }
 
 /**

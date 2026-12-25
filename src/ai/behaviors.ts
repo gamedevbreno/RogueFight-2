@@ -364,6 +364,48 @@ export function requestArea(
   });
 }
 
+/** Área presa ao chão: não acompanha o inimigo depois do aviso. */
+export function requestGround(enemy: Enemy, world: World, attack: AttackNumbers, shape: AreaShape, delay: number): void {
+  requestArea(enemy, world, attack, shape, delay, { followSource: false });
+}
+
+/** Círculo no chão, `ahead` segundos à frente do jogador se ele mantiver o rumo. 0 = onde ele está. */
+export function requestBombard(
+  enemy: Enemy, world: World, attack: AttackNumbers, radius: number, delay: number, ahead: number,
+): void {
+  const { pos, vel } = world.player;
+  const { width, height } = world.arena;
+  const center = {
+    x: Math.max(0, Math.min(width, pos.x + vel.x * ahead)), y: Math.max(0, Math.min(height, pos.y + vel.y * ahead)),
+  };
+  requestGround(enemy, world, attack, { type: "circle", center, radius }, delay);
+}
+
+/** Duas faixas cruzadas no chão, com o centro no jogador. `angle` em radianos. */
+export function requestCross(
+  enemy: Enemy, world: World, attack: AttackNumbers, angle: number, length: number, width: number, delay: number,
+): void {
+  const { x, y } = world.player.pos;
+  for (let i = 0; i < 2; i++) {
+    const a = angle + (i * Math.PI) / 2;
+    const dx = (Math.cos(a) * length) / 2, dy = (Math.sin(a) * length) / 2;
+    requestGround(enemy, world, attack, { type: "line", from: { x: x - dx, y: y - dy }, to: { x: x + dx, y: y + dy }, width }, delay);
+  }
+}
+
+/** Meia-volta de um lado e depois do outro. `side` = 1 começa pela direita de `facing`. Fica seguro quem troca de lado. */
+export function requestHalves(
+  enemy: Enemy, world: World, attack: AttackNumbers, range: number, side: number, delay: number, gap: number,
+): void {
+  const { pos, facing } = enemy;
+  for (let i = 0; i < 2; i++) {
+    const s = i === 0 ? side : -side;
+    requestArea(enemy, world, attack, {
+      type: "cone", origin: { x: pos.x, y: pos.y }, dir: { x: -facing.y * s, y: facing.x * s }, arc: Math.PI, range,
+    }, delay + gap * i);
+  }
+}
+
 /** Círculo em volta do inimigo. */
 export function circleShape(enemy: Enemy, radius: number): AreaShape {
   return { type: "circle", center: { x: enemy.pos.x, y: enemy.pos.y }, radius };

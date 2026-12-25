@@ -8,7 +8,7 @@ import { drawSprite, registerSpriteAtlas, spriteFrame, spritePivot, type SpriteI
 export const MAX_PARTICLES = 256;
 export const MAX_NUMBERS = 48;
 export const MAX_GHOSTS = 8;
-export const MAX_STRIKES = 64;
+export const MAX_STRIKES = 192; // uma grade do Colosso usa mais de 50 de uma vez
 export const FLASH_TIME = 0.08;
 export const NUMBER_TIME = 0.7;
 export const GHOST_TIME = 0.22;
@@ -140,6 +140,18 @@ function addGhost(world: World): void {
 }
 
 function addStrike(z: Readonly<AreaZone>): void {
+  // Faixa: o impacto se repete ao longo dela, para o chão rachar inteiro.
+  if (z.shape.type === "line" && z.team === "enemy") {
+    const { from, to, width } = z.shape;
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const count = Math.max(1, Math.round(length / width));
+    for (let i = 0; i < count; i++) {
+      const at = (i + 0.5) / count;
+      const center = { x: from.x + (to.x - from.x) * at, y: from.y + (to.y - from.y) * at };
+      addStrike({ ...z, followSource: false, shape: { type: "circle", center, radius: width / 2 } });
+    }
+    return;
+  }
   const model = strikeModel(z);
   if (!model || z.shape.type === "line") return;
   const life = attackDuration(model);
