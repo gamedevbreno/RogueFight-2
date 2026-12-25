@@ -440,6 +440,33 @@ function drawRunes(c: Ctx, world: World): void {
   }
 }
 
+/** Bombas no ar: saem de quem lança, sobem em arco e caem no centro do aviso no instante do dano. */
+function drawBombs(c: Ctx, world: World, alpha: number): void {
+  const back = effects.world === world ? effects.step * (1 - alpha) : 0;
+  for (let i = 0; i < world.zones.length; i++) {
+    const z = world.zones[i]!;
+    if (!z.launch || z.shape.type !== "circle" || z.elapsed >= z.delay) continue;
+    const { from, height, at } = z.launch, { center, radius } = z.shape;
+    const flight = z.delay - at, t = (z.elapsed - back - at) / flight;
+    if (t < 0) continue;
+    // Quanto mais tempo no ar, mais alto, sem sair da tela.
+    const rise = Math.min(230, 330 * flight * flight);
+    const x = from.x + (center.x - from.x) * t, ground = from.y + (center.y - from.y) * t;
+    const lift = height * (1 - t) + 4 * rise * t * (1 - t);
+    const size = radius * 0.27;
+    c.globalAlpha = 0.45 - 0.25 * (lift / (height + rise));
+    c.beginPath();
+    c.ellipse(x, ground, size * 1.1, size * 0.55, 0, 0, TAU);
+    c.fillStyle = "#04060c";
+    c.fill();
+    c.globalAlpha = 1;
+    const vy = center.y - from.y + height - 4 * rise * (1 - 2 * t);
+    if (drawAttack(c, "soul", x, ground - lift, Math.atan2(vy, center.x - from.x), size, world.time)) continue;
+    circle(c, x, ground - lift, size, "#4fe39a");
+    circle(c, x, ground - lift, size * 0.5, "#efffe8");
+  }
+}
+
 /** Com o modelo na tela, a forma só serve de aviso do inimigo. */
 function shapeHidden(z: Readonly<AreaZone>, active: boolean): boolean {
   return hasAttackAtlas() && (z.team === "player" || (active && (isCharge(z) || z.shape.type !== "line")));
@@ -516,6 +543,7 @@ function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: num
   if (live) drawNumbers(c, alpha);
   // A borda do perigo inimigo fica por cima de personagens e efeitos: nada pode esconder um aviso.
   if (world.player.alive) drawHostileEdges(c, world);
+  drawBombs(c, world, alpha);
   for (let i = 0; i < world.projectiles.length; i++) {
     const p = world.projectiles[i]!;
     if (!p.alive) continue;

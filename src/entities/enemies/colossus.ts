@@ -26,8 +26,7 @@ const GRID_GAP = 0.6;
 const GRID_COOLDOWN = 5;
 const FIRST_GRID = 2.5;
 
-const SKULL = { tag: "colossus.skull", damage: 17, knockback: 200 };
-const SKULL_RADIUS = 80;
+const SKULL = { tag: "colossus.skull", damage: 17, knockback: 200, radius: 80, mouth: 100, release: 0.3 };
 const SKULL_DELAYS: readonly number[] = [0.8, 1.15, 1.5];
 const SKULL_CAST = 0.7;
 const SKULL_COOLDOWN = 2;
@@ -111,7 +110,7 @@ export const COLOSSUS: EnemyDef = {
     }
     if (skullReady && d >= SKULL_RANGE_MIN) {
       stop(e);
-      SKULL_DELAYS.forEach((delay, i) => requestBombard(e, world, SKULL, SKULL_RADIUS, delay, i * 0.45));
+      SKULL_DELAYS.forEach((delay, i) => requestBombard(e, world, SKULL, delay, i * 0.45, i));
       world.commands.push({ type: "sfx", name: "shoot" });
       mem.skull = SKULL_COOLDOWN;
       enterState(e, "skull", "attack");

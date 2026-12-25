@@ -121,6 +121,14 @@ export interface AreaAttack extends AttackBase {
   active: number;                 // duração do dano após o aviso; 0 = um tick
   followSource: boolean;          // a forma acompanha a fonte
   cancelOnSourceDeath: boolean;
+  launch?: Launch;                // só para desenhar; o dano não depende disto
+}
+
+/** Bomba que voa em arco até o centro da área e cai quando `delay` acaba. */
+export interface Launch {
+  from: Vec2;              // no chão, sob a boca de quem lança
+  height: number;          // da boca, em px
+  at: number;              // segundos do aviso até ela sair
 }
 
 export interface AreaZone extends AreaAttack {

@@ -39,6 +39,7 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 
 - **Dano**: só `combat/` reduz `hp`. Classe e IA pedem por `commands`.
 - **Movimento**: classe e IA escrevem `vel`; só `stepWorld` escreve `pos`.
+- **Bomba lançada**: `AreaAttack.launch` diz de onde a bomba sai e quando. É só desenho; o dano segue `delay`. Use `requestBombard`.
 - **Aviso**: área inimiga com `delay < 0,4 s` lança erro em `addArea`. Para projétil inimigo, a IA preenche `enemy.telegraph` por pelo menos 0,4 s antes de atirar, e o teste da 06 cobre isso.
 - **Classes**: a ordem das telas é `CLASS_IDS`. No Arqueiro, `comboStep` 1 = tiro forte pronto; na Lutadora, `anim.time` do ataque começa no trecho do soco da vez.
 - **Mana**: o mago procura em `events` um `hit` com `tag` `"mage.basic"`.
