@@ -94,6 +94,7 @@ export interface DamageEvent {
   knockback?: Vec2;
   kind: DamageKind;
   tag: string;             // qual ataque foi; ex.: "mage.basic", "tank.slam"
+  crit?: boolean;          // golpe crítico do jogador; `amount` já vem dobrado
 }
 
 /** A mesma forma serve para o aviso e para o dano: o que se vê é o que acerta. */
@@ -163,6 +164,7 @@ export type SimEvent =
   | { type: "hit"; damage: DamageEvent; pos: Vec2; killed: boolean }
   | { type: "blocked"; targetId: number; pos: Vec2 }   // dano ignorado por invulnerabilidade
   | { type: "death"; id: number; team: Team; kind: EnemyKind | ClassId; pos: Vec2; selfKill: boolean }
+  | { type: "ward"; pos: Vec2 }                        // a segunda chance salvou o jogador
   | { type: "bounce"; pos: Vec2 };
 
 // ───────────── Jogador ─────────────
@@ -184,6 +186,16 @@ export interface PlayerStats {
   maxMana: number;         // 0 = classe sem mana
   manaPerHit: number;
   essenceMul: number;
+  critChance: number;      // 0 a 1; crítico causa o dobro
+  executeMul: number;      // dano extra em inimigo com pouca vida; 0 = nenhum
+  damageTakenMul: number;
+  killHeal: number;        // vida por abate; invocado não conta
+  killBlast: number;       // dano da explosão; 0 = não tem. O mesmo vale para as de baixo
+  dashBlast: number;
+  hurtBlast: number;
+  blastEcho: number;       // fração do dano na segunda explosão da Maga
+  slashWave: number;       // dano da onda do terceiro corte do Espadachim
+  wards: number;           // golpes fatais que a run perdoa
 }
 
 export interface Player extends Entity {
@@ -191,6 +203,7 @@ export interface Player extends Entity {
   classId: ClassId;
   stats: PlayerStats;
   mana: number;
+  wards: number;           // segundas chances que restam na run
   attackCooldown: number;
   abilityCooldown: number;
   comboStep: number;       // próximo golpe: 0, 1 ou 2

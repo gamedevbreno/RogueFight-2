@@ -49,12 +49,14 @@ function enemy(index: number, x: number, y: number, visual: number): Enemy {
 function arena(stress: boolean, cleared: boolean, floor: number): World {
   const player: Player = {
     ...body(1, 616, 380, 16), classId: "mage", team: "player", facing: pos(1, 0),
-    hp: 54, maxHp: 70, mana: 65, attackCooldown: 0, abilityCooldown: 2.4, comboStep: 0, comboTimer: 0,
+    hp: 54, maxHp: 70, mana: 65, wards: 0, attackCooldown: 0, abilityCooldown: 2.4, comboStep: 0, comboTimer: 0,
     dash: { charges: 1, recharge: 0.7, time: 0, dir: pos(1, 0) },
     stats: {
       maxHp: 70, moveSpeed: 260, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
       dashCharges: 2, dashCooldown: 1.2, dashDamage: 0, abilityCooldownMul: 1, extraProjectiles: 0,
       projectileBounces: 1, projectilePierce: 0, maxMana: 100, manaPerHit: 5, essenceMul: 1,
+  critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0,
+  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0,
     },
   };
   const enemies: Enemy[] = [

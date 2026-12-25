@@ -1,5 +1,21 @@
 # Balanceamento
 
+## Tarefa 24: melhorias com efeito próprio (aplicado)
+
+"Antes" são as seeds 7001 a 7400 na versão anterior. "Agora" repete essas seeds e soma uma conferência em outras 400
+(8001 a 8400). Margem de uns 5 pontos.
+
+| Vitórias | Antes | Agora, mesmas seeds | Agora, seeds novas |
+|---|---|---|---|
+| Espadachim, bom | 12% | 18% | 21% |
+| Maga, bom | 20% | 18% | 14% |
+| Espadachim, médio | 1% | 4% | 3% |
+| Maga, médio | 10% | 8% | 8% |
+
+Sede de Sangue com 1 de vida por abate levava o espadachim de 4% para 22% sozinha; ficou com metade. O Lich derrota
+só 3% a 4% dos espadachins do bot bom que chegam nele, contra 19% antes; das magas, 23% a 30%.
+Dados: `tools/sim/resultados/melhorias-24-*.json`.
+
 ## Tarefa 23: andares 11 a 20 (aplicado)
 
 A vitória passou para o andar 20. Medido em 400 seeds novas (7001 a 7400), com margem de uns 5 pontos, maior

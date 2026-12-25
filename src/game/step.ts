@@ -7,6 +7,7 @@ import { createGrid, moveCircle } from "../core/collision";
 import { GRID_CELL } from "../core/constants";
 import type { Entity, InputState, MoveResult, Vec2, World } from "../core/types";
 import { createEnemy, getEnemyDef } from "../entities/enemies/index";
+import { updatePerks } from "../entities/perks";
 import { getClassDef, pendingEnemies, releaseWaves } from "./run";
 
 /** Atenuação do empurrão, em 1/s: um empurrão de v px/s desloca cerca de v / IMPULSE_DECAY px. */
@@ -58,6 +59,7 @@ export function stepWorld(world: World, input: InputState, dt: number): void {
 
   // 2. Decisões. Leem os eventos do tick anterior.
   getClassDef(player.classId).update(player, input, world, dt);
+  updatePerks(player, world, dt);
   for (let i = 0; i < enemies.length; i++) updateEnemy(enemies[i]!, world, dt);
 
   // 3.

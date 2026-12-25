@@ -146,6 +146,7 @@ export function enterFloor(run: RunState, save: Readonly<SaveData>, previous: Wo
   if (previous) {
     player.hp = Math.min(previous.player.hp, player.maxHp);
     player.mana = Math.min(previous.player.mana, stats.maxMana);
+    player.wards = previous.player.wards;
   }
   const world: World = {
     tick: 0,

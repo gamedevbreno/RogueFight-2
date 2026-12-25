@@ -7,6 +7,8 @@ const BASE_STATS: Readonly<PlayerStats> = {
   dashCharges: 1, dashCooldown: 1.2, dashDamage: 10, abilityCooldownMul: 1,
   extraProjectiles: 0, projectileBounces: 0, projectilePierce: 0,
   maxMana: 0, manaPerHit: 0, essenceMul: 1,
+  critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0, hurtBlast: 0,
+  blastEcho: 0, slashWave: 0, wards: 0,
 };
 
 const SLASHES = [
@@ -19,6 +21,8 @@ const SLASH_ARC = 2 * Math.PI / 3;
 const SLASH_INTERVAL = 0.3;
 const SLASH_ACTIVE = 0.1;
 const COMBO_GRACE = 0.45;
+/** Melhoria Lâmina de Vento: atravessa todos e para na parede. O raio é o do corpo: maior, nasceria dentro dela. */
+const WAVE = { tag: "swordsman.wave", speed: 760, radius: RADIUS, life: 0.6, pierce: 99 };
 const SPIN_RADIUS = 135;
 const SPIN_DAMAGE = 45;
 const SPIN_DURATION = 0.3;
@@ -49,6 +53,17 @@ function slash(player: Player, world: World): void {
       arc: SLASH_ARC, range: SLASH_RANGE * stats.areaMul,
     },
   });
+  if (stats.slashWave > 0 && player.comboStep === SLASHES.length - 1) {
+    world.commands.push({
+      type: "projectile",
+      spec: {
+        sourceId: player.id, sourceKind: player.classId, team: player.team, kind: "projectile", tag: WAVE.tag,
+        pos: { ...player.pos }, vel: { x: player.facing.x * WAVE.speed, y: player.facing.y * WAVE.speed },
+        radius: WAVE.radius, life: WAVE.life, amount: stats.slashWave * stats.damageMul,
+        knockback: 0, bounces: 0, pierce: WAVE.pierce,
+      },
+    });
+  }
   player.attackCooldown = SLASH_INTERVAL / stats.attackSpeedMul;
   player.comboStep = (player.comboStep + 1) % SLASHES.length;
   // A janela para retomar o combo começa quando o próximo golpe fica disponível.

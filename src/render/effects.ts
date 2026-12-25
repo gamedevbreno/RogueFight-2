@@ -17,6 +17,7 @@ export const SHAKE_BOSS = 16;
 export const CLASS_COLOR: Readonly<Record<ClassId, string>> = { swordsman: "#ffcd69", mage: "#55f5d3" };
 export const HURT_COLOR = "#ff6b7f";
 export const DAMAGE_COLOR = "#fff4cf";
+export const CRIT_COLOR = "#ff9d2e";
 
 const WALL_COLOR = "#c3d6e4";
 /** Inimigo que nasceu e morreu no mesmo tick, sem que nenhum do tipo tenha sido visto antes. */
@@ -116,13 +117,13 @@ function burst(x: number, y: number, count: number, speed: number, size: number,
   }
 }
 
-function addNumber(x: number, y: number, amount: number, color: string): void {
+function addNumber(x: number, y: number, amount: number, color: string, crit = false): void {
   const n = effects.numbers[nextNumber]!;
   nextNumber = (nextNumber + 1) % MAX_NUMBERS;
   n.x = x + (Math.random() - 0.5) * 22; // golpes seguidos no mesmo alvo não se empilham
   n.y = y;
   n.left = NUMBER_TIME;
-  n.text = String(Math.max(1, Math.round(amount)));
+  n.text = Math.max(1, Math.round(amount)) + (crit ? "!" : "");
   n.color = color;
 }
 
@@ -221,7 +222,7 @@ function readTick(world: World, dt: number): void {
           break;
         }
         const { color, radius } = targetKind(world, i, targetId);
-        addNumber(x, y - 2.4 * radius, amount, DAMAGE_COLOR);
+        addNumber(x, y - 2.4 * radius, amount, e.damage.crit ? CRIT_COLOR : DAMAGE_COLOR, e.damage.crit);
         if (e.killed) break; // as partículas da morte bastam
         const slot = targetId & (FLASH_SLOTS - 1);
         flashIds[slot] = targetId;
@@ -238,6 +239,11 @@ function readTick(world: World, dt: number): void {
         startShake(SHAKE_BOSS, 0.7);
         break;
       }
+      case "ward":
+        burst(x, y - player.radius, 50, 560, 9, 0.8, CLASS_COLOR[player.classId], player.radius);
+        burst(x, y - player.radius, 30, 420, 6, 0.6, "#ffffff", player.radius);
+        startShake(SHAKE_BOSS, 0.4);
+        break;
       case "bounce":
         burst(x, y, 6, 200, 4, 0.25, WALL_COLOR, 0);
         break;
