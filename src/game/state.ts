@@ -101,6 +101,7 @@ function refreshStats(run: RunState, save: Readonly<SaveData>, player: Player): 
   const stats = computeStats(getClassDef(run.classId).baseStats, save, run.upgrades);
   player.hp = Math.min(stats.maxHp, player.hp + Math.max(0, stats.maxHp - player.maxHp));
   player.mana = Math.min(stats.maxMana, player.mana + Math.max(0, stats.maxMana - player.stats.maxMana));
+  player.wards += Math.max(0, stats.wards - player.stats.wards);
   player.maxHp = stats.maxHp;
   player.stats = stats;
 }
@@ -191,13 +192,17 @@ function settleTick(run: RunState, world: World, paying: ReadonlySet<number>, de
         run.lastHit = e.damage;
         sounds.add("hurt");
       } else if (!e.killed) sounds.add("hit");
-    } else if (e.type === "death") {
+    } else if (e.type === "ward") sounds.add("upgrade");
+    else if (e.type === "death") {
       if (e.selfKill) continue;
       sounds.add("death");
       if (e.id === player.id) continue;
       const def = getEnemyDef(e.kind);
       run.kills++;
-      if (paying.has(e.id)) run.essence += essenceFor(run, e.id, def.essence * player.stats.essenceMul);
+      if (paying.has(e.id)) {
+        run.essence += essenceFor(run, e.id, def.essence * player.stats.essenceMul);
+        if (player.alive) player.hp = Math.min(player.maxHp, player.hp + player.stats.killHeal);
+      }
       if (def.rank === "miniboss" && player.alive) heal(player, MINIBOSS_HEAL);
       if (def.rank !== "boss") continue;
       if (player.alive) heal(player, BOSS_HEAL);

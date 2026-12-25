@@ -12,6 +12,8 @@ export const STATS: Readonly<PlayerStats> = {
   maxHp: 100, moveSpeed: 300, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
   dashCharges: 1, dashCooldown: 1.2, dashDamage: 10, abilityCooldownMul: 1, extraProjectiles: 0,
   projectileBounces: 0, projectilePierce: 0, maxMana: 50, manaPerHit: 5, essenceMul: 1,
+  critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0,
+  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0,
 };
 
 export function testArena(obstacles: Rect[] = [], width = 2000, height = 2000): Arena {
@@ -28,7 +30,7 @@ const body = (id: number, pos: Vec2) => ({
 
 export function testPlayer(pos: Vec2): Player {
   return {
-    ...body(1, pos), team: "player", classId: "mage", stats: { ...STATS }, mana: 0,
+    ...body(1, pos), team: "player", classId: "mage", stats: { ...STATS }, mana: 0, wards: 0,
     attackCooldown: 0, abilityCooldown: 0, comboStep: 0, comboTimer: 0,
     dash: { charges: 1, recharge: 0, time: 0, dir: v(1, 0) },
   };

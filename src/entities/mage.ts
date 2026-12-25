@@ -1,4 +1,4 @@
-import type { Player, PlayerClassDef, PlayerStats, Vec2, World } from "../core/types";
+import type { AreaAttack, Player, PlayerClassDef, PlayerStats, Vec2, World } from "../core/types";
 import { updatePlayerBase } from "./player";
 
 export type MageDef = PlayerClassDef & { readonly id: "mage" };
@@ -9,6 +9,8 @@ const BASE_STATS: Readonly<PlayerStats> = {
   dashCharges: 1, dashCooldown: 1.2, dashDamage: 0, abilityCooldownMul: 1,
   extraProjectiles: 0, projectileBounces: 1, projectilePierce: 0,
   maxMana: 100, manaPerHit: 5, essenceMul: 1,
+  critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0, hurtBlast: 0,
+  blastEcho: 0, slashWave: 0, wards: 0,
 };
 const BASIC = {
   tag: "mage.basic", damage: 20, knockback: 45, speed: 900, radius: 6, life: 3,
@@ -18,6 +20,8 @@ const BLAST = {
   tag: "mage.blast", damage: 90, knockback: 340, radius: 140,
   cost: 40, cooldown: 5, delay: 0.25, animation: 0.3,
 };
+/** Melhoria Eco Arcano: a mesma explosão, mais fraca, `delay` segundos depois da primeira. */
+const ECHO = { tag: "mage.echo", delay: 0.4 };
 /** Folga ao comparar tempos somados tick a tick. */
 const TIME_EPSILON = 1e-6;
 
@@ -48,16 +52,20 @@ function shoot(player: Player, world: World): void {
 
 function blast(player: Player, aim: Vec2, world: World): void {
   const { stats } = player;
-  world.commands.push({
-    type: "area",
-    attack: {
-      sourceId: player.id, sourceKind: player.classId, team: player.team,
-      kind: "explosion", tag: BLAST.tag,
-      shape: { type: "circle", center: { ...aim }, radius: BLAST.radius * stats.areaMul },
-      amount: BLAST.damage * stats.damageMul, knockback: BLAST.knockback * stats.knockbackMul,
-      delay: BLAST.delay, active: 0, followSource: false, cancelOnSourceDeath: false,
-    },
-  });
+  const attack: AreaAttack = {
+    sourceId: player.id, sourceKind: player.classId, team: player.team,
+    kind: "explosion", tag: BLAST.tag,
+    shape: { type: "circle", center: { ...aim }, radius: BLAST.radius * stats.areaMul },
+    amount: BLAST.damage * stats.damageMul, knockback: BLAST.knockback * stats.knockbackMul,
+    delay: BLAST.delay, active: 0, followSource: false, cancelOnSourceDeath: false,
+  };
+  world.commands.push({ type: "area", attack });
+  if (stats.blastEcho > 0) {
+    world.commands.push({
+      type: "area",
+      attack: { ...attack, tag: ECHO.tag, amount: attack.amount * stats.blastEcho, knockback: 0, delay: BLAST.delay + ECHO.delay },
+    });
+  }
   player.mana -= BLAST.cost;
   player.abilityCooldown = BLAST.cooldown * stats.abilityCooldownMul;
 }

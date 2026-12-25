@@ -87,6 +87,14 @@ export const UPGRADES: readonly UpgradeDef[] = [
     id: "mana_flow", name: "Fluxo Arcano", rarity: "common", maxStacks: 4, classes: MAGE_ONLY,
     description: "+3 de mana por acerto do projétil básico por pilha (soma).",
   }, add("manaPerHit", 3)),
+  upgrade({
+    id: "keen_eye", name: "Olho Clínico", rarity: "common", maxStacks: 4,
+    description: "+8% de chance de crítico, que causa o dobro do dano, por pilha (soma).",
+  }, add("critChance", 0.08)),
+  upgrade({
+    id: "stone_skin", name: "Pele de Pedra", rarity: "common", maxStacks: 4,
+    description: "-6% de dano recebido por pilha (multiplica).",
+  }, mul("damageTakenMul", 0.94)),
 
   // Raros
   upgrade({
@@ -117,6 +125,22 @@ export const UPGRADES: readonly UpgradeDef[] = [
     id: "lightning_step", name: "Passo Relâmpago", rarity: "rare", maxStacks: 2, requiresUnlock: "pool_techniques",
     description: "Por pilha: -20% na recarga do dash (multiplica) e +5% de movimento (multiplica).",
   }, mul("dashCooldown", 0.8), mul("moveSpeed", 1.05)),
+  upgrade({
+    id: "mercy", name: "Golpe de Misericórdia", rarity: "rare", maxStacks: 3,
+    description: "+25% de dano em inimigos com menos de 35% da vida, por pilha (soma).",
+  }, add("executeMul", 0.25)),
+  upgrade({
+    id: "blood_thirst", name: "Sede de Sangue", rarity: "rare", maxStacks: 2,
+    description: "+1 de vida a cada dois inimigos abatidos por pilha (soma). Invocados não contam.",
+  }, add("killHeal", 0.5)),
+  upgrade({
+    id: "rune_trail", name: "Rastro Rúnico", rarity: "rare", maxStacks: 3,
+    description: "O dash deixa uma runa que explode: +45 de dano por pilha (soma).",
+  }, add("dashBlast", 45)),
+  upgrade({
+    id: "retaliation", name: "Retaliação", rarity: "rare", maxStacks: 2,
+    description: "Ao sofrer dano, uma onda empurra quem está perto: +40 de dano por pilha (soma).",
+  }, add("hurtBlast", 40)),
 
   // Épicos
   upgrade({
@@ -139,6 +163,22 @@ export const UPGRADES: readonly UpgradeDef[] = [
     id: "glass_cannon", name: "Pacto de Vidro", rarity: "epic", maxStacks: 2, requiresUnlock: "pool_arsenal",
     description: "Por pilha: +40% de dano (multiplica) e -25% de vida máxima (multiplica).",
   }, mul("damageMul", 1.4), mul("maxHp", 0.75)),
+  upgrade({
+    id: "last_flame", name: "Última Chama", rarity: "epic", maxStacks: 2,
+    description: "Inimigos abatidos explodem: +40 de dano por pilha (soma).",
+  }, add("killBlast", 40)),
+  upgrade({
+    id: "second_chance", name: "Segunda Chance", rarity: "epic", maxStacks: 1,
+    description: "Um golpe fatal deixa você com 35% da vida: +1 vez na run (soma).",
+  }, add("wards", 1)),
+  upgrade({
+    id: "wind_blade", name: "Lâmina de Vento", rarity: "epic", maxStacks: 2, classes: SWORDSMAN_ONLY,
+    description: "O terceiro corte lança uma onda que atravessa todos: +30 de dano por pilha (soma).",
+  }, add("slashWave", 30)),
+  upgrade({
+    id: "arcane_echo", name: "Eco Arcano", rarity: "epic", maxStacks: 2, classes: MAGE_ONLY,
+    description: "A explosão se repete em seguida com +60% do dano por pilha (soma).",
+  }, add("blastEcho", 0.6)),
 ];
 
 // ───────────── Meta-progressão ─────────────

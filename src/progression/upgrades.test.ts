@@ -12,11 +12,15 @@ const BASE: Readonly<Record<ClassId, Readonly<PlayerStats>>> = {
     maxHp: 100, moveSpeed: 300, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
     dashCharges: 1, dashCooldown: 1.2, dashDamage: 10, abilityCooldownMul: 1, extraProjectiles: 0,
     projectileBounces: 0, projectilePierce: 0, maxMana: 0, manaPerHit: 0, essenceMul: 1,
+  critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0,
+  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0,
   },
   mage: {
     maxHp: 70, moveSpeed: 250, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
     dashCharges: 1, dashCooldown: 1.5, dashDamage: 0, abilityCooldownMul: 1, extraProjectiles: 0,
     projectileBounces: 1, projectilePierce: 0, maxMana: 100, manaPerHit: 10, essenceMul: 1,
+  critChance: 0, executeMul: 0, damageTakenMul: 1, killHeal: 0, killBlast: 0, dashBlast: 0,
+  hurtBlast: 0, blastEcho: 0, slashWave: 0, wards: 0,
   },
 };
 
@@ -62,6 +66,16 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
   steel_storm: [["areaMul", "+", 0.2], ["damageMul", "+", 0.2]],
   mastery: [["areaMul", "+", 0.15], ["abilityCooldownMul", "*", 0.75]],
   glass_cannon: [["damageMul", "*", 1.4], ["maxHp", "*", 0.75]],
+  keen_eye: [["critChance", "+", 0.08]],
+  stone_skin: [["damageTakenMul", "*", 0.94]],
+  mercy: [["executeMul", "+", 0.25]],
+  blood_thirst: [["killHeal", "+", 0.5]],
+  rune_trail: [["dashBlast", "+", 45]],
+  retaliation: [["hurtBlast", "+", 40]],
+  last_flame: [["killBlast", "+", 40]],
+  second_chance: [["wards", "+", 1]],
+  wind_blade: [["slashWave", "+", 30]],
+  arcane_echo: [["blastEcho", "+", 0.6]],
 };
 
 describe("UPGRADES", () => {
@@ -84,7 +98,7 @@ describe("UPGRADES", () => {
 
   it.each(UPGRADES.map((u) => [u.id, u] as const))("%s: descrição traz os números e a regra", (id, def) => {
     for (const [stat, op, value] of RULES[id] ?? []) {
-      const percent = op === "*" || (stat.endsWith("Mul"));
+      const percent = op === "*" || stat.endsWith("Mul") || stat === "critChance" || stat === "blastEcho";
       const amount = op === "*" ? value - 1 : value;
       const text = `${amount < 0 ? "-" : "+"}${Math.round(Math.abs(amount) * (percent ? 100 : 1))}${percent ? "%" : ""}`;
       expect(def.description).toContain(text);
@@ -117,6 +131,7 @@ describe("UPGRADES", () => {
     const exclusive: Partial<Record<keyof PlayerStats, ClassId>> = {
       extraProjectiles: "mage", projectileBounces: "mage", projectilePierce: "mage", maxMana: "mage",
       manaPerHit: "mage", dashDamage: "swordsman", knockbackMul: "swordsman",
+      slashWave: "swordsman", blastEcho: "mage",
     };
     for (const def of UPGRADES) for (const [stat] of RULES[def.id] ?? []) {
       const owner = exclusive[stat];

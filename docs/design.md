@@ -11,6 +11,7 @@
 - Andares procedurais em arena fechada com obstáculos; limpou a arena, a escolha de melhoria abre sozinha.
 - A cada 10 andares, o chefão derrotado deixa um portal onde caiu: entrar nele encerra o andar.
 - A cada andar: escolha 1 de 3 upgrades (dano, vida, dash, projétil extra, etc.).
+  Além das que mudam números, dez têm efeito próprio: crítico, explosão ao abater, runa no dash, segunda chance...
 - **Fase 5: mini-boss** (versão reforçada de um inimigo comum, com 1 mecânica nova).
 - **Fase 10: boss de verdade** (3 fases, arena própria, barra de vida). Vencê-lo cura tudo e leva à catacumba.
 - **Fases 11 a 20: catacumba**, com arena e inimigos próprios, mini-boss na 15 e boss final na 20 = fim da run.
@@ -18,6 +19,7 @@
 - Tipos de inimigo **surgem ao longo das fases** (tabela abaixo); nunca despejar todos de uma vez.
 - Moeda da run (essência), ganha por inimigo morto, compra itens em loja a cada 3 andares.
 - Cura: item na loja (30% da vida) 30% ao vencer o mini-boss e toda a vida ao vencer o boss.
+  Duas melhorias também curam: Sede de Sangue (por abate) e Segunda Chance (uma vez por run).
 - Após receber dano, o jogador fica 0,5s invulnerável.
 - Morte: perde upgrades e essência; mantém meta-moeda (fragmentos) para desbloqueios permanentes.
   Desistir pela pausa conta como morte.

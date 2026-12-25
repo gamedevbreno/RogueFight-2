@@ -25,7 +25,7 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 ## Ordem de um tick (`stepWorld`)
 
 1. Copia `pos` para `prevPos` e esvazia `commands`.
-2. `PlayerClassDef.update`, depois `updateEnemy` de cada inimigo. Leem `events` do tick anterior e escrevem em `commands`.
+2. `PlayerClassDef.update`, `updatePerks` (melhorias que reagem a eventos), depois `updateEnemy` de cada inimigo. Leem `events` do tick anterior e escrevem em `commands`.
 3. Esvazia `events`.
 4. Executa os comandos `area`, `projectile` e `spawnEnemy`.
 5. Move entidades com `vel + impulse` via `moveCircle` e atenua `impulse`.
@@ -57,4 +57,5 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Preferências de áudio**: `AUDIO_KEY` guarda `volume`, `muted` e `music`; só `audio/sfx.ts` lê e grava. Campo ausente vale o padrão.
 - **Save**: versionado; versão desconhecida ou corrompida vira save limpo com aviso.
 - **Upgrades**: atributos sempre recalculados da base com `computeStats`, nunca acumulados sobre o valor atual.
+- **Melhorias com efeito**: as explosões saem de `entities/perks.ts`; crítico, execução, redução de dano e segunda chance, de `combat/damage.ts`. Só gasta `world.rng` quem tem a melhoria. `Player.wards` passa de um andar para o outro.
 - **Precisa mudar um contrato?** Pare e descreva o caso ao Arquiteto; não contorne com campo local.

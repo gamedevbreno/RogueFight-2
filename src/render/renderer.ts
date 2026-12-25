@@ -453,6 +453,24 @@ function drawHostileEdges(c: Ctx, world: World): void {
   drawTelegraphs(c, world, attackEdge);
 }
 
+/** Onda da Lâmina de Vento: uma lua fina, da largura do que ela acerta. */
+function windBlade(c: Ctx, x: number, y: number, angle: number, radius: number): void {
+  const r = radius * 1.7;
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.beginPath();
+  c.moveTo(-r * 0.7, -r);
+  c.quadraticCurveTo(r * 1.5, 0, -r * 0.7, r);
+  c.quadraticCurveTo(r * 0.45, 0, -r * 0.7, -r);
+  c.fillStyle = "#fff4cf";
+  c.fill();
+  c.strokeStyle = CLASS_COLOR.swordsman;
+  c.lineWidth = 3;
+  c.stroke();
+  c.restore();
+}
+
 const shaken: Vec2 = { x: 0, y: 0 };
 function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: number): void {
   const { pos, viewport, zoom } = camera;
@@ -487,6 +505,10 @@ function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: num
     if (!p.alive) continue;
     const x = p.prevPos.x + (p.pos.x - p.prevPos.x) * alpha;
     const y = p.prevPos.y + (p.pos.y - p.prevPos.y) * alpha;
+    if (p.tag === "swordsman.wave") {
+      windBlade(c, x, y, Math.atan2(p.vel.y, p.vel.x), p.radius);
+      continue;
+    }
     if (drawAttack(c, projectileModel(p), x, y, Math.atan2(p.vel.y, p.vel.x), p.radius, world.time)) continue;
     const color = p.team === "player" ? MINT : "#ff705e";
     c.beginPath();

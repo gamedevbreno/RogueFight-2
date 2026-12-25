@@ -42,6 +42,7 @@ export function createPlayer(def: PlayerClassDef, stats: PlayerStats, id: number
     classId: def.id,
     stats: { ...stats },
     mana: stats.maxMana,
+    wards: stats.wards,
     attackCooldown: 0,
     abilityCooldown: 0,
     comboStep: 0,

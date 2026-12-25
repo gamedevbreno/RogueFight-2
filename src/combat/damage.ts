@@ -10,6 +10,13 @@ import type { SpatialGrid } from "../core/collision";
 import { HIT_INVULN } from "../core/constants";
 import type { AttackBase, DamageEvent, Enemy, Entity, Team, Vec2, World } from "../core/types";
 
+const CRIT_MUL = 2;
+/** Fração da vida abaixo da qual vale `executeMul`. */
+const EXECUTE_BELOW = 0.35;
+/** Segunda chance: fração da vida máxima que volta e segundos de invulnerabilidade. */
+const WARD_HP = 0.35;
+const WARD_INVULN = 1.5;
+
 /** Jogador ou inimigo com esse id, vivo ou não; null se já saiu do mundo. */
 export function findEntity(world: World, id: number): Entity | null {
   if (world.player.id === id) return world.player;
@@ -53,6 +60,13 @@ export function applyDamage(world: World, damage: DamageEvent): boolean {
   // Só o jogador: um inimigo invulnerável anularia os outros golpes do mesmo tick.
   if (target === world.player && amount > 0) target.invuln = HIT_INVULN;
 
+  const { player } = world;
+  if (target === player && player.hp <= 0 && player.wards > 0) {
+    player.wards--;
+    player.hp = player.maxHp * WARD_HP;
+    player.invuln = WARD_INVULN;
+    world.events.push({ type: "ward", pos });
+  }
   const killed = target.hp <= 0;
   world.events.push({ type: "hit", damage, pos, killed });
   if (killed) die(world, target, false);
@@ -96,6 +110,16 @@ export function strike(world: World, attack: AttackBase, target: Entity, fallbac
     sourceId: attack.sourceId, sourceKind: attack.sourceKind, targetId: target.id,
     amount: attack.amount, kind: attack.kind, tag: attack.tag,
   };
+  const { stats } = world.player;
+  if (target === world.player) damage.amount *= stats.damageTakenMul;
+  else if (attack.sourceId === world.player.id) {
+    if (target.hp <= target.maxHp * EXECUTE_BELOW) damage.amount *= 1 + stats.executeMul;
+    // Sem a melhoria não gasta sorteio: a run segue igual para a mesma seed.
+    if (stats.critChance > 0 && world.rng.next() < stats.critChance) {
+      damage.amount *= CRIT_MUL;
+      damage.crit = true;
+    }
+  }
   if (attack.knockback !== 0) {
     const source = findEntity(world, attack.sourceId);
     let x = source === null ? 0 : target.pos.x - source.pos.x;
