@@ -1,6 +1,6 @@
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import type { AreaShape, Enemy, GameState, Player, Vec2, World } from "../core/types";
-import { CLASS_COLOR, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
+import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
 import { renderHud } from "./hud";
 import { drawSprite } from "./sprites";
 
@@ -192,7 +192,7 @@ function drawEnemy(c: Ctx, e: Enemy): void {
   const { color, shape, scale } = e.visual;
   const r = e.radius * scale;
   const flash = isFlashing(e.id);
-  if ((flash && drawSilhouette(c, "fill", e.kind, e.facing, e.anim)) || drawSprite(c, e.kind, e.facing, e.anim)) {
+  if ((flash && drawFlash(c, e.kind, e.facing, e.anim)) || drawSprite(c, e.kind, e.facing, e.anim)) {
     // O atlas já traz a marca de elite e de chefe; a barra fica acima da cabeça.
     if (e.rank === "normal" && e.hp < e.maxHp) lifeBar(c, r, -3.2 * r, color, e.hp / e.maxHp);
     return;

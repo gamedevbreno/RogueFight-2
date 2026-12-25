@@ -2,7 +2,7 @@
 // Só lê o mundo, uma vez por tick. É o único lugar do render que usa Math.random.
 // Pools de tamanho fixo: com o pool cheio, o efeito novo toma o lugar do mais antigo.
 import type { AnimState, ClassId, EnemyKind, FloorKind, GameState, SpriteAtlas, Vec2, World } from "../core/types";
-import { drawSprite, registerSpriteAtlas, type SpriteId } from "./sprites";
+import { drawSprite, registerSpriteAtlas, spriteFrame, spritePivot, type SpriteId } from "./sprites";
 
 export const MAX_PARTICLES = 256;
 export const MAX_NUMBERS = 48;
@@ -235,35 +235,36 @@ export function updateEffects(state: Readonly<GameState>, dt: number): void {
 }
 
 // ───────────── Silhuetas ─────────────
-// Cópias do atlas em uma cor só, feitas uma vez: o Canvas 2D não pinta um sprite de branco sem filtro.
+// O Canvas 2D não pinta um sprite de uma cor só sem filtro. A classe, desenhada o tempo todo, tem cópias
+// prontas do atlas; o brilho do inimigo é raro e pinta só o quadro da vez, para não dobrar a memória.
 const fills = new Map<SpriteId, SpriteId>();
 const outlines = new Map<SpriteId, SpriteId>();
 const OUTLINE = 2;
 
-function layer(image: HTMLImageElement): [HTMLCanvasElement, CanvasRenderingContext2D] {
+function layer(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
+  canvas.width = width;
+  canvas.height = height;
   return [canvas, canvas.getContext("2d")!];
 }
 
 /**
- * Chamar junto com registerSpriteAtlas, com a imagem carregada. Inimigo ganha a silhueta branca do
- * brilho; classe ganha a do rastro e o contorno, na cor dela. Os quadros precisam de OUTLINE px de
- * margem transparente, senão o contorno invade o vizinho.
+ * Chamar junto com registerSpriteAtlas, com a imagem carregada. A classe ganha a silhueta do rastro e o
+ * contorno, na cor dela. Os quadros precisam de OUTLINE px de margem transparente, senão o contorno
+ * invade o vizinho.
  */
 export function registerSilhouettes(id: SpriteId, atlas: SpriteAtlas, image: HTMLImageElement): void {
   const classColor = (CLASS_COLOR as Partial<Record<SpriteId, string>>)[id];
-  const [fill, c] = layer(image);
+  if (!classColor) return;
+  const [fill, c] = layer(image.naturalWidth, image.naturalHeight);
   c.drawImage(image, 0, 0);
   c.globalCompositeOperation = "source-in";
-  c.fillStyle = classColor ?? "#ffffff";
+  c.fillStyle = classColor;
   c.fillRect(0, 0, fill.width, fill.height);
   registerSpriteAtlas(`${id}#fill`, atlas, fill);
   fills.set(id, `${id}#fill`);
-  if (!classColor) return;
 
-  const [outline, o] = layer(image);
+  const [outline, o] = layer(fill.width, fill.height);
   for (let i = 0; i < 8; i++) o.drawImage(fill, OUTLINE * Math.cos(i * TAU / 8), OUTLINE * Math.sin(i * TAU / 8));
   o.globalCompositeOperation = "destination-out";
   o.drawImage(image, 0, 0);
@@ -281,4 +282,28 @@ export function drawSilhouette(
 ): boolean {
   const silhouette = (style === "fill" ? fills : outlines).get(id);
   return silhouette !== undefined && drawSprite(c, silhouette, facing, anim);
+}
+
+let stencil: [HTMLCanvasElement, CanvasRenderingContext2D] | null = null;
+
+/** O quadro atual em branco, com os pés na origem. Devolve false se o id não tiver atlas. */
+export function drawFlash(
+  c: CanvasRenderingContext2D, id: SpriteId, facing: Readonly<Vec2>, anim: Readonly<AnimState>,
+): boolean {
+  const frame = spriteFrame(id, facing, anim);
+  if (!frame) return false;
+  const { x, y } = spritePivot(id);
+  if (!stencil || stencil[0].width < frame.w || stencil[0].height < frame.h) {
+    stencil = layer(Math.max(frame.w, stencil?.[0].width ?? 0), Math.max(frame.h, stencil?.[0].height ?? 0));
+  }
+  const [canvas, s] = stencil;
+  s.globalCompositeOperation = "copy"; // apaga o quadro anterior
+  s.setTransform(1, 0, 0, 1, x, y);
+  drawSprite(s, id, facing, anim);
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.globalCompositeOperation = "source-in";
+  s.fillStyle = "#ffffff";
+  s.fillRect(0, 0, canvas.width, canvas.height);
+  c.drawImage(canvas, 0, 0, frame.w, frame.h, -x, -y, frame.w, frame.h);
+  return true;
 }
