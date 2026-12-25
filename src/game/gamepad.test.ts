@@ -30,7 +30,7 @@ describe("foco", () => {
     updateGame(state, idle({ click: true, pointer: { x: 300, y: 500 } }), deps, DT);
     expect([state.pad, state.screen.id]).toEqual([null, "classSelect"]);
   });
-  it.each(["menu", "classSelect", "upgrade", "shop", "pause", "death", "victory"] as Screen["id"][])(
+  it.each(["menu", "unlocks", "classSelect", "upgrade", "shop", "pause", "death", "victory"] as Screen["id"][])(
     "%s: o direcional alcança todo botão habilitado e nunca um desabilitado", (id) => {
       const state = demoState(id);
       if (id === "death" && state.world) state.world.player.anim.time = 99;
@@ -54,7 +54,7 @@ describe("foco", () => {
     expect([state.pad!.focus, state.run!.essence]).toEqual([focus, essence]);
   });
   it.each([
-    ["menu", "menu"], ["classSelect", "menu"], ["upgrade", "upgrade"], ["shop", "shop"], ["pause", "playing"],
+    ["menu", "menu"], ["unlocks", "menu"], ["classSelect", "menu"], ["upgrade", "upgrade"], ["shop", "shop"], ["pause", "playing"],
     ["death", "menu"], ["victory", "menu"],
   ] as [Screen["id"], Screen["id"]][])("B em %s leva a %s", (from, to) => {
     const deps = fakeDeps(), state = startGame(deps);

@@ -38,9 +38,9 @@ export function getClassDef(id: ClassId): PlayerClassDef {
   return CLASS_DEFS[id];
 }
 
-export function createRun(seed: number, classId: ClassId): RunState {
+export function createRun(seed: number, classId: ClassId, difficulty = 0): RunState {
   return {
-    seed, classId, floor: 1, endless: false, time: 0, essence: 0, fragmentsEarned: 0, kills: 0,
+    seed, classId, floor: 1, endless: false, difficulty, time: 0, essence: 0, fragmentsEarned: 0, kills: 0,
     upgrades: {}, lastHit: null,
   };
 }
@@ -112,7 +112,7 @@ function spawnFromWave(world: World, def: EnemyDef, index: number): void {
   offset.x = Math.cos(index * GOLDEN_ANGLE) * ring;
   offset.y = Math.sin(index * GOLDEN_ANGLE) * ring;
   castCircle(world.arena, point, offset, def.radius, cast);
-  world.enemies.push(createEnemy(def, world.nextId++, cast.pos, world.arena.floor, null));
+  world.enemies.push(createEnemy(def, world.nextId++, cast.pos, world.arena.floor, null, world.difficulty));
 }
 
 /** Põe em campo o que já pode entrar. `stepWorld` chama depois de remover os mortos. */
@@ -151,6 +151,7 @@ export function enterFloor(run: RunState, save: Readonly<SaveData>, previous: Wo
   const world: World = {
     tick: 0,
     time: 0,
+    difficulty: run.difficulty,
     nextId: previous?.nextId ?? player.id + 1,
     rng: createRng(deriveSeed(run.seed, "ai", run.floor)),
     arena,

@@ -71,7 +71,7 @@ export function stepWorld(world: World, input: InputState, dt: number): void {
     if (c.type === "area") addArea(world, c.attack);
     else if (c.type === "projectile") spawnProjectile(world, c.spec);
     else if (c.type === "spawnEnemy") {
-      enemies.push(createEnemy(getEnemyDef(c.kind), world.nextId++, c.pos, world.arena.floor, c.summonerId));
+      enemies.push(createEnemy(getEnemyDef(c.kind), world.nextId++, c.pos, world.arena.floor, c.summonerId, world.difficulty));
     }
   }
 

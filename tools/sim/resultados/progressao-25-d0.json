@@ -1,0 +1,1454 @@
+{
+ "runs": 300,
+ "firstSeed": 10001,
+ "skill": "bom",
+ "difficulty": 0,
+ "meta": "tudo",
+ "variant": [],
+ "classes": {
+  "swordsman": {
+   "n": 300,
+   "wins": 297,
+   "limit": 0,
+   "past5": 300,
+   "past10": 298,
+   "floorMedian": 20,
+   "floorMean": 19.933333333333334,
+   "timeMean": 812.9578888884786,
+   "timeMedian": 802.3499999995989,
+   "winTime": 802.3499999995989,
+   "byFloor": [
+    {
+     "floor": 1,
+     "reached": 300,
+     "died": 0,
+     "time": 4.9924444444444305,
+     "damage": 0
+    },
+    {
+     "floor": 2,
+     "reached": 300,
+     "died": 0,
+     "time": 10.688944444444555,
+     "damage": 0.042996018946685526
+    },
+    {
+     "floor": 3,
+     "reached": 300,
+     "died": 0,
+     "time": 12.705111111111329,
+     "damage": 0.032414414253643935
+    },
+    {
+     "floor": 4,
+     "reached": 300,
+     "died": 0,
+     "time": 20.337444444444547,
+     "damage": 0.05230765434236712
+    },
+    {
+     "floor": 5,
+     "reached": 300,
+     "died": 0,
+     "time": 25.532944444444272,
+     "damage": 0.02951097168166559
+    },
+    {
+     "floor": 6,
+     "reached": 300,
+     "died": 0,
+     "time": 34.213444444443766,
+     "damage": 0.060039967413647304
+    },
+    {
+     "floor": 7,
+     "reached": 300,
+     "died": 0,
+     "time": 35.09066666666595,
+     "damage": 0.06683358286806859
+    },
+    {
+     "floor": 8,
+     "reached": 300,
+     "died": 0,
+     "time": 44.12116666666543,
+     "damage": 0.19142305188757583
+    },
+    {
+     "floor": 9,
+     "reached": 300,
+     "died": 0,
+     "time": 52.051888888887206,
+     "damage": 0.21438890100743072
+    },
+    {
+     "floor": 10,
+     "reached": 300,
+     "died": 2,
+     "time": 34.6596111111104,
+     "damage": 0.6018299507570067
+    },
+    {
+     "floor": 11,
+     "reached": 298,
+     "died": 0,
+     "time": 52.53540268456206,
+     "damage": 0.18254030797747048
+    },
+    {
+     "floor": 12,
+     "reached": 298,
+     "died": 0,
+     "time": 58.029474272928624,
+     "damage": 0.15818586311642938
+    },
+    {
+     "floor": 13,
+     "reached": 298,
+     "died": 0,
+     "time": 55.33154362415919,
+     "damage": 0.1293974204470928
+    },
+    {
+     "floor": 14,
+     "reached": 298,
+     "died": 0,
+     "time": 59.22332214764893,
+     "damage": 0.1395791508526937
+    },
+    {
+     "floor": 15,
+     "reached": 298,
+     "died": 0,
+     "time": 28.82936241610702,
+     "damage": 0.10355504758543904
+    },
+    {
+     "floor": 16,
+     "reached": 298,
+     "died": 0,
+     "time": 60.8399328859039,
+     "damage": 0.12549358411488895
+    },
+    {
+     "floor": 17,
+     "reached": 298,
+     "died": 0,
+     "time": 64.33338926174255,
+     "damage": 0.12019364490831055
+    },
+    {
+     "floor": 18,
+     "reached": 298,
+     "died": 0,
+     "time": 66.06152125279395,
+     "damage": 0.12763322694131837
+    },
+    {
+     "floor": 19,
+     "reached": 298,
+     "died": 0,
+     "time": 62.73484340044516,
+     "damage": 0.10916559968842719
+    },
+    {
+     "floor": 20,
+     "reached": 298,
+     "died": 1,
+     "time": 34.25995525727005,
+     "damage": 0.3095236836846169
+    }
+   ],
+   "killers": [
+    [
+     "boss.rain",
+     2
+    ],
+    [
+     "lich.ring",
+     1
+    ]
+   ],
+   "damage": [
+    [
+     "shooterElite.burst",
+     38723.268294648005
+    ],
+    [
+     "shooter.shot",
+     37182.16741492801
+    ],
+    [
+     "boss.rain",
+     27618.009341648005
+    ],
+    [
+     "lich.ring",
+     14903.913080159986
+    ],
+    [
+     "colossus.grid",
+     4731.028425920001
+    ],
+    [
+     "chaserElite.slash",
+     1626.6890066960007
+    ],
+    [
+     "miniboss.wave",
+     1104.9599999999996
+    ],
+    [
+     "chaserElite.dash",
+     1073.0292435599997
+    ],
+    [
+     "bombardier.blast",
+     990.2574596320001
+    ],
+    [
+     "tank.slam",
+     680.2845599999999
+    ],
+    [
+     "banshee.wail",
+     609.10230336
+    ],
+    [
+     "spearman.thrust",
+     573.3773076640001
+    ],
+    [
+     "chaser.slash",
+     465.12334376
+    ],
+    [
+     "lich.soul",
+     433.217422872
+    ],
+    [
+     "reaper.reap",
+     331.73869279999997
+    ],
+    [
+     "boss.sweep",
+     281.606936
+    ],
+    [
+     "miniboss.slam",
+     220.33681919999998
+    ],
+    [
+     "lich.cross",
+     133.1645172
+    ],
+    [
+     "colossus.swipe",
+     132.34704
+    ],
+    [
+     "boss.charge",
+     70.87599999999999
+    ],
+    [
+     "miniboss.charge",
+     29.328
+    ]
+   ],
+   "picks": [
+    [
+     "vitality",
+     371
+    ],
+    [
+     "stone_skin",
+     346
+    ],
+    [
+     "keen_eye",
+     343
+    ],
+    [
+     "strength",
+     338
+    ],
+    [
+     "dash_blade",
+     326
+    ],
+    [
+     "swiftness",
+     323
+    ],
+    [
+     "impact",
+     315
+    ],
+    [
+     "dash_recovery",
+     313
+    ],
+    [
+     "reach",
+     310
+    ],
+    [
+     "haste",
+     309
+    ],
+    [
+     "greed",
+     304
+    ],
+    [
+     "mercy",
+     207
+    ],
+    [
+     "lightning_step",
+     196
+    ],
+    [
+     "focus",
+     182
+    ],
+    [
+     "giant_heart",
+     182
+    ],
+    [
+     "battle_dance",
+     181
+    ],
+    [
+     "rune_trail",
+     180
+    ],
+    [
+     "retaliation",
+     172
+    ],
+    [
+     "fury",
+     167
+    ],
+    [
+     "blood_pact",
+     161
+    ],
+    [
+     "blood_thirst",
+     151
+    ],
+    [
+     "death_gaze",
+     86
+    ],
+    [
+     "wind_blade",
+     78
+    ],
+    [
+     "last_flame",
+     77
+    ],
+    [
+     "mastery",
+     77
+    ],
+    [
+     "extra_dash",
+     75
+    ],
+    [
+     "steel_storm",
+     74
+    ],
+    [
+     "second_chance",
+     69
+    ],
+    [
+     "glass_cannon",
+     67
+    ]
+   ],
+   "offers": {
+    "fury": 553,
+    "reach": 1008,
+    "death_gaze": 219,
+    "second_chance": 198,
+    "wind_blade": 225,
+    "greed": 932,
+    "keen_eye": 996,
+    "giant_heart": 505,
+    "lightning_step": 548,
+    "dash_recovery": 971,
+    "retaliation": 511,
+    "strength": 996,
+    "stone_skin": 965,
+    "mastery": 218,
+    "blood_thirst": 489,
+    "haste": 986,
+    "focus": 565,
+    "impact": 897,
+    "swiftness": 991,
+    "vitality": 1058,
+    "mercy": 615,
+    "rune_trail": 567,
+    "dash_blade": 957,
+    "battle_dance": 556,
+    "last_flame": 244,
+    "steel_storm": 225,
+    "glass_cannon": 226,
+    "blood_pact": 509,
+    "extra_dash": 210
+   },
+   "bought": [
+    [
+     "strength",
+     323
+    ],
+    [
+     "dash_blade",
+     299
+    ],
+    [
+     "keen_eye",
+     298
+    ],
+    [
+     "vitality",
+     287
+    ],
+    [
+     "haste",
+     286
+    ],
+    [
+     "stone_skin",
+     268
+    ],
+    [
+     "greed",
+     267
+    ],
+    [
+     "swiftness",
+     267
+    ],
+    [
+     "impact",
+     261
+    ],
+    [
+     "dash_recovery",
+     258
+    ],
+    [
+     "heal",
+     256
+    ],
+    [
+     "reach",
+     246
+    ],
+    [
+     "battle_dance",
+     154
+    ],
+    [
+     "fury",
+     145
+    ],
+    [
+     "blood_thirst",
+     144
+    ],
+    [
+     "focus",
+     144
+    ],
+    [
+     "mercy",
+     137
+    ],
+    [
+     "rune_trail",
+     129
+    ],
+    [
+     "lightning_step",
+     126
+    ],
+    [
+     "retaliation",
+     122
+    ],
+    [
+     "blood_pact",
+     119
+    ],
+    [
+     "giant_heart",
+     117
+    ],
+    [
+     "steel_storm",
+     54
+    ],
+    [
+     "mastery",
+     53
+    ],
+    [
+     "extra_dash",
+     52
+    ],
+    [
+     "glass_cannon",
+     52
+    ],
+    [
+     "death_gaze",
+     46
+    ],
+    [
+     "wind_blade",
+     46
+    ],
+    [
+     "last_flame",
+     44
+    ],
+    [
+     "second_chance",
+     40
+    ]
+   ],
+   "first": [
+    {
+     "id": "death_gaze",
+     "n": 7,
+     "floor": 20,
+     "wins": 7
+    },
+    {
+     "id": "mercy",
+     "n": 7,
+     "floor": 20,
+     "wins": 7
+    },
+    {
+     "id": "lightning_step",
+     "n": 15,
+     "floor": 20,
+     "wins": 15
+    },
+    {
+     "id": "swiftness",
+     "n": 18,
+     "floor": 20,
+     "wins": 18
+    },
+    {
+     "id": "dash_blade",
+     "n": 16,
+     "floor": 20,
+     "wins": 16
+    },
+    {
+     "id": "strength",
+     "n": 12,
+     "floor": 20,
+     "wins": 12
+    },
+    {
+     "id": "stone_skin",
+     "n": 18,
+     "floor": 20,
+     "wins": 17
+    },
+    {
+     "id": "second_chance",
+     "n": 7,
+     "floor": 20,
+     "wins": 7
+    },
+    {
+     "id": "focus",
+     "n": 7,
+     "floor": 20,
+     "wins": 7
+    },
+    {
+     "id": "impact",
+     "n": 14,
+     "floor": 20,
+     "wins": 14
+    },
+    {
+     "id": "keen_eye",
+     "n": 19,
+     "floor": 20,
+     "wins": 19
+    },
+    {
+     "id": "reach",
+     "n": 20,
+     "floor": 20,
+     "wins": 20
+    },
+    {
+     "id": "extra_dash",
+     "n": 4,
+     "floor": 20,
+     "wins": 4
+    },
+    {
+     "id": "blood_pact",
+     "n": 10,
+     "floor": 20,
+     "wins": 10
+    },
+    {
+     "id": "greed",
+     "n": 15,
+     "floor": 20,
+     "wins": 15
+    },
+    {
+     "id": "rune_trail",
+     "n": 11,
+     "floor": 20,
+     "wins": 11
+    },
+    {
+     "id": "dash_recovery",
+     "n": 14,
+     "floor": 20,
+     "wins": 14
+    },
+    {
+     "id": "haste",
+     "n": 13,
+     "floor": 20,
+     "wins": 13
+    },
+    {
+     "id": "retaliation",
+     "n": 15,
+     "floor": 20,
+     "wins": 15
+    },
+    {
+     "id": "steel_storm",
+     "n": 1,
+     "floor": 20,
+     "wins": 1
+    },
+    {
+     "id": "vitality",
+     "n": 16,
+     "floor": 20,
+     "wins": 16
+    },
+    {
+     "id": "wind_blade",
+     "n": 6,
+     "floor": 20,
+     "wins": 6
+    },
+    {
+     "id": "mastery",
+     "n": 4,
+     "floor": 20,
+     "wins": 4
+    },
+    {
+     "id": "glass_cannon",
+     "n": 3,
+     "floor": 20,
+     "wins": 3
+    },
+    {
+     "id": "fury",
+     "n": 4,
+     "floor": 20,
+     "wins": 4
+    },
+    {
+     "id": "giant_heart",
+     "n": 5,
+     "floor": 20,
+     "wins": 5
+    },
+    {
+     "id": "last_flame",
+     "n": 2,
+     "floor": 20,
+     "wins": 2
+    },
+    {
+     "id": "blood_thirst",
+     "n": 10,
+     "floor": 19,
+     "wins": 9
+    },
+    {
+     "id": "battle_dance",
+     "n": 7,
+     "floor": 18.571428571428573,
+     "wins": 6
+    }
+   ]
+  },
+  "mage": {
+   "n": 300,
+   "wins": 289,
+   "limit": 0,
+   "past5": 300,
+   "past10": 294,
+   "floorMedian": 20,
+   "floorMean": 19.753333333333334,
+   "timeMean": 863.2877222217651,
+   "timeMedian": 868.4999999995388,
+   "winTime": 869.5666666662045,
+   "byFloor": [
+    {
+     "floor": 1,
+     "reached": 300,
+     "died": 0,
+     "time": 7.42988888888888,
+     "damage": 0
+    },
+    {
+     "floor": 2,
+     "reached": 300,
+     "died": 0,
+     "time": 11.799611111111279,
+     "damage": 0.018644677742734518
+    },
+    {
+     "floor": 3,
+     "reached": 300,
+     "died": 0,
+     "time": 15.865944444444725,
+     "damage": 0.019178941850807478
+    },
+    {
+     "floor": 4,
+     "reached": 300,
+     "died": 0,
+     "time": 21.81950000000004,
+     "damage": 0.02018162676808257
+    },
+    {
+     "floor": 5,
+     "reached": 300,
+     "died": 0,
+     "time": 23.841777777777693,
+     "damage": 0.013324235597621643
+    },
+    {
+     "floor": 6,
+     "reached": 300,
+     "died": 1,
+     "time": 43.84849999999877,
+     "damage": 0.03572825438730013
+    },
+    {
+     "floor": 7,
+     "reached": 299,
+     "died": 1,
+     "time": 43.33595317725633,
+     "damage": 0.048822975796461936
+    },
+    {
+     "floor": 8,
+     "reached": 298,
+     "died": 1,
+     "time": 45.05676733780635,
+     "damage": 0.0994065336552391
+    },
+    {
+     "floor": 9,
+     "reached": 297,
+     "died": 0,
+     "time": 52.92615039281535,
+     "damage": 0.10237820216229941
+    },
+    {
+     "floor": 10,
+     "reached": 297,
+     "died": 3,
+     "time": 36.03810325476916,
+     "damage": 0.5125064504193472
+    },
+    {
+     "floor": 11,
+     "reached": 294,
+     "died": 0,
+     "time": 58.56048752834261,
+     "damage": 0.11051173303340787
+    },
+    {
+     "floor": 12,
+     "reached": 294,
+     "died": 0,
+     "time": 61.448752834465,
+     "damage": 0.09191277369504
+    },
+    {
+     "floor": 13,
+     "reached": 294,
+     "died": 0,
+     "time": 58.807482993195244,
+     "damage": 0.07949513478812309
+    },
+    {
+     "floor": 14,
+     "reached": 294,
+     "died": 0,
+     "time": 63.279308390020304,
+     "damage": 0.07901534735491789
+    },
+    {
+     "floor": 15,
+     "reached": 294,
+     "died": 1,
+     "time": 29.95068027210841,
+     "damage": 0.037078442053631845
+    },
+    {
+     "floor": 16,
+     "reached": 293,
+     "died": 0,
+     "time": 65.0015358361751,
+     "damage": 0.07983346251542717
+    },
+    {
+     "floor": 17,
+     "reached": 293,
+     "died": 0,
+     "time": 66.68009101251181,
+     "damage": 0.09001280732542692
+    },
+    {
+     "floor": 18,
+     "reached": 293,
+     "died": 0,
+     "time": 68.63913538111228,
+     "damage": 0.08519606526307413
+    },
+    {
+     "floor": 19,
+     "reached": 293,
+     "died": 0,
+     "time": 65.52798634812045,
+     "damage": 0.07975958628620064
+    },
+    {
+     "floor": 20,
+     "reached": 293,
+     "died": 4,
+     "time": 37.27844141069316,
+     "damage": 0.5446244607030974
+    }
+   ],
+   "killers": [
+    [
+     "lich.ring",
+     4
+    ],
+    [
+     "chaser.slash",
+     3
+    ],
+    [
+     "boss.rain",
+     2
+    ],
+    [
+     "boss.sweep",
+     1
+    ],
+    [
+     "colossus.skull",
+     1
+    ]
+   ],
+   "damage": [
+    [
+     "lich.ring",
+     20323.010326320018
+    ],
+    [
+     "shooterElite.burst",
+     17880.701704848016
+    ],
+    [
+     "boss.rain",
+     16976.374647495988
+    ],
+    [
+     "shooter.shot",
+     12533.919753168
+    ],
+    [
+     "chaserElite.dash",
+     2248.3355070000002
+    ],
+    [
+     "chaser.slash",
+     1232.3001640000002
+    ],
+    [
+     "colossus.grid",
+     1174.1782006400003
+    ],
+    [
+     "banshee.wail",
+     865.8177672959999
+    ],
+    [
+     "boss.sweep",
+     791.3752000000001
+    ],
+    [
+     "bombardier.blast",
+     649.4274036319997
+    ],
+    [
+     "tank.slam",
+     608.0549568
+    ],
+    [
+     "spearman.thrust",
+     303.1353528
+    ],
+    [
+     "lich.cross",
+     287.265912336
+    ],
+    [
+     "miniboss.wave",
+     278.0064
+    ],
+    [
+     "reaper.reap",
+     248.83277800000002
+    ],
+    [
+     "bomber.blast",
+     241.03199999999998
+    ],
+    [
+     "boss.charge",
+     179.45199999999997
+    ],
+    [
+     "chaserElite.slash",
+     178.51417999999998
+    ],
+    [
+     "miniboss.slam",
+     113.47199999999998
+    ],
+    [
+     "lich.soul",
+     86.33416802400001
+    ],
+    [
+     "colossus.skull",
+     76.9077552
+    ],
+    [
+     "miniboss.charge",
+     62.4
+    ],
+    [
+     "colossus.swipe",
+     29.651848799999996
+    ]
+   ],
+   "picks": [
+    [
+     "vitality",
+     362
+    ],
+    [
+     "mana_pool",
+     343
+    ],
+    [
+     "stone_skin",
+     340
+    ],
+    [
+     "keen_eye",
+     331
+    ],
+    [
+     "strength",
+     331
+    ],
+    [
+     "mana_flow",
+     327
+    ],
+    [
+     "swiftness",
+     321
+    ],
+    [
+     "haste",
+     312
+    ],
+    [
+     "reach",
+     307
+    ],
+    [
+     "dash_recovery",
+     302
+    ],
+    [
+     "greed",
+     295
+    ],
+    [
+     "battle_dance",
+     187
+    ],
+    [
+     "ricochet",
+     158
+    ],
+    [
+     "lightning_step",
+     154
+    ],
+    [
+     "retaliation",
+     153
+    ],
+    [
+     "focus",
+     146
+    ],
+    [
+     "rune_trail",
+     144
+    ],
+    [
+     "giant_heart",
+     142
+    ],
+    [
+     "fury",
+     139
+    ],
+    [
+     "mercy",
+     137
+    ],
+    [
+     "blood_thirst",
+     135
+    ],
+    [
+     "pierce",
+     135
+    ],
+    [
+     "blood_pact",
+     129
+    ],
+    [
+     "death_gaze",
+     83
+    ],
+    [
+     "extra_projectile",
+     79
+    ],
+    [
+     "last_flame",
+     78
+    ],
+    [
+     "arcane_echo",
+     77
+    ],
+    [
+     "mastery",
+     75
+    ],
+    [
+     "extra_dash",
+     72
+    ],
+    [
+     "glass_cannon",
+     66
+    ],
+    [
+     "second_chance",
+     66
+    ]
+   ],
+   "offers": {
+    "fury": 452,
+    "reach": 1014,
+    "death_gaze": 215,
+    "second_chance": 193,
+    "arcane_echo": 223,
+    "greed": 909,
+    "keen_eye": 974,
+    "giant_heart": 407,
+    "battle_dance": 502,
+    "dash_recovery": 945,
+    "retaliation": 441,
+    "strength": 985,
+    "stone_skin": 953,
+    "mastery": 213,
+    "mercy": 459,
+    "haste": 971,
+    "ricochet": 461,
+    "mana_pool": 972,
+    "swiftness": 969,
+    "blood_thirst": 423,
+    "vitality": 1031,
+    "focus": 453,
+    "rune_trail": 454,
+    "mana_flow": 950,
+    "lightning_step": 456,
+    "last_flame": 245,
+    "pierce": 439,
+    "extra_dash": 224,
+    "glass_cannon": 222,
+    "blood_pact": 405,
+    "extra_projectile": 218
+   },
+   "bought": [
+    [
+     "strength",
+     312
+    ],
+    [
+     "mana_flow",
+     296
+    ],
+    [
+     "keen_eye",
+     289
+    ],
+    [
+     "mana_pool",
+     281
+    ],
+    [
+     "vitality",
+     280
+    ],
+    [
+     "haste",
+     276
+    ],
+    [
+     "stone_skin",
+     269
+    ],
+    [
+     "swiftness",
+     264
+    ],
+    [
+     "greed",
+     259
+    ],
+    [
+     "dash_recovery",
+     251
+    ],
+    [
+     "reach",
+     247
+    ],
+    [
+     "battle_dance",
+     123
+    ],
+    [
+     "mercy",
+     121
+    ],
+    [
+     "pierce",
+     121
+    ],
+    [
+     "fury",
+     120
+    ],
+    [
+     "heal",
+     120
+    ],
+    [
+     "rune_trail",
+     118
+    ],
+    [
+     "focus",
+     115
+    ],
+    [
+     "ricochet",
+     109
+    ],
+    [
+     "blood_thirst",
+     105
+    ],
+    [
+     "retaliation",
+     105
+    ],
+    [
+     "giant_heart",
+     100
+    ],
+    [
+     "lightning_step",
+     97
+    ],
+    [
+     "blood_pact",
+     95
+    ],
+    [
+     "mastery",
+     56
+    ],
+    [
+     "extra_projectile",
+     55
+    ],
+    [
+     "extra_dash",
+     52
+    ],
+    [
+     "glass_cannon",
+     49
+    ],
+    [
+     "arcane_echo",
+     47
+    ],
+    [
+     "death_gaze",
+     43
+    ],
+    [
+     "last_flame",
+     43
+    ],
+    [
+     "second_chance",
+     40
+    ]
+   ],
+   "first": [
+    {
+     "id": "death_gaze",
+     "n": 7,
+     "floor": 20,
+     "wins": 7
+    },
+    {
+     "id": "ricochet",
+     "n": 6,
+     "floor": 20,
+     "wins": 6
+    },
+    {
+     "id": "lightning_step",
+     "n": 5,
+     "floor": 20,
+     "wins": 5
+    },
+    {
+     "id": "pierce",
+     "n": 9,
+     "floor": 20,
+     "wins": 9
+    },
+    {
+     "id": "mana_flow",
+     "n": 16,
+     "floor": 20,
+     "wins": 16
+    },
+    {
+     "id": "strength",
+     "n": 12,
+     "floor": 20,
+     "wins": 12
+    },
+    {
+     "id": "stone_skin",
+     "n": 18,
+     "floor": 20,
+     "wins": 18
+    },
+    {
+     "id": "battle_dance",
+     "n": 12,
+     "floor": 20,
+     "wins": 11
+    },
+    {
+     "id": "second_chance",
+     "n": 7,
+     "floor": 20,
+     "wins": 7
+    },
+    {
+     "id": "focus",
+     "n": 5,
+     "floor": 20,
+     "wins": 5
+    },
+    {
+     "id": "extra_projectile",
+     "n": 4,
+     "floor": 20,
+     "wins": 4
+    },
+    {
+     "id": "blood_pact",
+     "n": 6,
+     "floor": 20,
+     "wins": 6
+    },
+    {
+     "id": "greed",
+     "n": 15,
+     "floor": 20,
+     "wins": 15
+    },
+    {
+     "id": "blood_thirst",
+     "n": 11,
+     "floor": 20,
+     "wins": 10
+    },
+    {
+     "id": "haste",
+     "n": 13,
+     "floor": 20,
+     "wins": 12
+    },
+    {
+     "id": "rune_trail",
+     "n": 12,
+     "floor": 20,
+     "wins": 12
+    },
+    {
+     "id": "extra_dash",
+     "n": 1,
+     "floor": 20,
+     "wins": 1
+    },
+    {
+     "id": "vitality",
+     "n": 16,
+     "floor": 20,
+     "wins": 16
+    },
+    {
+     "id": "arcane_echo",
+     "n": 6,
+     "floor": 20,
+     "wins": 6
+    },
+    {
+     "id": "mastery",
+     "n": 4,
+     "floor": 20,
+     "wins": 4
+    },
+    {
+     "id": "mercy",
+     "n": 7,
+     "floor": 20,
+     "wins": 7
+    },
+    {
+     "id": "glass_cannon",
+     "n": 3,
+     "floor": 20,
+     "wins": 3
+    },
+    {
+     "id": "giant_heart",
+     "n": 2,
+     "floor": 20,
+     "wins": 2
+    },
+    {
+     "id": "last_flame",
+     "n": 2,
+     "floor": 20,
+     "wins": 2
+    },
+    {
+     "id": "retaliation",
+     "n": 11,
+     "floor": 19.545454545454547,
+     "wins": 10
+    },
+    {
+     "id": "reach",
+     "n": 20,
+     "floor": 19.5,
+     "wins": 18
+    },
+    {
+     "id": "swiftness",
+     "n": 18,
+     "floor": 19.333333333333332,
+     "wins": 17
+    },
+    {
+     "id": "keen_eye",
+     "n": 19,
+     "floor": 19.31578947368421,
+     "wins": 18
+    },
+    {
+     "id": "mana_pool",
+     "n": 14,
+     "floor": 19.285714285714285,
+     "wins": 13
+    },
+    {
+     "id": "dash_recovery",
+     "n": 14,
+     "floor": 19.285714285714285,
+     "wins": 13
+    },
+    {
+     "id": "fury",
+     "n": 5,
+     "floor": 17.2,
+     "wins": 4
+    }
+   ]
+  }
+ }
+}

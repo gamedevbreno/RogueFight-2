@@ -76,6 +76,8 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
   second_chance: [["wards", "+", 1]],
   wind_blade: [["slashWave", "+", 30]],
   arcane_echo: [["blastEcho", "+", 0.6]],
+  blood_pact: [["killHeal", "+", 0.5], ["maxHp", "*", 0.85]],
+  death_gaze: [["critChance", "+", 0.12], ["executeMul", "+", 0.3]],
 };
 
 describe("UPGRADES", () => {

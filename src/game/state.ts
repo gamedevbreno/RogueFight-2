@@ -1,12 +1,12 @@
 // Máquina de estados (docs/arquitetura.md, seção 4), economia da run e ações de interface. Sem DOM.
 import { followCamera } from "../core/camera";
-import { DEATH_SCENE, FINAL_FLOOR, FLOOR_CLEAR_DELAY, PORTAL_RADIUS, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import { DEATH_SCENE, FINAL_FLOOR, FLOOR_CLEAR_DELAY, MAX_DIFFICULTY, PORTAL_RADIUS, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { createRng, deriveSeed } from "../core/rng";
 import type {
   FloorKind, GameState, InputState, PadInput, Player, RunState, RunSummary, SaveData, Screen, SfxName, UiAction, UiButton, Vec2, World,
 } from "../core/types";
 import { getEnemyDef } from "../entities/enemies/index";
-import { buyUnlock, computeStats, isClassUnlocked, META_UNLOCKS, rollOffers, rollShop } from "../progression/upgrades";
+import { buyUnlock, computeStats, hasStartCard, isClassUnlocked, metaBonus, META_UNLOCKS, rollOffers, rollShop } from "../progression/upgrades";
 import { layoutButtons } from "../render/hud";
 import { createRun, enterFloor, getClassDef } from "./run";
 import { stepWorld } from "./step";
@@ -17,6 +17,8 @@ export const FLOOR_FRAGMENTS: Readonly<Record<FloorKind, number>> = { normal: 1,
 export const MINIBOSS_HEAL = 0.3;
 /** O mesmo para o chefão: quem passa dele começa o próximo conjunto de andares inteiro. */
 export const BOSS_HEAL = 1;
+/** Fragmentos a mais por nível de dificuldade: só os chefes pagam. */
+export const DIFFICULTY_FRAGMENTS: Readonly<Record<FloorKind, number>> = { normal: 0, miniboss: 2, boss: 5 };
 export const UPGRADE_CHOICES = 3;
 /** Segundos sem aceitar clique nem tecla de escolha depois que o combate dá lugar a outra tela. */
 export const MENU_GRACE = 0.35;
@@ -138,13 +140,32 @@ function openUpgrade(state: GameState, run: RunState, deps: GameDeps): void {
   const offers = rollOffers(rng, run.classId, state.save, run.upgrades, UPGRADE_CHOICES);
   // Tudo no máximo, possível no infinito: uma tela sem cartões não teria saída.
   if (offers.length === 0) return openShopOrNextFloor(state, run, deps);
-  state.screen = { id: "upgrade", offers };
+  state.screen = { id: "upgrade", offers, rerolls: metaBonus(state.save, "reroll"), start: false };
+}
+
+/** Herança: a primeira escolha vem antes do andar 1, que já está montado e parado. */
+function openStartCard(state: GameState, run: RunState): void {
+  const offers = rollOffers(createRng(deriveSeed(run.seed, "offers", 0)), run.classId, state.save, run.upgrades, UPGRADE_CHOICES);
+  state.screen = { id: "upgrade", offers, rerolls: metaBonus(state.save, "reroll"), start: true };
+}
+
+/** Troca as cartas por outras. Só repete alguma se não houver três diferentes. */
+function rerollOffers(state: GameState, run: RunState, deps: GameDeps): void {
+  const { screen, save } = state;
+  if (screen.id !== "upgrade" || screen.rerolls <= 0) return;
+  const rng = createRng(deriveSeed(run.seed, `reroll${screen.rerolls}`, screen.start ? 0 : run.floor));
+  const seen = { ...run.upgrades };
+  for (const offer of screen.offers) seen[offer.id] = offer.maxStacks;
+  const fresh = rollOffers(rng, run.classId, save, seen, UPGRADE_CHOICES);
+  const offers = fresh.length === UPGRADE_CHOICES ? fresh : rollOffers(rng, run.classId, save, run.upgrades, UPGRADE_CHOICES);
+  state.screen = { ...screen, offers, rerolls: screen.rerolls - 1 };
+  deps.playSfx("coin");
 }
 
 function summarize(state: GameState, run: RunState, killedBy: RunSummary["killedBy"]): RunSummary {
   const { save } = state;
   return {
-    floor: run.floor, time: run.time, kills: run.kills, fragmentsEarned: run.fragmentsEarned, killedBy,
+    floor: run.floor, time: run.time, kills: run.kills, fragmentsEarned: run.fragmentsEarned, killedBy, newDifficulty: null,
     affordable: META_UNLOCKS.filter((def) => (save.unlocks[def.id] ?? 0) < def.maxLevel && save.fragments >= def.cost),
   };
 }
@@ -152,6 +173,15 @@ function summarize(state: GameState, run: RunState, killedBy: RunSummary["killed
 function endRun(state: GameState, run: RunState, killedBy: RunSummary["killedBy"], deps: GameDeps): void {
   state.screen = { id: "death", summary: summarize(state, run, killedBy) };
   deps.persist(state.save);
+}
+
+/** Vencer na dificuldade mais alta que se tem libera a próxima, que o jogador escolhe se quiser. */
+function winRun(state: GameState, run: RunState, deps: GameDeps): void {
+  const { save } = state;
+  const next = run.difficulty === save.maxDifficulty && run.difficulty < MAX_DIFFICULTY ? run.difficulty + 1 : null;
+  if (next !== null) save.maxDifficulty = next;
+  state.screen = { id: "victory", summary: { ...summarize(state, run, null), newDifficulty: next } };
+  deps.persist(save);
 }
 
 function leaveRun(state: GameState, screen: "menu" | "classSelect"): void {
@@ -162,7 +192,8 @@ function leaveRun(state: GameState, screen: "menu" | "classSelect"): void {
 
 /** Chamar uma única vez por andar, no tick em que ele é limpo. */
 function payFloor(state: GameState, run: RunState, world: World, deps: GameDeps): void {
-  const fragments = FLOOR_FRAGMENTS[world.arena.kind];
+  const { kind } = world.arena;
+  const fragments = FLOOR_FRAGMENTS[kind] + DIFFICULTY_FRAGMENTS[kind] * run.difficulty;
   run.fragmentsEarned += fragments;
   state.save.fragments += fragments;
   deps.persist(state.save);
@@ -254,14 +285,14 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
   if (!wasCleared) payFloor(state, run, world, deps);
   if (world.time - world.clearedAt < FLOOR_CLEAR_DELAY) return;
   if (world.portal && Math.hypot(player.pos.x - world.portal.x, player.pos.y - world.portal.y) > PORTAL_RADIUS) return;
-  if (arena.floor === FINAL_FLOOR) state.screen = { id: "victory", summary: summarize(state, run, null) };
+  if (arena.floor === FINAL_FLOOR) winRun(state, run, deps);
   else openUpgrade(state, run, deps);
 }
 
 // ───────────── Controle ─────────────
 /** Botão que B aciona. Loja e melhoria ficam de fora: ninguém deve pular uma escolha sem querer. */
 const BACK: Partial<Record<Screen["id"], UiAction>> = {
-  classSelect: { type: "toMenu" }, death: { type: "toMenu" }, victory: { type: "toMenu" }, pause: { type: "resume" },
+  unlocks: { type: "toMenu" }, classSelect: { type: "toMenu" }, death: { type: "toMenu" }, victory: { type: "toMenu" }, pause: { type: "resume" },
 };
 
 function firstEnabled(state: GameState): number {
@@ -388,6 +419,11 @@ export function dispatch(state: GameState, action: UiAction, deps: GameDeps): vo
       if (action.type === "openClassSelect") state.screen = { id: "classSelect" };
       else if (action.type === "toggleMute") deps.toggleMute();
       else if (action.type === "toggleMusic") deps.toggleMusic();
+      else if (action.type === "openUnlocks") state.screen = { id: "unlocks" };
+      return;
+
+    case "unlocks":
+      if (action.type === "toMenu") state.screen = { id: "menu" };
       else if (action.type === "buyUnlock") {
         const save = buyUnlock(state.save, action.id);
         if (save === state.save) return;
@@ -399,21 +435,31 @@ export function dispatch(state: GameState, action: UiAction, deps: GameDeps): vo
 
     case "classSelect":
       if (action.type === "toMenu") leaveRun(state, "menu");
-      else if (action.type === "startRun" && isClassUnlocked(state.save, action.classId)) {
-        const started = createRun(deps.newSeed(), action.classId);
+      else if (action.type === "setDifficulty") {
+        const { save } = state;
+        if (!Number.isInteger(action.level) || action.level < 0 || action.level > save.maxDifficulty) return;
+        save.difficulty = action.level;
+        deps.persist(save);
+      } else if (action.type === "startRun" && isClassUnlocked(state.save, action.classId)) {
+        const started = createRun(deps.newSeed(), action.classId, state.save.difficulty);
+        started.essence = metaBonus(state.save, "essence");
         state.run = started;
         state.save.runsPlayed++;
         openFloor(state, started, null, deps);
+        if (hasStartCard(state.save)) openStartCard(state, started);
       }
       return;
 
     case "upgrade": {
-      if (action.type !== "pickUpgrade" || !run || !world) return;
+      if (!run || !world) return;
+      if (action.type === "rerollOffers") return rerollOffers(state, run, deps);
+      if (action.type !== "pickUpgrade") return;
       const offer = screen.offers[action.index];
       if (!offer) return;
       addUpgrade(state, run, world, offer.id);
       deps.playSfx("upgrade");
-      openShopOrNextFloor(state, run, deps);
+      if (screen.start) state.screen = { id: "playing" };
+      else openShopOrNextFloor(state, run, deps);
       return;
     }
 

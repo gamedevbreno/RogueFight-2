@@ -1,5 +1,6 @@
 // Simula em lote: node tools/sim/run.mjs [--runs 1000] [--skill medio] [--classes swordsman,mage]
 //   [--seed 1] [--variant tools/sim/variantes/x.json] [--out arquivo.json] [--workers 6]
+//   [--difficulty 0] [--meta tudo]  (--meta: todos os desbloqueios permanentes no máximo)
 // Uma variante troca trechos do código só no pacote da simulação: [{ file, from, to, why }].
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
@@ -38,14 +39,14 @@ async function bundle(variant, dir) {
   return pathToFileURL(join(dir, "sim.mjs")).href;
 }
 
-function runAll(file, jobs, count) {
+function runAll(file, jobs, count, options) {
   const workers = [];
   return new Promise((done, fail) => {
     const finished = [];
     let next = 0;
     const feed = (worker) => { if (next < jobs.length) worker.postMessage(jobs[next++]); };
     for (let i = 0; i < Math.min(count, jobs.length); i++) {
-      const worker = new Worker(new URL(import.meta.url), { workerData: { bundle: file } });
+      const worker = new Worker(new URL(import.meta.url), { workerData: { bundle: file, options } });
       workers.push(worker);
       worker.on("error", fail);
       worker.on("message", (job) => {
@@ -115,6 +116,7 @@ async function main() {
   const runs = Number(opt("runs", 1000)), firstSeed = Number(opt("seed", 1)), skill = opt("skill", "medio");
   const classes = opt("classes", "swordsman,mage").split(",");
   const workers = Number(opt("workers", Math.max(1, Math.floor(availableParallelism() / 2))));
+  const options = { difficulty: Number(opt("difficulty", 0)), meta: opt("meta", undefined) };
   const variantFile = opt("variant", null);
   const variant = variantFile ? JSON.parse(readFileSync(variantFile, "utf8")) : [];
   const dir = mkdtempSync(join(tmpdir(), "rf2-sim-"));
@@ -124,7 +126,7 @@ async function main() {
     for (const classId of classes) for (let i = 0; i < runs; i += 20) {
       jobs.push({ classId, skill, seeds: Array.from({ length: Math.min(20, runs - i) }, (_, k) => firstSeed + i + k) });
     }
-    const finished = await runAll(file, jobs, workers);
+    const finished = await runAll(file, jobs, workers, options);
     const data = {};
     for (const classId of classes) {
       const results = finished.filter((j) => j.classId === classId).flatMap((j) => j.results).sort((a, b) => a.seed - b.seed);
@@ -134,7 +136,7 @@ async function main() {
     const out = opt("out", null);
     if (out) {
       mkdirSync(dirname(resolve(out)), { recursive: true });
-      writeFileSync(out, JSON.stringify({ runs, firstSeed, skill, variant, classes: data }, null, 1) + "\n");
+      writeFileSync(out, JSON.stringify({ runs, firstSeed, skill, ...options, variant, classes: data }, null, 1) + "\n");
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -144,7 +146,7 @@ async function main() {
 if (!isMainThread) {
   const { simulateRun } = await import(workerData.bundle);
   parentPort.on("message", (job) => {
-    parentPort.postMessage({ ...job, results: job.seeds.map((s) => simulateRun(s, job.classId, job.skill)) });
+    parentPort.postMessage({ ...job, results: job.seeds.map((s) => simulateRun(s, job.classId, job.skill, workerData.options)) });
   });
 } else {
   await main();

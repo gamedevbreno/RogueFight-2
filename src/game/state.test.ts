@@ -54,6 +54,11 @@ function waitUpgrade(state: GameState, deps: FakeDeps): void {
 /** Estado em cada tela, alcançado por um caminho real. */
 function at(id: Screen["id"], deps: FakeDeps): GameState {
   if (id === "menu") return createGame(emptySave(), null);
+  if (id === "unlocks") {
+    const state = createGame(emptySave(), null);
+    dispatch(state, { type: "openUnlocks" }, deps);
+    return state;
+  }
   if (id === "classSelect") {
     const state = createGame(emptySave(), null);
     dispatch(state, { type: "openClassSelect" }, deps);
@@ -80,15 +85,17 @@ function at(id: Screen["id"], deps: FakeDeps): GameState {
   return state;
 }
 
-const SCREENS: Screen["id"][] = ["menu", "classSelect", "playing", "upgrade", "shop", "pause", "death", "victory"];
+const SCREENS: Screen["id"][] = ["menu", "unlocks", "classSelect", "playing", "upgrade", "shop", "pause", "death", "victory"];
 const ACTIONS: UiAction[] = [
   { type: "openClassSelect" }, { type: "startRun", classId: "swordsman" }, { type: "buyUnlock", id: "class_mage" },
   { type: "pickUpgrade", index: 0 }, { type: "buyItem", index: 0 }, { type: "leaveShop" }, { type: "resume" },
   { type: "abandonRun" }, { type: "continueEndless" }, { type: "toMenu" }, { type: "toggleMute" }, { type: "toggleMusic" },
+  { type: "openUnlocks" }, { type: "setDifficulty", level: 1 }, { type: "rerollOffers" },
 ];
 /** Tela de destino por ação. Ação ausente é ignorada. */
 const EDGES: Record<Screen["id"], Partial<Record<UiAction["type"], Screen["id"]>>> = {
-  menu: { openClassSelect: "classSelect" },
+  menu: { openClassSelect: "classSelect", openUnlocks: "unlocks" },
+  unlocks: { toMenu: "menu" },
   classSelect: { toMenu: "menu", startRun: "playing" },
   playing: {},
   upgrade: { pickUpgrade: "shop" }, // andar 3
@@ -108,7 +115,7 @@ describe("máquina de estados", () => {
       dispatch(state, action, deps);
       expect(state.screen.id).toBe(to ?? from);
       if (!to) expect({ screen: { ...state.screen, offers: 0, items: 0 }, save: state.save }).toEqual(before);
-      if (state.screen.id === "menu" || state.screen.id === "classSelect") {
+      if (state.screen.id === "menu" || state.screen.id === "unlocks" || state.screen.id === "classSelect") {
         expect([state.run, state.world]).toEqual([null, null]);
       }
     });
@@ -162,8 +169,10 @@ describe("máquina de estados", () => {
       const { rect } = layoutButtons(state).find((b) => b.action.type === type)!;
       tick(state, deps, { click: true, pointer: { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 } });
     };
+    clickOn("openUnlocks");
     clickOn("buyUnlock");
     expect(state.save.unlocks).toEqual({});
+    clickOn("toMenu");
     tick(state, deps, { click: true, pointer: { x: 2, y: 2 } });
     expect(state.screen.id).toBe("menu");
     clickOn("openClassSelect");
@@ -175,6 +184,7 @@ describe("máquina de estados", () => {
   it("compra desbloqueio, grava e não cobra duas vezes", () => {
     const deps = fakeDeps();
     const state = createGame({ ...emptySave(), fragments: 20 }, null);
+    dispatch(state, { type: "openUnlocks" }, deps);
     dispatch(state, { type: "buyUnlock", id: "class_mage" }, deps);
     dispatch(state, { type: "buyUnlock", id: "class_mage" }, deps);
     expect([state.save.fragments, state.save.unlocks.class_mage, deps.saved.length]).toEqual([2, 1, 1]);
@@ -410,7 +420,7 @@ describe("atributos ao pegar upgrade", () => {
     player.hp = hp;
     player.mana = mana;
     for (const id of ids) {
-      state.screen = { id: "upgrade", offers: [UPGRADES.find((u) => u.id === id)!] };
+      state.screen = { id: "upgrade", offers: [UPGRADES.find((u) => u.id === id)!], rerolls: 0, start: false };
       state.run!.floor = 3; // para na loja, com o mesmo mundo
       dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
     }
@@ -430,6 +440,86 @@ describe("atributos ao pegar upgrade", () => {
     const mage = pick("mage", ["mana_pool", "strength", "strength"], 70, 10);
     expect([mage.stats.maxMana, mage.mana]).toEqual([120, 30]);
     expect(mage.stats.damageMul).toBeCloseTo(1.2);
+  });
+});
+
+describe("progressão permanente", () => {
+  const unlocked = (unlocks: Record<string, number>) => ({ unlocks: { class_mage: 1, ...unlocks } });
+  const win = (state: GameState, deps: FakeDeps): void => {
+    goTo(state, 20);
+    clearFloor(state, deps);
+    waitUpgrade(state, deps);
+    expect(state.screen.id).toBe("victory");
+  };
+
+  it("Bolsa de Viagem e Amuleto valem desde o começo da run", () => {
+    const state = startGame(fakeDeps(), "swordsman", unlocked({ start_essence: 2, start_ward: 1 }));
+    expect([state.run!.essence, state.world!.player.wards]).toEqual([30, 1]);
+  });
+
+  it("Segunda Chance soma ao Amuleto, e o gasto não volta no andar seguinte", () => {
+    const deps = fakeDeps(), state = startGame(deps, "swordsman", unlocked({ start_ward: 1 }));
+    hurtPlayer(state, 1e6);
+    tick(state, deps);
+    expect([state.screen.id, state.world!.player.wards]).toEqual(["playing", 0]);
+    goTo(state, 2);
+    expect(state.world!.player.wards).toBe(0);
+  });
+
+  it("Herança escolhe uma carta antes do andar 1, que não é pulado", () => {
+    const deps = fakeDeps(), state = startGame(deps, "swordsman", unlocked({ start_card: 1 }));
+    expect(state.screen).toMatchObject({ id: "upgrade", start: true, rerolls: 0 });
+    dispatch(state, { type: "pickUpgrade", index: 0 }, deps);
+    expect([state.screen.id, state.run!.floor, state.world!.tick]).toEqual(["playing", 1, 0]);
+    expect(Object.values(state.run!.upgrades)).toEqual([1]);
+  });
+
+  it("Segunda Olhada troca as três cartas por outras, uma vez por escolha", () => {
+    const deps = fakeDeps(), state = startGame(deps, "swordsman", unlocked({ reroll: 1 }));
+    clearFloor(state, deps);
+    waitUpgrade(state, deps);
+    const ids = (): string[] => (state.screen.id === "upgrade" ? state.screen.offers.map((o) => o.id) : []);
+    const before = ids();
+    dispatch(state, { type: "rerollOffers" }, deps);
+    const after = ids();
+    expect(after).toHaveLength(3);
+    expect(after.filter((id) => before.includes(id))).toEqual([]);
+    dispatch(state, { type: "rerollOffers" }, deps);
+    expect(ids()).toEqual(after);
+  });
+
+  it("vencer libera a próxima dificuldade, uma por vez, e grava", () => {
+    const deps = fakeDeps(), state = startGame(deps);
+    win(state, deps);
+    expect(state.screen).toMatchObject({ summary: { newDifficulty: 1 } });
+    expect(deps.saved.at(-1)).toMatchObject({ difficulty: 0, maxDifficulty: 1 });
+
+    const again = startGame(deps, "swordsman", { maxDifficulty: 1 });
+    win(again, deps);
+    expect(again.screen).toMatchObject({ summary: { newDifficulty: null } });
+    const top = startGame(deps, "swordsman", { maxDifficulty: 5, difficulty: 5 });
+    win(top, deps);
+    expect(top.save.maxDifficulty).toBe(5);
+  });
+
+  it("a dificuldade fortalece inimigos e invocados, e os chefes pagam mais", () => {
+    const deps = fakeDeps();
+    const normal = startGame(deps), hard = startGame(deps, "swordsman", { maxDifficulty: 2, difficulty: 2 });
+    for (const state of [normal, hard]) goTo(state, 5);
+    const [a, b] = [normal, hard].map((s) => s.world!.enemies[0]!);
+    expect(b!.maxHp / a!.maxHp).toBeCloseTo(1.3, 2);
+    expect(b!.damageMul / a!.damageMul).toBeCloseTo(1.2, 9);
+    for (const state of [normal, hard]) clearFloor(state, deps);
+    expect([normal.run!.fragmentsEarned, hard.run!.fragmentsEarned]).toEqual([5, 9]);
+  });
+
+  it("não aceita dificuldade que ainda não foi liberada", () => {
+    const deps = fakeDeps(), state = createGame({ ...emptySave(), maxDifficulty: 2 }, null);
+    dispatch(state, { type: "openClassSelect" }, deps);
+    for (const level of [3, -1, 1.5, Number.NaN]) dispatch(state, { type: "setDifficulty", level }, deps);
+    expect(state.save.difficulty).toBe(0);
+    dispatch(state, { type: "setDifficulty", level: 2 }, deps);
+    expect(deps.saved.at(-1)).toMatchObject({ difficulty: 2 });
   });
 });
 

@@ -24,6 +24,8 @@
 - Morte: perde upgrades e essência; mantém meta-moeda (fragmentos) para desbloqueios permanentes.
   Desistir pela pausa conta como morte.
 - Fragmentos: 1 por andar limpo, 5 no mini-boss, 15 no boss, salvos ao limpar o andar.
+- Dificuldades de 1 a 5: vencer na mais alta liberada abre a seguinte. Cada nível dá aos inimigos +15% de vida e
+  +10% de dano; o mini-boss paga +2 fragmentos e o boss, +5.
 
 ## Classes
 
@@ -71,7 +73,8 @@ menos 0,4s antes do dano. Sem dano instantâneo sem aviso.
 - Meta-progressão: desbloquear classe, upgrades novos no pool, vida inicial +1 nível (+10 de vida, base
   na casa de 100), dash extra. Compra na tela de menu.
 - Espadachim começa livre; mago custa cerca de 2 runs curtas em fragmentos.
-- Save em `localStorage`: meta-moeda, desbloqueios, melhor andar, runs jogadas, tempo total.
+- Também permanentes: essência inicial, troca de cartas, carta antes do andar 1 e um golpe fatal perdoado por run.
+- Save em `localStorage`: meta-moeda, desbloqueios, melhor andar, runs jogadas, tempo total, dificuldade.
 
 ## Técnica
 

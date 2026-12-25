@@ -1,5 +1,5 @@
 // Save em localStorage (ou qualquer KeyValueStore). Nada aqui lança: falha vira aviso ou `false`.
-import { SAVE_KEY } from "../core/constants";
+import { FINAL_FLOOR, MAX_DIFFICULTY, SAVE_KEY } from "../core/constants";
 import type { LoadResult, SaveData } from "../core/types";
 import { META_UNLOCKS } from "./upgrades";
 
@@ -13,7 +13,7 @@ const WARN_VERSION = "O progresso salvo é de outra versão do jogo. O jogo come
 const WARN_UNLOCKS = "Alguns desbloqueios salvos não existem nesta versão e foram ignorados.";
 
 export function emptySave(): SaveData {
-  return { version: SAVE_VERSION, fragments: 0, unlocks: {}, bestFloor: 0, runsPlayed: 0, totalTime: 0 };
+  return { version: SAVE_VERSION, fragments: 0, unlocks: {}, bestFloor: 0, runsPlayed: 0, totalTime: 0, difficulty: 0, maxDifficulty: 0 };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -39,6 +39,11 @@ function parseSave(raw: unknown): LoadResult {
     return fail(WARN_CORRUPT);
   }
 
+  // Campos da tarefa 25: ausentes em saves anteriores. Quem já passou do último andar venceu a run.
+  const { maxDifficulty = bestFloor > FINAL_FLOOR ? 1 : 0, difficulty = 0 } = raw;
+  if (!isCount(maxDifficulty) || !isCount(difficulty)) return fail(WARN_CORRUPT);
+  const highest = Math.min(maxDifficulty, MAX_DIFFICULTY);
+
   const levels: Record<string, number> = {};
   let warning: string | null = null;
   for (const [id, level] of Object.entries(unlocks)) {
@@ -48,7 +53,10 @@ function parseSave(raw: unknown): LoadResult {
     if (def) levels[id] = Math.min(level, def.maxLevel);
   }
   return {
-    data: { version: SAVE_VERSION, fragments, unlocks: levels, bestFloor, runsPlayed, totalTime },
+    data: {
+      version: SAVE_VERSION, fragments, unlocks: levels, bestFloor, runsPlayed, totalTime,
+      difficulty: Math.min(difficulty, highest), maxDifficulty: highest,
+    },
     warning,
   };
 }

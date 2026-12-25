@@ -90,9 +90,12 @@ Cada teste fica ao lado do arquivo (`x.test.ts`) e tem o mesmo dono.
 ```mermaid
 stateDiagram-v2
   [*] --> menu
+  menu --> unlocks: desbloqueios
+  unlocks --> menu: voltar
   menu --> classSelect: jogar
   classSelect --> menu: voltar
   classSelect --> playing: escolher classe
+  classSelect --> upgrade: escolher classe, com Herança
   playing --> pause: Esc ou perda de foco
   pause --> playing: continuar
   pause --> death: desistir
@@ -100,7 +103,7 @@ stateDiagram-v2
   playing --> victory: entrou no portal do boss da fase 20
   playing --> upgrade: arena limpa, após 0,9 s
   upgrade --> shop: andar múltiplo de 3
-  upgrade --> playing: próximo andar
+  upgrade --> playing: próximo andar (ou o 1, com Herança)
   shop --> playing: próximo andar
   victory --> upgrade: continuar no infinito
   victory --> menu: encerrar
@@ -110,10 +113,11 @@ stateDiagram-v2
 
 | Estado | Atualiza | Desenha |
 |---|---|---|
-| `menu` | botões, compra de desbloqueios | título, fragmentos, desbloqueios, aviso de save |
-| `classSelect` | botões | cartões das classes, com cadeado se bloqueada |
+| `menu` | botões | título, progresso, fragmentos, aviso de save |
+| `unlocks` | compra de desbloqueios | fragmentos e desbloqueios |
+| `classSelect` | botões | cartões das classes, com cadeado se bloqueada; dificuldade, depois da primeira vitória |
 | `playing` | `stepWorld`, câmera, `run.time` | mundo e HUD |
-| `upgrade` | botões ou teclas 1–3 | mundo parado, 3 cartões |
+| `upgrade` | botões ou teclas 1–3 | mundo parado, 3 cartões, troca de cartas |
 | `shop` | botões | mundo parado, itens, essência |
 | `pause` | botões | mundo parado, menu |
 | `death` | botões e a animação do corpo | mundo parado, o que matou, tempo, andar, o que dá para desbloquear |

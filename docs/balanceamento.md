@@ -1,5 +1,23 @@
 # Balanceamento
 
+## Tarefa 25: progressão permanente e dificuldades (aplicado)
+
+Vitórias do bot bom com **todos** os desbloqueios no máximo, em 300 seeds por linha (10001 a 10300; margem de uns 6
+pontos). Sem nenhum desbloqueio, na normal, são 21% e 17% (seeds 9001 a 9300).
+
+| Dificuldade | Espadachim | Maga | Tempo de combate na vitória |
+|---|---|---|---|
+| Normal | 99% | 96% | 13 a 15 min |
+| 1 | 88% | 90% | 14 a 16 min |
+| 2 | 63% | 69% | 15 a 17 min |
+| 3 | 35% | 47% | 16 a 19 min |
+| 4 | 15% | 28% | 16 a 19 min |
+| 5 | 7% | 17% | 17 a 18 min |
+
+Quem compra tudo passa pela normal quase sem risco; as dificuldades devolvem o desafio. O bot não troca cartas, então
+o peso de Segunda Olhada não aparece aqui. Compras parciais e o bot médio não foram medidos.
+Repetir: `node tools/sim/run.mjs --skill bom --meta tudo --difficulty 3`. Dados: `tools/sim/resultados/progressao-25-*.json`.
+
 ## Tarefa 24: melhorias com efeito próprio (aplicado)
 
 "Antes" são as seeds 7001 a 7400 na versão anterior. "Agora" repete essas seeds e soma uma conferência em outras 400

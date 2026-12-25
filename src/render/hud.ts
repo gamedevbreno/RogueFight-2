@@ -1,6 +1,6 @@
 import { isMusicOn, isMuted } from "../audio/sfx";
 import { worldToScreen } from "../core/camera";
-import { DEATH_SCENE, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
+import { DEATH_SCENE, DIFFICULTY_DAMAGE, DIFFICULTY_HP, MAX_DIFFICULTY, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
 import type { AnimState, ClassId, GameState, Rarity, RunSummary, UiAction, UiButton } from "../core/types";
 import { META_UNLOCKS, UPGRADES, isClassUnlocked } from "../progression/upgrades";
 import { drawSprite, type SpriteId } from "./sprites";
@@ -30,6 +30,20 @@ function button(x: number, y: number, w: number, h: number, label: string, actio
   return { rect: { x, y, w, h }, label, action, enabled };
 }
 
+function buyable(save: State["save"], def: (typeof META_UNLOCKS)[number]): boolean {
+  return (save.unlocks[def.id] ?? 0) < def.maxLevel && save.fragments >= def.cost;
+}
+
+function difficultyName(level: number): string {
+  return level === 0 ? "Normal" : "Dificuldade " + level;
+}
+
+/** Até três nomes; a lista inteira não caberia na linha. */
+function names(defs: RunSummary["affordable"]): string {
+  const shown = defs.slice(0, 3).map(d => d.name).join("  •  ");
+  return defs.length > 3 ? shown + "  e mais " + (defs.length - 3) : shown;
+}
+
 /** A loja não cobra por uma cura sem efeito. */
 function canHeal({ world }: State): boolean {
   return world !== null && world.player.hp < world.player.maxHp;
@@ -49,12 +63,16 @@ export function layoutButtons(state: State): UiButton[] {
       buttons.push(button(177, 484, 350, 64, "Jogar", { type: "openClassSelect" }));
       buttons.push(button(1090, 34, 130, 42, "Som", { type: "toggleMute" }));
       buttons.push(button(950, 34, 130, 42, "Música", { type: "toggleMusic" }));
-      const step = Math.min(100, 410 / META_UNLOCKS.length);
+      buttons.push(button(700, 545, 490, 64, "Desbloqueios", { type: "openUnlocks" }));
+      break;
+    }
+    case "unlocks": {
+      const rows = Math.ceil(META_UNLOCKS.length / 2), step = Math.min(90, 450 / rows);
       META_UNLOCKS.forEach((def, i) => {
-        const level = save.unlocks[def.id] ?? 0;
-        buttons.push(button(700, 198 + i * step, 490, step - 10, def.name,
-          { type: "buyUnlock", id: def.id }, level < def.maxLevel && save.fragments >= def.cost));
+        buttons.push(button(76 + 574 * Math.floor(i / rows), 142 + (i % rows) * step, 554, step - 12, def.name,
+          { type: "buyUnlock", id: def.id }, buyable(save, def)));
       });
+      buttons.push(button(525, 622, 230, 54, "Voltar", { type: "toMenu" }));
       break;
     }
     case "classSelect": {
@@ -63,7 +81,14 @@ export function layoutButtons(state: State): UiButton[] {
         buttons.push(button(206 + i * 450, 176, 418, 374, classes[id].name,
           { type: "startRun", classId: id }, isClassUnlocked(save, id)));
       });
-      buttons.push(button(525, 597, 230, 54, "Voltar", { type: "toMenu" }));
+      // Quem ainda não venceu só tem a normal: sem nada a escolher, sem seletor.
+      const choosing = save.maxDifficulty > 0;
+      buttons.push(button(choosing ? 206 : 525, 597, 230, 54, "Voltar", { type: "toMenu" }));
+      if (choosing) {
+        const { difficulty } = save;
+        buttons.push(button(560, 597, 54, 54, "−", { type: "setDifficulty", level: difficulty - 1 }, difficulty > 0));
+        buttons.push(button(1020, 597, 54, 54, "+", { type: "setDifficulty", level: difficulty + 1 }, difficulty < save.maxDifficulty));
+      }
       break;
     }
     case "upgrade":
@@ -83,6 +108,9 @@ export function layoutButtons(state: State): UiButton[] {
           buttons.push(button(x, 208, step - 20, 330, item.type === "heal" ? "Cura" : item.upgrade.name,
             { type: "buyItem", index: i }, available && !item.sold && (run?.essence ?? 0) >= item.cost));
         }
+      }
+      if (screen.id === "upgrade" && screen.rerolls > 0) {
+        buttons.push(button(490, 570, 300, 50, "Trocar cartas", { type: "rerollOffers" }));
       }
       if (screen.id === "shop") buttons.push(button(490, 585, 300, 56, "Seguir viagem", { type: "leaveShop" }));
       break;
@@ -368,6 +396,11 @@ function heading(c: Ctx, eyebrow: string, title: string, y: number, color = GOLD
   text(c, title, 640, y, TITLE, WHITE);
 }
 
+function playtime(total: number): string {
+  const minutes = Math.floor(total / 60);
+  return minutes < 60 ? minutes + " min" : Math.floor(minutes / 60) + "h" + String(minutes % 60).padStart(2, "0");
+}
+
 function menu(c: Ctx, state: State): void {
   sky(c);
   crest(c, 352, 198, 1.03, GOLD);
@@ -380,8 +413,29 @@ function menu(c: Ctx, state: State): void {
   text(c, "II", 233, 0, HERO, GOLD);
   c.restore();
   plate(c, 670, 99, 550, 532, "#0a1629f5", "#517088");
-  text(c, "Desbloqueios", 701, 142, LARGE, WHITE, "left");
-  text(c, "PERMANENTES", 702, 172, SMALL, GRAY, "left");
+  const { save } = state;
+  text(c, "Sua jornada", 701, 142, LARGE, WHITE, "left");
+  text(c, "PROGRESSO", 702, 172, SMALL, GRAY, "left");
+  const ids: ClassId[] = ["swordsman", "mage"];
+  ids.forEach((id, i) => {
+    const x = 830 + 230 * i, color = id === "mage" ? MINT : GOLD;
+    if (!hasSprite(c, id)) return crest(c, x, 280, 0.55, color, id === "mage");
+    stage(c, x, 350, 2, color);
+    if (isClassUnlocked(save, id)) portrait(c, id, x, 350, 2);
+    else silhouette(c, id, x, 350, 2, "#070d18");
+  });
+  c.fillStyle = "#384961"; c.fillRect(700, 400, 490, 1);
+  const facts = [
+    ["MELHOR ANDAR", String(save.bestFloor)], ["PARTIDAS", String(save.runsPlayed)],
+    ["TEMPO", playtime(save.totalTime)], ["DIFICULDADE", save.maxDifficulty === 0 ? "Normal" : save.maxDifficulty + " / " + MAX_DIFFICULTY],
+  ];
+  facts.forEach(([name, value], i) => {
+    text(c, name!, 761 + 123 * i, 430, SMALL, GRAY);
+    text(c, value!, 761 + 123 * i, 464, MEDIUM, WHITE, "center", 115);
+  });
+  const ready = META_UNLOCKS.filter(def => buyable(save, def)).length;
+  text(c, ready === 0 ? "Vença andares para ganhar fragmentos." : ready === 1 ? "1 desbloqueio disponível" : ready + " desbloqueios disponíveis",
+    945, 515, LABEL, ready ? MINT : GRAY);
   gem(c, 1027, 149, 11, GOLD);
   text(c, state.save.fragments + " fragmentos", 1190, 149, MEDIUM, GOLD, "right", 145);
   if (state.saveWarning) {
@@ -419,9 +473,14 @@ function plural(n: number): string {
   return n === 1 ? "Falta 1 fragmento" : "Faltam " + n + " fragmentos";
 }
 
+/** Só aparece fora da normal. */
+function difficultyTag({ run }: State): string {
+  return run && run.difficulty > 0 ? "     •     DIFICULDADE " + run.difficulty : "";
+}
+
 function defeat(c: Ctx, state: State, r: RunSummary): void {
   plate(c, 256, 72, 768, 580, "#0e1c31", RED);
-  heading(c, "FIM DA PARTIDA", "Derrota", 149, RED);
+  heading(c, "FIM DA PARTIDA" + difficultyTag(state), "Derrota", 149, RED);
   plate(c, 334, 187, 612, 112, INK, r.killedBy ? "#854453" : "#466277");
   if (r.killedBy) killer(c, state, r.killedBy);
   else {
@@ -438,7 +497,7 @@ function defeat(c: Ctx, state: State, r: RunSummary): void {
     if ((unlocks[def.id] ?? 0) >= def.maxLevel || def.cost <= fragments) continue;
     if (!next || def.cost < next.cost) next = def;
   }
-  const ready = r.affordable.map(a => a.name).join("  •  ");
+  const ready = names(r.affordable);
   let y = ready && next ? 420 : 445;
   if (ready) {
     text(c, "DESBLOQUEIOS DISPONÍVEIS", 640, y, SMALL, MINT);
@@ -459,9 +518,10 @@ function victory(c: Ctx, state: State, r: RunSummary): void {
     stage(c, 385, 316, 2.8, GOLD);
     portrait(c, id, 385, 316, 3);
   } else crest(c, 385, 210, 0.75, id === "mage" ? MINT : GOLD, id === "mage");
-  text(c, "CHEFÃO DERROTADO", 740, 112, LABEL, GOLD);
+  text(c, "CHEFÃO DERROTADO" + difficultyTag(state), 740, 112, LABEL, GOLD);
   text(c, "Vitória", 740, 163, TITLE);
-  text(c, "Você venceu os vinte andares.", 740, 210, BODY, GRAY);
+  if (r.newDifficulty === null) text(c, "Você venceu os vinte andares.", 740, 210, BODY, GRAY);
+  else text(c, "Dificuldade " + r.newDifficulty + " liberada!", 740, 210, MEDIUM, MINT);
   stats(c, r, 566, 256, 116);
 
   c.fillStyle = "#384961"; c.fillRect(288, 341, 704, 1);
@@ -476,7 +536,7 @@ function victory(c: Ctx, state: State, r: RunSummary): void {
     gem(c, x + 16, y, 7, rarityColor[u.rarity]);
     text(c, u.name + "  ×" + state.run!.upgrades[u.id], x + 32, y, LABEL, WHITE, "left", 196);
   });
-  const ready = r.affordable.map(a => a.name).join("  •  ");
+  const ready = names(r.affordable);
   if (ready) text(c, "Já pode desbloquear: " + ready, 640, 537, SMALL, MINT, "center", 704);
 }
 
@@ -486,6 +546,20 @@ function backdrop(c: Ctx, state: State): void {
   if (s.id === "classSelect") {
     sky(c);
     heading(c, "NOVA PARTIDA", "Escolha sua classe", 112);
+    const { difficulty, maxDifficulty } = state.save;
+    if (maxDifficulty === 0) return text(c, "Vença o andar 20 para liberar novas dificuldades.", 640, 680, BODY, GRAY);
+    text(c, difficultyName(difficulty), 817, 612, MEDIUM, difficulty > 0 ? GOLD : WHITE);
+    text(c, difficulty === 0 ? "O desafio original" : "Inimigos: +" + Math.round(100 * DIFFICULTY_HP * difficulty) + "% de vida, +" +
+      Math.round(100 * DIFFICULTY_DAMAGE * difficulty) + "% de dano. Chefes pagam mais.", 817, 640, SMALL, GRAY, "center", 390);
+    return;
+  }
+  if (s.id === "unlocks") {
+    sky(c);
+    c.fillStyle = "#050d1b99";
+    c.fillRect(0, 0, W, H);
+    text(c, "Desbloqueios", 76, 84, TITLE, WHITE, "left");
+    gem(c, 1010, 86, 13, GOLD);
+    text(c, state.save.fragments + " fragmentos", 1204, 86, LARGE, GOLD, "right", 178);
     return;
   }
   c.fillStyle = "#050d1bd6";
@@ -493,15 +567,15 @@ function backdrop(c: Ctx, state: State): void {
   const floor = "ANDAR " + state.run?.floor;
   switch (s.id) {
     case "upgrade":
-      heading(c, floor + " CONCLUÍDO", "Escolha uma melhoria", 126);
-      text(c, state.pad ? "Escolha com o direcional e confirme com A." : "Clique em uma carta ou pressione 1, 2 ou 3.", 640, 608, BODY, GRAY);
+      heading(c, s.start ? "HERANÇA" : floor + " CONCLUÍDO", "Escolha uma melhoria", 126);
+      text(c, state.pad ? "Escolha com o direcional e confirme com A." : "Clique em uma carta ou pressione 1, 2 ou 3.", 640, s.rerolls > 0 ? 650 : 608, BODY, GRAY);
       break;
     case "shop":
       heading(c, floor + "     •     " + state.run?.essence + " DE ESSÊNCIA", "Loja", 126, MINT);
       break;
     case "pause":
       plate(c, 413, 116, 454, 474, "#0e1c31", "#52708a");
-      heading(c, floor + "     •     " + time(state.run?.time ?? 0), "Pausa", 222);
+      heading(c, floor + difficultyTag(state) + "     •     " + time(state.run?.time ?? 0), "Pausa", 222);
       text(c, "Desistir encerra a partida.", 640, 542, BODY, GRAY);
       break;
     case "death": defeat(c, state, s.summary); break;
