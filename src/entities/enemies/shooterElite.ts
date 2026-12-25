@@ -9,7 +9,7 @@ const SPEED = 145;
 const SEPARATION = 160;
 const KEEP_MIN = 240;
 const KEEP_MAX = 340;
-const SHOT = { tag: "shooterElite.burst", damage: 11, knockback: 100, speed: 300, radius: 8, life: 3 };
+const SHOT = { tag: "shooterElite.burst", damage: 9, knockback: 100, speed: 300, radius: 8, life: 3 };
 const SHOT_RANGE = 380;
 const FAN_STEP = (16 * Math.PI) / 180;    // entre dois projéteis vizinhos
 const FAN: readonly number[] = [-FAN_STEP, 0, FAN_STEP];
@@ -18,7 +18,7 @@ const AIM_ARC = 2 * FAN_STEP + (6 * Math.PI) / 180;
 const AIM_RANGE = 420;
 const AIM_TIME = 0.7;
 /** Tempo livre entre rajadas. A primeira também é sorteada. */
-const COOLDOWN = 1.5;
+const COOLDOWN = 2;
 const COOLDOWN_JITTER = 0.6;
 const RECOVER_TIME = 0.4;
 

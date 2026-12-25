@@ -1,5 +1,38 @@
 # Balanceamento
 
+## Tarefa 21: chefes e Atirador elite (aplicado)
+
+O usuário terminou a run sem morrer. Os dois chefes caíam em cerca de 15 s e o mini-chefe quase não acertava ninguém.
+
+| Ajuste | Antes | Agora |
+|---|---|---|
+| Mini-chefe: vida base | 450 | 1000 |
+| Mini-chefe: aviso da pancada | 0,9 s | 0,6 s |
+| Mini-chefe: aviso da investida | 0,9 s | 0,65 s |
+| Mini-chefe: pausa após atacar | 1 s | 0,7 s |
+| Mini-chefe: tempo entre investidas | 3 s | 2 s |
+| Chefão: vida base | 800 | 1600 |
+| Chefão: dano da chuva | 14 | 11 |
+| Atirador elite: dano por projétil | 11 | 9 |
+| Atirador elite: intervalo entre rajadas | 1,5 s | 2 s |
+
+Medido em 400 seeds novas (5001 a 5400), que não serviram para escolher os números. Margem de uns 5 pontos.
+
+| Bot bom | Espadachim antes | Espadachim agora | Maga antes | Maga agora |
+|---|---|---|---|---|
+| Vitórias | 28% | 26% | 61% | 40% |
+| Morrem no andar 9 (de quem chega) | 53% | 30% | 9% | 6% |
+| Morrem no chefão | 27% | 57% | 27% | 54% |
+| Tempo no andar do mini-chefe | 14 s | 29 s | 11 s | 25 s |
+| Tempo no andar do chefão | 19 s | 31 s | 17 s | 27 s |
+
+Com o bot médio, as vitórias vão de 12% para 4% (espadachim) e de 54% para 34% (maga): 88% dos espadachins que
+chegam ao chefão perdem. Para quem joga como esse bot, o chefão pode ter ficado duro demais com o espadachim.
+O mini-chefe continua leve para o bot bom (0,01 e 0,05 vida de dano).
+
+Os números de vida e dano valem também no modo infinito, que não foi simulado.
+Dados: `tools/sim/resultados/chefes-21-*.json`.
+
 ## Tarefa 20: maga (aplicado)
 
 Jogando, o usuário achou o espadachim bom e a maga forte demais. Só a maga mudou; inimigos, chefes e
@@ -26,7 +59,8 @@ Dados: `tools/sim/resultados/maga-20-medio.json`.
 
 ## Tarefa 09: proposta geral
 
-**Situação: não aplicada.** As medidas abaixo são de antes da tarefa 20.
+**Situação: aplicada em parte**, com outros números, nas tarefas 20 e 21. A vida do espadachim não mudou.
+As medidas abaixo são de antes delas.
 
 ## Resumo
 
@@ -123,5 +157,4 @@ node tools/sim/run.mjs --out tools/sim/resultados/antes-medio.json
 node tools/sim/run.mjs --variant tools/sim/variantes/proposta.json --out tools/sim/resultados/proposta-medio.json
 ```
 
-O primeiro comando mede o jogo atual. A variante só se aplica ao código anterior à tarefa 20, que mudou o dano e a
-vida da maga.
+O primeiro comando mede o jogo atual. A variante só se aplica ao código anterior às tarefas 20 e 21.

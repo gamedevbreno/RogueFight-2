@@ -4,7 +4,7 @@ import { dist, enemyWorld, hitsOnPlayer, shotsIn, spawn, step, stepUntil, ticks 
 
 describe.each([
   { kind: "shooter", aim: 0.65, shots: 1, tag: "shooter.shot", damage: 9 },
-  { kind: "shooterElite", aim: 0.7, shots: 3, tag: "shooterElite.burst", damage: 11 },
+  { kind: "shooterElite", aim: 0.7, shots: 3, tag: "shooterElite.burst", damage: 9 },
 ])("$kind", ({ kind, aim, shots, tag, damage }) => {
   it("dado jogador parado, aproxima-se ou recua até a faixa e fica nela", () => {
     for (const x of [300, 950]) {
