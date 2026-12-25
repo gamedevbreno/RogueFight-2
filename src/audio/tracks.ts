@@ -152,17 +152,18 @@ export const TRACKS: Record<TrackId, Track> = {
 /** Volume da trilha com o combate parado, em fração do normal. */
 export const QUIET = 0.45;
 
-/** O que tocar em cada tela. `floor` é o tipo do andar atual, ou null fora de uma run. */
-export function musicFor(screen: Screen["id"], floor: FloorKind | null): { track: TrackId; level: number } {
+/** O que tocar em cada tela. `floor` é o tipo do andar atual, ou null fora de uma run; `cleared`, se ele já foi limpo. */
+export function musicFor(screen: Screen["id"], floor: FloorKind | null, cleared = false): { track: TrackId; level: number } {
+  const calm = { track: "floor", level: QUIET } as const;
   const combat: TrackId = floor === "miniboss" || floor === "boss" ? "boss" : "floor";
   switch (screen) {
     case "menu":
     case "classSelect": return { track: "menu", level: 1 };
-    case "playing": return { track: combat, level: 1 };
-    case "pause": return { track: combat, level: QUIET };
+    case "playing": return cleared ? calm : { track: combat, level: 1 };
+    case "pause": return cleared ? calm : { track: combat, level: QUIET };
     // O chefe já caiu: a trilha dele não volta aqui, nem depois da vitória no modo infinito.
     case "upgrade":
-    case "shop": return { track: "floor", level: QUIET };
+    case "shop": return calm;
     case "death": return { track: "defeat", level: 1 };
     case "victory": return { track: "victory", level: 1 };
   }

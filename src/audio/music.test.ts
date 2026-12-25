@@ -96,6 +96,14 @@ describe("escolha da trilha", () => {
   ])("%s no andar %s toca %s com volume %d", (screen, floor, track, level) => {
     expect(musicFor(screen, floor)).toEqual({ track, level });
   });
+
+  it.each<FloorKind>(["normal", "miniboss", "boss"])("andar %s limpo acalma, inclusive na pausa", (floor) => {
+    for (const screen of ["playing", "pause"] as const) {
+      expect(musicFor(screen, floor, true)).toEqual({ track: "floor", level: QUIET });
+    }
+    expect(musicFor("death", floor, true).track).toBe("defeat");
+    expect(musicFor("victory", floor, true).track).toBe("victory");
+  });
 });
 
 describe("partituras", () => {
@@ -188,6 +196,15 @@ describe("agendamento", () => {
 });
 
 describe("transições", () => {
+  it("o chefe cai com a tela ainda em combate: a trilha dele sai", () => {
+    sfx.unlockAudio();
+    play(1, "playing", "boss");
+    const old = ctx.buses[0]!;
+    for (let i = 0; i < 70; i++) { music.updateMusic("playing", "boss", true); ctx.advance(FRAME); }
+    expect(old.outputs).toHaveLength(0);
+    expect(ctx.buses.map((b) => b.gain.targets)).toEqual([[QUIET]]);
+  });
+
   it("muda só o volume entre combate, pausa e melhoria do mesmo andar", () => {
     sfx.unlockAudio();
     play(1, "playing", "normal");

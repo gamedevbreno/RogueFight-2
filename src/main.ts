@@ -125,7 +125,8 @@ const loop = createLoop({
   },
   render(fraction) {
     fitIfNeeded();
-    updateMusic(state.screen.id, state.world?.arena.kind ?? null); // aqui, e não em update, para seguir sem foco
+    // Aqui, e não em update, para a música seguir sem foco.
+    updateMusic(state.screen.id, state.world?.arena.kind ?? null, (state.world?.clearedAt ?? null) !== null);
     // Com o mundo parado o acumulador continua girando: interpolar faria tudo vibrar atrás do menu.
     const alpha = state.screen.id === "playing" ? fraction : 1;
     ctx.setTransform(canvas.width / VIEW_WIDTH, 0, 0, canvas.height / VIEW_HEIGHT, 0, 0);
