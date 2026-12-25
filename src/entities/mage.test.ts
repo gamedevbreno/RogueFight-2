@@ -36,7 +36,7 @@ function explosion(world: World) {
 describe("Maga", () => {
   it("começa com vida e mana cheias e usa o movimento da base", () => {
     const world = setup();
-    expect(world.player).toMatchObject({ classId: "mage", hp: 70, maxHp: 70, mana: 100 });
+    expect(world.player).toMatchObject({ classId: "mage", hp: 60, maxHp: 60, mana: 100 });
     expect(world.player.radius).toBeLessThanOrEqual(20);
     for (let i = 0; i < 6; i++) tick(world, { move: v(1, 0) });
     expect(world.player.vel).toEqual(v(260, 0));
@@ -77,7 +77,7 @@ describe("tiro básico", () => {
     const shot = shots(world)[0]!;
     expect(shot).toMatchObject({
       sourceId: player.id, sourceKind: "mage", team: "player", tag: "mage.basic", kind: "projectile",
-      pos: player.pos, vel: v(-540, 720), amount: 24, radius: 6, knockback: 45, bounces: 1, pierce: 0,
+      pos: player.pos, vel: v(-540, 720), amount: 20, radius: 6, knockback: 45, bounces: 1, pierce: 0,
     });
     expect(shot.pos).not.toBe(player.pos);
     expect(player.mana).toBe(0);
@@ -125,10 +125,10 @@ describe("tiro básico", () => {
     }
   });
 
-  it.each([[1, 18], [2, 9]])("ataque segurado respeita a cadência com attackSpeedMul %i", (speed, ticks) => {
+  it.each([[1, 24], [2, 12]])("ataque segurado respeita a cadência com attackSpeedMul %i", (speed, ticks) => {
     const world = setup({ attackSpeedMul: speed });
     tick(world, { attack: true });
-    expect(world.player.attackCooldown).toBeCloseTo(0.3 / speed);
+    expect(world.player.attackCooldown).toBeCloseTo(0.4 / speed);
     for (let i = 1; i < ticks; i++) {
       tick(world, { attack: true });
       expect(world.commands).toHaveLength(0);
@@ -144,7 +144,7 @@ describe("tiro básico", () => {
       damageMul: 2, areaMul: 1.5, knockbackMul: 3, projectileBounces: 4, projectilePierce: 2,
     });
     tick(world, { attack: true, ability: true });
-    expect(shots(world)[0]).toMatchObject({ amount: 48, radius: 9, knockback: 135, bounces: 4, pierce: 2 });
+    expect(shots(world)[0]).toMatchObject({ amount: 40, radius: 9, knockback: 135, bounces: 4, pierce: 2 });
     expect(explosion(world)).toMatchObject({ amount: 180, shape: { radius: 210 }, knockback: 1020 });
     expect(world.player.anim).toEqual({ name: "ability", time: 0 });
   });
@@ -159,8 +159,8 @@ describe("mana e explosão", () => {
     tick(world, { attack: true });
     expect(spawnProjectile(world, shots(world)[0]!)).toBe(true);
     updateProjectiles(world, gridOf(world), 0.1);
-    expect(first.hp).toBe(76);
-    expect(second.hp).toBe(76);
+    expect(first.hp).toBe(80);
+    expect(second.hp).toBe(80);
     expect(eventsOf(world, "hit")).toHaveLength(2);
     expect(world.player.mana).toBe(0);
     tick(world);
@@ -175,7 +175,7 @@ describe("mana e explosão", () => {
     player.mana = 123;
     const damage = {
       kind: "projectile" as const, sourceKind: "mage", sourceId: player.id, tag: "mage.basic",
-      amount: 24, targetId: 2,
+      amount: 20, targetId: 2,
     };
     const hit = { type: "hit" as const, damage, killed: false, pos: v(1100, 1000) };
     world.events.push(
@@ -209,7 +209,7 @@ describe("mana e explosão", () => {
     tick(world, { ability: true });
     expect(explosion(world).sourceId).toBe(17);
     expect(world.player.mana).toBe(0);
-    expect(world.player.attackCooldown).toBeCloseTo(0.3 - FIXED_DT);
+    expect(world.player.attackCooldown).toBeCloseTo(0.4 - FIXED_DT);
   });
 
   it.each([[1, 300], [0.5, 150]])("só cobra nos usos válidos com abilityCooldownMul %s", (mul, ticks) => {

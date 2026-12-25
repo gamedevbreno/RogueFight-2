@@ -1,6 +1,32 @@
-# Balanceamento (tarefa 09)
+# Balanceamento
 
-**Situação: proposta aguardando aprovação.** Nenhum número do jogo mudou ainda.
+## Tarefa 20: maga (aplicado)
+
+Jogando, o usuário achou o espadachim bom e a maga forte demais. Só a maga mudou; inimigos, chefes e
+espadachim ficaram como estavam.
+
+| Maga | Antes | Agora |
+|---|---|---|
+| Dano do tiro básico | 24 | 20 |
+| Intervalo entre tiros | 0,3 s | 0,4 s |
+| Vida | 70 | 60 |
+
+O dano por segundo do tiro cai de 80 para 50, abaixo dos cortes do espadachim (78), que precisa chegar perto.
+Reduzir só a explosão (90 para 60) deixava 83,2% de vitórias, e só a mana por acerto (5 para 3), 85,0%:
+a força vinha do tiro. Por isso explosão e mana não mudaram.
+
+| Vitórias da maga | Antes | Agora |
+|---|---|---|
+| Bot médio, 1.000 runs | 83,6% | 47,0% |
+| Bot bom, 500 runs | 92,0% | 60,0% |
+
+Em 500 seeds novas, o bot médio vence 51,4%. O espadachim continua com 12,3% (médio) e 22,0% (bom), então pelo
+bot a maga ainda é a classe mais fácil. O bot joga mal de perto; quanto ainda falta reduzir se decide jogando.
+Dados: `tools/sim/resultados/maga-20-medio.json`.
+
+## Tarefa 09: proposta geral
+
+**Situação: não aplicada.** As medidas abaixo são de antes da tarefa 20.
 
 ## Resumo
 
@@ -97,4 +123,5 @@ node tools/sim/run.mjs --out tools/sim/resultados/antes-medio.json
 node tools/sim/run.mjs --variant tools/sim/variantes/proposta.json --out tools/sim/resultados/proposta-medio.json
 ```
 
-Depois de aplicar a proposta em `src/`, o primeiro comando mede o jogo novo, e a variante deixa de se aplicar.
+O primeiro comando mede o jogo atual. A variante só se aplica ao código anterior à tarefa 20, que mudou o dano e a
+vida da maga.

@@ -56,13 +56,13 @@ describe("enterFloor", () => {
   it("começa cheio e, depois, mantém hp, mana, id do jogador e a sequência de ids", () => {
     const run = createRun(1, "mage");
     const first = enterFloor(run, emptySave(), null);
-    expect([first.player.hp, first.player.mana]).toEqual([70, 100]);
+    expect([first.player.hp, first.player.mana]).toEqual([60, 100]);
     first.player.hp = 12.5;
     first.player.mana = 31;
     first.nextId = 900;
     run.floor = 2;
     const second = enterFloor(run, emptySave(), first);
-    expect([second.player.hp, second.player.mana, second.player.maxHp]).toEqual([12.5, 31, 70]);
+    expect([second.player.hp, second.player.mana, second.player.maxHp]).toEqual([12.5, 31, 60]);
     expect(second.player.id).toBe(first.player.id);
     expect(Math.min(...second.enemies.map((e) => e.id))).toBe(900);
     expect(second.clearedAt).toBeNull();
