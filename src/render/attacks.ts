@@ -3,8 +3,8 @@ import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
 
 export type AttackId =
   | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
-  | "volley" | "punch" | "meteor"
-  | "feather" | "bolt" | "arrow" | "shard" | "flame" | "portal";
+  | "volley" | "punch" | "meteor" | "soulblast"
+  | "feather" | "bolt" | "arrow" | "shard" | "flame" | "soul" | "portal";
 
 /** `unit` = medida do quadro, em px, que equivale ao raio ou alcance do ataque. */
 interface AttackAnim { fps: number; loop: boolean; unit: number; pivot: Vec2; frames: Rect[] }
@@ -43,10 +43,11 @@ export function isCharge(z: Readonly<AreaZone>): boolean {
   return z.telegraphShape?.type === "line";
 }
 
-/** Golpes do jogador com modelo próprio. Os outros são escolhidos pela forma. */
+/** Golpes com modelo próprio. Os outros são escolhidos pela forma. */
 const OWN: Readonly<Record<string, AttackId>> = {
   "archer.rain": "volley", "fighter.punch1": "punch", "fighter.punch2": "punch", "fighter.punch3": "punch",
   "fighter.flurry": "punch", "fighter.meteor": "meteor", "fighter.aftershock": "meteor",
+  "bombardier.blast": "soulblast", "colossus.skull": "soulblast", "lich.soul": "soulblast",
 };
 
 /** Varreduras largas, de meia-volta ou quase. */

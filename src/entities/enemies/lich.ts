@@ -34,8 +34,7 @@ const CROSS_WIDTH = 58;
 const CROSS_DELAY = 0.75;
 const STAR_GAP = 0.55;
 
-const SOUL = { tag: "lich.soul", damage: 17, knockback: 200 };
-const SOUL_RADIUS = 78;
+const SOUL = { tag: "lich.soul", damage: 17, knockback: 200, radius: 78, mouth: 105, release: 0.3 };
 const SOUL_DELAYS: readonly number[] = [0.8, 1.1, 1.4, 1.7];
 const SOUL_CAST = 0.7;
 
@@ -59,7 +58,7 @@ function phaseFor(e: Enemy): number {
 
 function startVolley(e: Enemy, world: World): void {
   startTelegraph(e, circleShape(e, RING_WARNING_RADIUS), RING_WARNING);
-  requestBombard(e, world, SOUL, SOUL_RADIUS, SOUL_DELAYS[0]!, 0);
+  requestBombard(e, world, SOUL, SOUL_DELAYS[0]!, 0);
   enterState(e, "ring", "ability");
 }
 
@@ -93,7 +92,7 @@ function attack(e: Enemy, world: World, phase: number): void {
     return;
   }
   if (step % 2 === 1) {
-    SOUL_DELAYS.forEach((delay, i) => requestBombard(e, world, SOUL, SOUL_RADIUS, delay, i * 0.35));
+    SOUL_DELAYS.forEach((delay, i) => requestBombard(e, world, SOUL, delay, i * 0.35, i));
     world.commands.push({ type: "sfx", name: "shoot" });
     enterState(e, "soul", "ability");
     return;

@@ -37,6 +37,7 @@ MINT = ("#0f6f86", "#38e0c8", "#eafff8")
 VIOLET = ("#5a1f8f", "#c65cff", "#ffe3ff")
 GREEN = ("#2f6b34", "#9be04f", "#f2ffd0")
 CORAL = ("#a83226", "#ff8f5a", "#fff0c0")
+SOULS = ("#0f6b4a", "#3fe08f", "#e6ffd8")
 STONE = ("#4b4656", "#8d8794", "#cfc8c4")
 
 
@@ -217,7 +218,7 @@ def spin(t):
     return m
 
 
-def explosion(t, colors, crystals):
+def explosion(t, colors, crystals, smoke=("#3a1a2c", "#7d2a33", "#c8541c")):
     m = Model()
     rnd = random.Random(7)
     grow, fade = ease(clamp(t / 0.45)), 1 - clamp((t - 0.4) / 0.6)
@@ -239,7 +240,6 @@ def explosion(t, colors, crystals):
         if crystals:
             m.crystal(p, (math.cos(a), math.sin(a), 0.75), size * 2.5, size * 0.5, colors[1] if i % 3 else colors[2])
         else:
-            smoke = ("#3a1a2c", "#7d2a33", "#c8541c")
             burning = t < 0.5 or i % 2
             m.puff(p[0] * 0.92, p[1] * 0.92, up, size * 1.25, colors if burning else smoke, 40 if burning else 32)
     if t < 0.6:
@@ -428,6 +428,25 @@ def flame(t):
     return m
 
 
+def soul(t):
+    """Alma em chamas: caveira que voa de frente para +X, com a cauda de fogo atrás."""
+    m = Model()
+    lick = math.sin(TAU * t)
+    for g, z, c in ((2.5, -12, (INK,) * 3), (0, -8, SOULS)):
+        for k, (y, l) in enumerate(((8, 38 + 5 * lick), (-8, 38 - 5 * lick), (0, 52 + 3 * lick))):
+            m.blade((6, y * 0.6), (-l - g * 2, y * 1.1 + 2 * lick), 15 + g * 2, c[0] if k < 2 else c[1], z + k * 0.5, 0.3)
+    m.blade((4, 0), (-34 + 3 * lick, -lick), 11, SOULS[2], -5, 0.3)
+    m.ball((0, 0, -40), 14.5, INK)
+    m.ball((0, 0, 0), 12, SOULS[2])
+    m.ball((8, 0, 0), 7.5, SOULS[2], (1, 1.1, 1))
+    for s in (1, -1):
+        m.ball((3, s * 5, 22), 3.6, "#0b3a2c", (1.15, 0.95, 0.2))
+    m.blade((10, 0), (7, 0), 3, "#0b3a2c", 26, 0.5)
+    for y in (-3.5, 0, 3.5):
+        m.blade((16, y), (11.5, y), 1.8, "#0b3a2c", 26, 0.5)
+    return m
+
+
 def punch(t):
     """Punho que dispara de um lado e estoura na borda do alcance. O jogo espelha o soco do outro braço."""
     m = Model()
@@ -512,6 +531,8 @@ def build():
         "feather": (cycle(4, lambda t: arrow(t, ("#c07a3a", GREEN[2], GREEN[1], "#6fbf45"), GREEN)), 16, True, 12, 1),
         "punch": (frames(5, lambda t: punch(0.2 + 0.8 * t)), 28, False, 100, 0.85),
         "volley": (frames(6, lambda t: volley(0.3 + 0.68 * t)), 24, False, 118, 1.0),
+        "soulblast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, SOULS, False, ("#123a35", "#1c6b55", "#2fae7a"))), 24, False, 118, 0.8),
+        "soul": (cycle(4, soul), 14, True, 12, 1.5),
         "meteor": (frames(10, lambda t: slam(0.26 + 0.69 * t, CORAL[1], "#ffd9a0")), 22, False, 118, 1.1),
     }
 

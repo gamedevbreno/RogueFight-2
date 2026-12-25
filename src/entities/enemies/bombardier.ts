@@ -9,8 +9,7 @@ const SPEED = 100;
 const SEPARATION = 130;
 const KEEP_MIN = 280;
 const KEEP_MAX = 430;
-const BLAST = { tag: "bombardier.blast", damage: 14, knockback: 220 };
-const BLAST_RADIUS = 72;
+const BLAST = { tag: "bombardier.blast", damage: 14, knockback: 220, radius: 72, mouth: 62, release: 0.33 };
 const FIRST_DELAY = 0.95;
 const SECOND_DELAY = 1.3;
 const LEAD = 0.9;                         // segundos à frente, no segundo tiro
@@ -41,8 +40,8 @@ export const BOMBARDIER: EnemyDef = {
     const d = distance(e.pos, target);
     if (ready && d <= KEEP_MAX) {
       stop(e);
-      requestBombard(e, world, BLAST, BLAST_RADIUS, FIRST_DELAY, 0);
-      requestBombard(e, world, BLAST, BLAST_RADIUS, SECOND_DELAY, LEAD);
+      requestBombard(e, world, BLAST, FIRST_DELAY, 0);
+      requestBombard(e, world, BLAST, SECOND_DELAY, LEAD, 1);
       world.commands.push({ type: "sfx", name: "shoot" });
       mem.shot = COOLDOWN + world.rng.next() * COOLDOWN_JITTER;
       enterState(e, "cast", "attack");

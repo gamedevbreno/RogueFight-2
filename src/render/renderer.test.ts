@@ -403,3 +403,30 @@ describe("controle", () => {
     expect(strokes(state).some((p) => p.some((s) => s[0] === "A" && s[1] === x && s[2] === y && s[3] === 11))).toBe(true);
   });
 });
+
+describe("bomba no ar", () => {
+  const SOUL = "#4fe39a"; // sem atlas, a bomba é um círculo
+  const bombAt = (elapsed: number) => {
+    const state = demoState("playing");
+    state.world!.zones = [{
+      team: "enemy", sourceId: 2, sourceKind: "bombardier", kind: "explosion", tag: "bombardier.blast", amount: 1, knockback: 0,
+      shape: { type: "circle", center: { x: 900, y: 500 }, radius: 72 }, delay: 1, active: 0, elapsed,
+      followSource: false, cancelOnSourceDeath: true, hitIds: [], launch: { from: { x: 500, y: 500 }, height: 60, at: 0.3 },
+    }];
+    const c = new FakeCanvas();
+    render(state, c as unknown as CanvasRenderingContext2D, 1);
+    const arc = c.paths.find((p) => p.color === SOUL)?.path.find((s) => s[0] === "A");
+    return arc ? { x: arc[1]!, y: arc[2]! } : null;
+  };
+
+  it("sai da boca de quem lança, sobe em arco e chega ao alvo no instante do dano", () => {
+    expect(bombAt(0.2)).toBeNull();
+    const start = bombAt(0.3)!, middle = bombAt(0.65)!, end = bombAt(0.999)!;
+    expect(start.x).toBeCloseTo(500);
+    expect(start.y).toBeCloseTo(440);
+    expect(middle.x).toBeCloseTo(700);
+    expect(middle.y).toBeLessThan(start.y - 80);
+    expect(Math.hypot(end.x - 900, end.y - 500)).toBeLessThan(5);
+    expect(bombAt(1)).toBeNull();
+  });
+});

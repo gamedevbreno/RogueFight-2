@@ -369,16 +369,31 @@ export function requestGround(enemy: Enemy, world: World, attack: AttackNumbers,
   requestArea(enemy, world, attack, shape, delay, { followSource: false });
 }
 
-/** Círculo no chão, `ahead` segundos à frente do jogador se ele mantiver o rumo. 0 = onde ele está. */
+export interface BombardNumbers extends AttackNumbers {
+  radius: number;
+  mouth: number;           // altura de onde a bomba sai, em px
+  release: number;         // segundos até a pose de lançar
+}
+
+/** Entre uma bomba e a próxima do mesmo lançamento. */
+const BOMB_GAP = 0.09;
+
+/**
+ * Bomba lançada por cima das paredes, `ahead` segundos à frente do jogador se ele mantiver o rumo. 0 = onde ele está.
+ * `index` = ordem no lançamento.
+ */
 export function requestBombard(
-  enemy: Enemy, world: World, attack: AttackNumbers, radius: number, delay: number, ahead: number,
+  enemy: Enemy, world: World, attack: BombardNumbers, delay: number, ahead: number, index = 0,
 ): void {
   const { pos, vel } = world.player;
   const { width, height } = world.arena;
   const center = {
     x: Math.max(0, Math.min(width, pos.x + vel.x * ahead)), y: Math.max(0, Math.min(height, pos.y + vel.y * ahead)),
   };
-  requestGround(enemy, world, attack, { type: "circle", center, radius }, delay);
+  requestArea(enemy, world, attack, { type: "circle", center, radius: attack.radius }, delay, {
+    kind: "explosion", followSource: false,
+    launch: { from: { x: enemy.pos.x, y: enemy.pos.y }, height: attack.mouth, at: attack.release + BOMB_GAP * index },
+  });
 }
 
 /** Duas faixas cruzadas no chão, com o centro no jogador. `angle` em radianos. */
