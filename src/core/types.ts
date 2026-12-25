@@ -256,6 +256,7 @@ export interface World {
   tick: number;
   time: number;            // segundos no andar
   nextId: number;
+  difficulty: number;      // da run; vale também para os invocados
   rng: Rng;                // única fonte de acaso da simulação
   arena: Arena;
   clearedAt: number | null; // `time` em que o andar ficou limpo; a melhoria abre em seguida
@@ -294,7 +295,11 @@ export interface MetaUnlockDef {
     | { type: "class"; classId: ClassId }
     | { type: "pool" }
     | { type: "maxHp"; perLevel: number }
-    | { type: "dashCharge"; perLevel: number };
+    | { type: "dashCharge"; perLevel: number }
+    | { type: "essence"; perLevel: number }   // essência no começo da run
+    | { type: "reroll"; perLevel: number }    // trocas de cartas por escolha
+    | { type: "startCard" }                   // escolha de melhoria antes do andar 1
+    | { type: "ward"; perLevel: number };
 }
 
 export type ShopItem =
@@ -308,6 +313,8 @@ export interface SaveData {
   bestFloor: number;
   runsPlayed: number;
   totalTime: number;
+  difficulty: number;                     // escolhida para a próxima run
+  maxDifficulty: number;                  // a mais alta liberada; 0 = só a normal
 }
 
 export interface LoadResult { data: SaveData; warning: string | null }
@@ -318,6 +325,7 @@ export interface RunState {
   classId: ClassId;
   floor: number;           // começa em 1
   endless: boolean;
+  difficulty: number;      // 0 = normal
   time: number;            // só conta em "playing"
   essence: number;
   fragmentsEarned: number;
@@ -333,13 +341,15 @@ export interface RunSummary {
   fragmentsEarned: number;
   killedBy: { name: string; kind: DamageKind } | null; // null = vitória ou desistência
   affordable: readonly MetaUnlockDef[];   // o que já dá para desbloquear
+  newDifficulty: number | null;           // liberada por esta vitória
 }
 
 export type Screen =
   | { id: "menu" }
+  | { id: "unlocks" }
   | { id: "classSelect" }
   | { id: "playing" }
-  | { id: "upgrade"; offers: readonly UpgradeDef[] }
+  | { id: "upgrade"; offers: readonly UpgradeDef[]; rerolls: number; start: boolean } // start = antes do andar 1
   | { id: "shop"; items: ShopItem[] }
   | { id: "pause" }
   | { id: "death"; summary: RunSummary }
@@ -352,7 +362,7 @@ export interface GameState {
   screen: Screen;
   save: SaveData;
   saveWarning: string | null;
-  run: RunState | null;    // null em menu e classSelect
+  run: RunState | null;    // null em menu, unlocks e classSelect
   world: World | null;     // idem
   camera: Camera;
   pad: PadUi | null;       // null = teclado e mouse; só game/ altera
@@ -361,9 +371,12 @@ export interface GameState {
 // ───────────── Interface ─────────────
 export type UiAction =
   | { type: "openClassSelect" }
+  | { type: "openUnlocks" }
+  | { type: "setDifficulty"; level: number }
   | { type: "startRun"; classId: ClassId }
   | { type: "buyUnlock"; id: string }
   | { type: "pickUpgrade"; index: number }
+  | { type: "rerollOffers" }
   | { type: "buyItem"; index: number }
   | { type: "leaveShop" }
   | { type: "resume" }

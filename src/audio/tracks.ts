@@ -158,6 +158,7 @@ export function musicFor(screen: Screen["id"], floor: FloorKind | null, cleared 
   const combat: TrackId = floor === "miniboss" || floor === "boss" ? "boss" : "floor";
   switch (screen) {
     case "menu":
+    case "unlocks":
     case "classSelect": return { track: "menu", level: 1 };
     case "playing": return cleared ? calm : { track: combat, level: 1 };
     case "pause": return cleared ? calm : { track: combat, level: QUIET };

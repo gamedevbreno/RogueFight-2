@@ -2,6 +2,7 @@
 //
 // Fora desta pasta, importe os tipos sempre daqui, nunca do arquivo de cada um: behaviors.ts depende
 // deste registro, e entrar no ciclo por um arquivo de tipo leria a definição antes de ela existir.
+import { DIFFICULTY_DAMAGE, DIFFICULTY_HP } from "../../core/constants";
 import type { Enemy, EnemyDef, EnemyKind, Vec2 } from "../../core/types";
 import { BANSHEE } from "./banshee";
 import { BOMBARDIER } from "./bombardier";
@@ -55,10 +56,12 @@ export function getEnemyDef(kind: EnemyKind): EnemyDef {
   throw new Error(`Inimigo desconhecido: "${kind}"`);
 }
 
-/** Aplica a escala de vida e dano do andar. */
-export function createEnemy(def: EnemyDef, id: number, pos: Readonly<Vec2>, floor: number, summonerId: number | null): Enemy {
+/** Aplica a escala de vida e dano do andar e da dificuldade. */
+export function createEnemy(
+  def: EnemyDef, id: number, pos: Readonly<Vec2>, floor: number, summonerId: number | null, difficulty = 0,
+): Enemy {
   if (!Number.isInteger(floor) || floor < 1) throw new RangeError(`createEnemy: andar inválido (${floor})`);
-  const maxHp = Math.round(def.baseHp * (1 + HP_PER_FLOOR * (floor - 1)));
+  const maxHp = Math.round(def.baseHp * (1 + HP_PER_FLOOR * (floor - 1)) * (1 + DIFFICULTY_HP * difficulty));
   return {
     id,
     pos: { x: pos.x, y: pos.y },
@@ -75,7 +78,7 @@ export function createEnemy(def: EnemyDef, id: number, pos: Readonly<Vec2>, floo
     anim: { name: "idle", time: 0 },
     kind: def.kind,
     rank: def.rank,
-    damageMul: 1 + DAMAGE_PER_FLOOR * (floor - 1),
+    damageMul: (1 + DAMAGE_PER_FLOOR * (floor - 1)) * (1 + DIFFICULTY_DAMAGE * difficulty),
     summonerId,
     telegraph: null,
     visual: def.visual,

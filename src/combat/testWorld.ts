@@ -39,7 +39,7 @@ export function testPlayer(pos: Vec2): Player {
 /** Jogador com id 1 em (1000, 1000); pool pequeno, para os testes o encherem. */
 export function testWorld(obstacles: Rect[] = [], poolSize = 8): World {
   return {
-    tick: 0, time: 0, nextId: 2, rng: { next: () => 0, int: (min) => min, pick: (items) => items[0]! },
+    tick: 0, time: 0, difficulty: 0, nextId: 2, rng: { next: () => 0, int: (min) => min, pick: (items) => items[0]! },
     arena: testArena(obstacles), clearedAt: null, portal: null, waves: { waves: [], releasing: false, spawned: 0 }, player: testPlayer(v(1000, 1000)), enemies: [],
     projectiles: createProjectilePool(poolSize), zones: [], commands: [], events: [],
   };

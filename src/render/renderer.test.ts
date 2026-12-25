@@ -66,7 +66,8 @@ function draw(state: GameState, alpha = 1): FakeCanvas {
 }
 
 const actions: Record<Screen["id"], UiAction["type"][]> = {
-  menu: ["openClassSelect", "toggleMute", "toggleMusic", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock"],
+  menu: ["openClassSelect", "toggleMute", "toggleMusic", "openUnlocks"],
+  unlocks: ["buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock", "toMenu"],
   classSelect: ["startRun", "startRun", "toMenu"],
   playing: [],
   pause: ["resume", "toggleMute", "toggleMusic", "abandonRun"],
@@ -103,7 +104,7 @@ describe("telas", () => {
   });
 
   it("usa fragmentos, nível máximo e desbloqueio da classe", () => {
-    const state = demoState("menu");
+    const state = demoState("unlocks");
     const options = () => layoutButtons(state).filter(b => b.action.type === "buyUnlock").map(b => b.enabled);
     expect(options()).toEqual([true, false, true, false, true]);
     state.save.fragments = 9;
@@ -112,6 +113,28 @@ describe("telas", () => {
     expect(layoutButtons(state).map(b => b.enabled)).toEqual([true, false, true]);
     state.save.unlocks.mage = 1;
     expect(layoutButtons(state)[1]!.enabled).toBe(true);
+  });
+
+  it("a dificuldade só aparece depois da primeira vitória, dentro do que foi liberado", () => {
+    const state = demoState("classSelect");
+    const levels = () => layoutButtons(state).flatMap(b => (b.action.type === "setDifficulty" ? [[b.action.level, b.enabled]] : []));
+    expect(levels()).toEqual([]);
+    expect(draw(state).texts).toContain("Vença o andar 20 para liberar novas dificuldades.");
+    state.save.maxDifficulty = 2;
+    expect(levels()).toEqual([[-1, false], [1, true]]);
+    state.save.difficulty = 2;
+    expect(levels()).toEqual([[1, true], [3, false]]);
+    const { texts } = draw(state);
+    expect(texts).toContain("Dificuldade 2");
+    expect(texts).toContain("Inimigos: +30% de vida, +20% de dano. Chefes pagam mais.");
+  });
+
+  it("oferece a troca de cartas só enquanto resta alguma", () => {
+    const state = demoState("upgrade");
+    if (state.screen.id !== "upgrade") throw new Error(state.screen.id);
+    state.screen = { ...state.screen, rerolls: 1, start: true };
+    expect(layoutButtons(state).at(-1)!.action).toEqual({ type: "rerollOffers" });
+    expect(draw(state).texts).toContain("HERANÇA");
   });
 
   it("verifica preço, venda e limite de acúmulos da loja", () => {

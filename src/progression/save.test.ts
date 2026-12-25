@@ -16,6 +16,7 @@ const fail = (): never => { throw new Error("armazenamento bloqueado"); };
 
 const GOOD: SaveData = {
   version: 1, fragments: 42, unlocks: { class_mage: 1, max_hp: 3 }, bestFloor: 7, runsPlayed: 12, totalTime: 5321.5,
+  difficulty: 1, maxDifficulty: 2,
 };
 const withField = (patch: Record<string, unknown>): string => JSON.stringify({ ...GOOD, ...patch });
 
@@ -59,6 +60,8 @@ describe("loadSave", () => {
     ["desbloqueios nulos", withField({ unlocks: null })],
     ["desbloqueios em lista", withField({ unlocks: [1] })],
     ["nível em texto", withField({ unlocks: { class_mage: "1" } })],
+    ["dificuldade negativa", withField({ difficulty: -1 })],
+    ["dificuldade máxima em texto", withField({ maxDifficulty: "2" })],
     ["nível negativo", withField({ unlocks: { max_hp: -1 } })],
   ])("corrompido (%s): começa limpo com aviso", (_name, text) => {
     const { data, warning } = loadSave(memoryStore(text));
@@ -77,6 +80,16 @@ describe("loadSave", () => {
     const { data, warning } = loadSave(memoryStore(text));
     expect(data).toEqual({ ...GOOD, unlocks: { class_mage: 1, max_hp: 5 } });
     expect(warning).toBeTruthy();
+  });
+
+  it("save anterior às dificuldades continua valendo, e quem passou do andar 20 já libera a primeira", () => {
+    const old = (bestFloor: number) => loadSave(memoryStore(withField({ bestFloor, difficulty: undefined, maxDifficulty: undefined })));
+    expect(old(20)).toEqual({ data: { ...GOOD, bestFloor: 20, difficulty: 0, maxDifficulty: 0 }, warning: null });
+    expect(old(21).data).toMatchObject({ fragments: 42, difficulty: 0, maxDifficulty: 1 });
+  });
+
+  it("dificuldade escolhida nunca passa da liberada", () => {
+    expect(loadSave(memoryStore(withField({ difficulty: 9, maxDifficulty: 99 }))).data).toMatchObject({ difficulty: 5, maxDifficulty: 5 });
   });
 
   it("chave __proto__ no JSON não contamina o save", () => {

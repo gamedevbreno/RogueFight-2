@@ -179,6 +179,14 @@ export const UPGRADES: readonly UpgradeDef[] = [
     id: "arcane_echo", name: "Eco Arcano", rarity: "epic", maxStacks: 2, classes: MAGE_ONLY,
     description: "A explosão se repete em seguida com +60% do dano por pilha (soma).",
   }, add("blastEcho", 0.6)),
+  upgrade({
+    id: "blood_pact", name: "Pacto de Sangue", rarity: "rare", maxStacks: 2, requiresUnlock: "pool_catacomb",
+    description: "Por pilha: +1 de vida a cada dois abates (soma) e -15% de vida máxima (multiplica).",
+  }, add("killHeal", 0.5), mul("maxHp", 0.85)),
+  upgrade({
+    id: "death_gaze", name: "Olhar da Morte", rarity: "epic", maxStacks: 2, requiresUnlock: "pool_catacomb",
+    description: "Por pilha: +12% de crítico (soma) e +30% de dano em quem tem menos de 35% da vida (soma).",
+  }, add("critChance", 0.12), add("executeMul", 0.3)),
 ];
 
 // ───────────── Meta-progressão ─────────────
@@ -214,6 +222,31 @@ export const META_UNLOCKS: readonly MetaUnlockDef[] = [
     description: "Adiciona 2 upgrades ao sorteio: Passo Relâmpago e Maestria.",
     effect: { type: "pool" },
   },
+  {
+    id: "start_essence", name: "Bolsa de Viagem", cost: 10, maxLevel: 3,
+    description: "Começa toda run com +15 de essência por nível.",
+    effect: { type: "essence", perLevel: 15 },
+  },
+  {
+    id: "pool_catacomb", name: "Segredos da Catacumba", cost: 25, maxLevel: 1,
+    description: "Adiciona 2 upgrades ao sorteio: Pacto de Sangue e Olhar da Morte.",
+    effect: { type: "pool" },
+  },
+  {
+    id: "reroll", name: "Segunda Olhada", cost: 30, maxLevel: 1,
+    description: "Uma vez por escolha, troca as cartas oferecidas.",
+    effect: { type: "reroll", perLevel: 1 },
+  },
+  {
+    id: "start_card", name: "Herança", cost: 35, maxLevel: 1,
+    description: "Escolhe uma melhoria antes do primeiro andar.",
+    effect: { type: "startCard" },
+  },
+  {
+    id: "start_ward", name: "Amuleto da Alma", cost: 60, maxLevel: 1,
+    description: "Uma vez por run, sobrevive a um golpe fatal.",
+    effect: { type: "ward", perLevel: 1 },
+  },
 ];
 
 type Stacks = Readonly<Record<string, number>>;
@@ -228,6 +261,15 @@ function unlockLevel(save: Readonly<SaveData>, def: MetaUnlockDef): number {
   return countOf(save.unlocks, def.id, def.maxLevel);
 }
 
+/** Soma do que os desbloqueios deste tipo dão no nível atual. */
+export function metaBonus(save: Readonly<SaveData>, type: "essence" | "reroll"): number {
+  return META_UNLOCKS.reduce((sum, def) => (def.effect.type === type ? sum + def.effect.perLevel * unlockLevel(save, def) : sum), 0);
+}
+
+export function hasStartCard(save: Readonly<SaveData>): boolean {
+  return META_UNLOCKS.some((def) => def.effect.type === "startCard" && unlockLevel(save, def) > 0);
+}
+
 /**
  * Recalcula sempre a partir da base: base da classe -> meta -> upgrades, na ordem de UPGRADES.
  * Pilhas acima de `maxStacks` e ids desconhecidos são ignorados. `maxHp` sai inteiro.
@@ -238,6 +280,7 @@ export function computeStats(base: Readonly<PlayerStats>, save: Readonly<SaveDat
     const level = unlockLevel(save, def);
     if (def.effect.type === "maxHp") stats.maxHp += def.effect.perLevel * level;
     else if (def.effect.type === "dashCharge") stats.dashCharges += def.effect.perLevel * level;
+    else if (def.effect.type === "ward") stats.wards += def.effect.perLevel * level;
   }
   for (const def of UPGRADES) {
     const stacks = countOf(owned, def.id, def.maxStacks);

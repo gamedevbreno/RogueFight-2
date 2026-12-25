@@ -3,7 +3,7 @@ import { demoState } from "./demoState";
 import { render } from "./renderer";
 
 const screens: [Screen["id"] | "stress", string][] = [
-  ["menu", "Menu"], ["classSelect", "Classes"], ["playing", "Combate"],
+  ["menu", "Menu"], ["unlocks", "Desbloqueios"], ["classSelect", "Classes"], ["playing", "Combate"],
   ["upgrade", "Melhorias"], ["shop", "Loja"], ["pause", "Pausa"],
   ["death", "Morte"], ["victory", "Vitória"], ["stress", "300 entidades"],
 ];

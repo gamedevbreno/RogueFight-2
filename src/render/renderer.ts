@@ -530,7 +530,7 @@ export function render(state: Readonly<GameState>, ctx: CanvasRenderingContext2D
   ctx.save();
   ctx.fillStyle = INK;
   ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-  if (state.world && state.screen.id !== "menu" && state.screen.id !== "classSelect") {
+  if (state.world) {
     drawWorld(ctx, state.world, state.camera, alpha);
   }
   renderHud(state, ctx, alpha);

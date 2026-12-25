@@ -16,6 +16,11 @@ export const MINIBOSS_FLOOR = 5;
 export const BOSS_FLOOR = 10;
 /** Vencer o chefão deste andar é vencer a run; depois dele, só o modo infinito. */
 export const FINAL_FLOOR = 20;
+/** Dificuldades acima da normal (0). Vencer na mais alta liberada abre a seguinte. */
+export const MAX_DIFFICULTY = 5;
+/** Acréscimo por nível de dificuldade sobre a vida e o dano dos inimigos. */
+export const DIFFICULTY_HP = 0.15;
+export const DIFFICULTY_DAMAGE = 0.1;
 export const SHOP_EVERY = 3;
 /** Segundos entre o fim do andar e a tela seguinte; o portal do chefão leva o mesmo tempo para abrir. */
 export const FLOOR_CLEAR_DELAY = 0.9;

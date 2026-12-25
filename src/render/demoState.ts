@@ -110,19 +110,19 @@ function arena(stress: boolean, cleared: boolean, floor: number): World {
       ],
     },
     player, enemies: cleared ? [] : enemies, projectiles, zones: cleared ? [] : zones,
-    tick: 240, time: 4, nextId: 301, rng: createRng(32), clearedAt: cleared ? 3 : null, portal: null, waves: { waves: [], releasing: false, spawned: 0 }, commands: [], events: [],
+    tick: 240, time: 4, difficulty: 0, nextId: 301, rng: createRng(32), clearedAt: cleared ? 3 : null, portal: null, waves: { waves: [], releasing: false, spawned: 0 }, commands: [], events: [],
   };
 }
 
 export function demoState(id: Screen["id"], stress = false): GameState {
   const floor = id === "shop" ? 6 : id === "upgrade" ? 7 : 10;
   const summary: RunSummary = {
-    time: 758, floor, kills: 126, fragmentsEarned: 14, affordable: [demoUnlocks[0]!, demoUnlocks[2]!, demoUnlocks[4]!],
+    time: 758, floor, kills: 126, fragmentsEarned: 14, newDifficulty: null, affordable: [demoUnlocks[0]!, demoUnlocks[2]!, demoUnlocks[4]!],
     killedBy: id === "death" ? { name: "Guardião do abismo", kind: "melee" } : null,
   };
   let screen: Screen;
   switch (id) {
-    case "upgrade": screen = { id, offers: demoUpgrades }; break;
+    case "upgrade": screen = { id, offers: demoUpgrades, rerolls: 0, start: false }; break;
     case "shop":
       screen = { id, items: [
         { type: "upgrade", upgrade: demoUpgrades[2]!, cost: 45, sold: false },
@@ -133,12 +133,12 @@ export function demoState(id: Screen["id"], stress = false): GameState {
     case "death": case "victory": screen = { id, summary }; break;
     default: screen = { id };
   }
-  const inRun = id !== "menu" && id !== "classSelect";
+  const inRun = id !== "menu" && id !== "unlocks" && id !== "classSelect";
   return {
-    screen, save: { version: 1, fragments: 18, unlocks: { hp: 5 }, bestFloor: 10, runsPlayed: 24, totalTime: 3600 },
+    screen, save: { version: 1, fragments: 18, unlocks: { hp: 5 }, bestFloor: 10, runsPlayed: 24, totalTime: 3600, difficulty: 0, maxDifficulty: 0 },
     saveWarning: id === "menu" ? "Salvamento indisponível. O progresso vale só nesta sessão." : null,
     run: inRun ? {
-      seed: 32, classId: "mage", floor, endless: false, time: summary.time, essence: 84,
+      seed: 32, classId: "mage", floor, endless: false, difficulty: 0, time: summary.time, essence: 84,
       fragmentsEarned: summary.fragmentsEarned, kills: summary.kills, upgrades: id === "victory" ? { force: 3, echo: 1 } : {},
       lastHit: id === "death" ? {
         sourceId: 2, sourceKind: "boss", targetId: 1, amount: 20, kind: "melee", tag: "boss.slam",

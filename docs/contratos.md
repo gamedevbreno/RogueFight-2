@@ -55,7 +55,8 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Acaso**: a simulação usa só `world.rng` ou `createRng(deriveSeed(...))`. `Math.random` é permitido apenas em efeito visual ou sonoro.
 - **Música**: `src/main.ts` chama `updateMusic` a cada quadro com a tela, o `arena.kind` e se `clearedAt` já foi marcado; o áudio nunca recebe `GameState`. Partituras em `audio/tracks.ts`; o pior caso de uma trilha soma no máximo o pico de `hit`, para os golpes ficarem por cima.
 - **Preferências de áudio**: `AUDIO_KEY` guarda `volume`, `muted` e `music`; só `audio/sfx.ts` lê e grava. Campo ausente vale o padrão.
-- **Save**: versionado; versão desconhecida ou corrompida vira save limpo com aviso.
+- **Save**: versionado; versão desconhecida ou corrompida vira save limpo com aviso. Campo novo opcional na leitura não muda a versão.
+- **Dificuldade**: `World.difficulty` vem da run e entra em `createEnemy`, inclusive para invocados. `save.maxDifficulty` só sobe em `winRun`.
 - **Upgrades**: atributos sempre recalculados da base com `computeStats`, nunca acumulados sobre o valor atual.
 - **Melhorias com efeito**: as explosões saem de `entities/perks.ts`; crítico, execução, redução de dano e segunda chance, de `combat/damage.ts`. Só gasta `world.rng` quem tem a melhoria. `Player.wards` passa de um andar para o outro.
 - **Precisa mudar um contrato?** Pare e descreva o caso ao Arquiteto; não contorne com campo local.

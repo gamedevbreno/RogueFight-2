@@ -3,6 +3,7 @@ import { FIXED_DT } from "../../src/core/constants";
 import type { ClassId } from "../../src/core/types";
 import { createGame, dispatch, updateGame, type GameDeps } from "../../src/game/state";
 import { emptySave } from "../../src/progression/save";
+import { META_UNLOCKS } from "../../src/progression/upgrades";
 import { createBot, SKILLS, type SkillId } from "./bot";
 
 const TICK_LIMIT = 60 * 60 * 60;
@@ -28,9 +29,15 @@ const bump = (counts: Record<string, number>, key: string, by = 1): void => {
   counts[key] = (counts[key] ?? 0) + by;
 };
 
-export function simulateRun(seed: number, classId: ClassId, skill: SkillId): RunResult {
+/** `meta` = desbloqueios permanentes além da Maga, por id; "tudo" = todos no máximo. */
+export interface RunOptions { difficulty?: number; meta?: Record<string, number> | "tudo" }
+
+export function simulateRun(seed: number, classId: ClassId, skill: SkillId, { difficulty = 0, meta = {} }: RunOptions = {}): RunResult {
   const deps: GameDeps = { persist() {}, playSfx() {}, toggleMute() {}, toggleMusic() {}, newSeed: () => seed };
-  const state = createGame({ ...emptySave(), unlocks: { class_mage: 1 } }, null);
+  const state = createGame({
+    ...emptySave(), difficulty, maxDifficulty: difficulty,
+    unlocks: meta === "tudo" ? Object.fromEntries(META_UNLOCKS.map((m) => [m.id, m.maxLevel])) : { class_mage: 1, ...meta },
+  }, null);
   dispatch(state, { type: "openClassSelect" }, deps);
   dispatch(state, { type: "startRun", classId }, deps);
   const bot = createBot(seed, SKILLS[skill]);
