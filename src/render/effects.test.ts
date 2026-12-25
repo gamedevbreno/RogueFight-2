@@ -1,12 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIXED_DT as DT } from "../core/constants";
-import type { ClassId, DamageEvent, GameState, SimEvent, Vec2 } from "../core/types";
+import type { AreaZone, ClassId, DamageEvent, GameState, SimEvent, Vec2 } from "../core/types";
 import { botTick, fakeDeps, startGame } from "../game/testBot";
 import { demoState } from "./demoState";
 import {
   DAMAGE_COLOR, effects, FLASH_TIME, HURT_COLOR, isFlashing, MAX_NUMBERS, MAX_PARTICLES, NUMBER_TIME, resetEffects,
   SHAKE_BOSS, SHAKE_HURT, shakeOffset, updateEffects,
 } from "./effects";
+import { type AttackAtlas, type AttackId, registerAttackAtlas, strikeModel } from "./attacks";
 import { render } from "./renderer";
 
 const alive = (pool: readonly { left: number }[]): number => pool.filter((e) => e.left > 0).length;
@@ -42,6 +43,7 @@ function hit(targetId: number, pos: Vec2, amount = 12.4, killed = false): SimEve
 }
 
 beforeEach(() => resetEffects());
+afterEach(() => registerAttackAtlas(null, null));
 
 describe("leitura dos eventos", () => {
   it("acerto faz o inimigo brilhar por cerca de 0,08 s, com número e partículas na cor dele", () => {
@@ -273,5 +275,60 @@ describe("desenho", () => {
     expect(mine).toContain("number 77");
     expect(other).not.toContain("number 77");
     expect(JSON.stringify([effects.particles, effects.numbers, effects.ghosts])).toBe(before);
+  });
+});
+
+describe("modelos dos ataques", () => {
+  const ids: AttackId[] = [
+    "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame",
+  ];
+  const anim = { fps: 20, loop: false, unit: 100, pivot: { x: 0, y: 0 }, frames: [0, 1, 2, 3].map((i) => ({ x: i, y: 0, w: 1, h: 1 })) };
+  const atlas = { image: "", effects: Object.fromEntries(ids.map((id) => [id, anim])) } as unknown as AttackAtlas;
+  const zone = (over: Partial<AreaZone>): AreaZone => ({
+    team: "enemy", sourceId: 2, sourceKind: "chaser", kind: "melee", tag: "chaser.slash", amount: 1, knockback: 0,
+    shape: { type: "cone", origin: { x: 10, y: 20 }, dir: { x: 0, y: 1 }, arc: 1, range: 66 },
+    delay: 0.5, active: 0, elapsed: 0.5, followSource: true, cancelOnSourceDeath: true, hitIds: [], ...over,
+  });
+  const active = () => effects.strikes.filter((s) => s.left > 0);
+
+  it("escolhe o modelo pela forma, pelo tipo e pelo time", () => {
+    const circle = { type: "circle", center: { x: 0, y: 0 }, radius: 50 } as const;
+    expect(strikeModel(zone({}))).toBe("claw");
+    expect(strikeModel(zone({ tag: "boss.sweep" }))).toBe("sweep");
+    expect(strikeModel(zone({ team: "player" }))).toBe("slash");
+    expect(strikeModel(zone({ shape: circle }))).toBe("slam");
+    expect(strikeModel(zone({ shape: circle, team: "player" }))).toBe("spin");
+    expect(strikeModel(zone({ shape: circle, kind: "explosion" }))).toBe("blast");
+    expect(strikeModel(zone({ shape: circle, kind: "explosion", team: "player" }))).toBe("arcane");
+    const path = { type: "line", from: { x: 0, y: 0 }, to: { x: 9, y: 0 }, width: 5 } as const;
+    expect(strikeModel(zone({ shape: circle, telegraphShape: path }))).toBeNull();
+  });
+
+  it("nasce uma vez quando o dano começa, dura a animação e segue quem bateu", () => {
+    registerAttackAtlas(atlas, {} as CanvasImageSource);
+    const state = scene();
+    const foe = state.world!.enemies[0]!;
+    const z = zone({ sourceId: foe.id, elapsed: 0.5 });
+    state.world!.zones.push(z);
+    tick(state);
+    expect(active()).toHaveLength(0); // ainda é aviso
+    z.elapsed += DT;
+    tick(state);
+    expect(active()).toMatchObject([{ model: "claw", size: 66, hostile: true, x: foe.pos.x, y: foe.pos.y }]);
+    z.elapsed += DT;
+    foe.pos.x += 30;
+    tick(state);
+    expect(active()).toHaveLength(1);
+    expect(active()[0]!.x).toBe(foe.pos.x);
+    state.world!.zones.length = 0;
+    for (let i = 0; i < 14; i++) tick(state);
+    expect(active()).toHaveLength(0);
+  });
+
+  it("sem atlas não cria golpe: o renderer continua desenhando a forma", () => {
+    const state = scene();
+    state.world!.zones.push(zone({ elapsed: 0.5 + DT }));
+    tick(state);
+    expect(active()).toHaveLength(0);
   });
 });

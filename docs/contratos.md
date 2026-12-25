@@ -47,7 +47,8 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Foco do menu**: `GameState.pad.focus` é um índice em `layoutButtons`. Só `game/` o altera; volta ao primeiro botão habilitado a cada troca de tela. O render só destaca.
 - **Desconexão**: `pad.lost` abre a pausa em "playing" e é ignorado nas outras telas.
 - **Morte**: o mundo para e só `player.anim` avança; o painel de derrota aparece após `DEATH_SCENE`.
-- **Sprites**: `render/sprites.ts` guarda os atlas por `ClassId` ou `EnemyKind`; sem atlas, vale a forma geométrica.
+- **Sprites**: `render/sprites.ts` guarda os atlas por `ClassId` ou `EnemyKind`; sem atlas, vale a forma geométrica. São oito direções, múltiplas de 45°; a mira e o dano continuam em qualquer ângulo.
+- **Ataques**: `render/attacks.ts` escolhe o modelo pela forma, pelo tipo e pelo time da área, e pelo `tag` do projétil. Ataque inimigo novo já ganha um modelo; o aviso continua sendo a forma no chão, e golpe inimigo fica sob os personagens.
 - **Câmera**: passa da arena só em cima e embaixo, por `HUD_TOP` e `HUD_BOTTOM`; o HUD de combate cabe nessas faixas.
 - **Ondas**: `World.waves` guarda quem ainda vai entrar; só `game/` o usa.
 - **Acaso**: a simulação usa só `world.rng` ou `createRng(deriveSeed(...))`. `Math.random` é permitido apenas em efeito visual ou sonoro.

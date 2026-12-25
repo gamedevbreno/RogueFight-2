@@ -1,0 +1,509 @@
+"""
+Modela os ataques e gera public/sprites/attacks.png e .json. A cena fica em art/blender/ataques/ataques.blend.
+
+  blender -b --factory-startup --python-exit-code 1 --python tools/sprites/ataques.py
+
+Uma unidade do Blender é um pixel do atlas. Cada quadro é uma malha em sua própria célula, vista de
+cima por uma câmera ortográfica: um só render é o atlas inteiro. Ataques com direção apontam para +X e
+o jogo os gira. Explosão e pancada não giram; a altura delas é inclinada para o alto da tela, então o
+chão continua sendo um círculo exato e o volume aparece.
+
+`unit` é a medida do quadro que equivale ao tamanho do ataque no jogo: raio, alcance ou raio do projétil.
+"""
+import json
+import math
+import os
+import random
+import sys
+import tempfile
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, HERE)
+from atlas import read_png, write_png  # noqa: E402
+
+TAU = math.tau
+LIGHT = Vector((-0.45, 0.55, 0.7)).normalized()
+LEAN = 0.6          # quanto a altura sobe na tela nos ataques que não giram
+INK = "#2a1020"
+GOLD = ("#c8541c", "#ffb52e", "#fff3c4")
+FIRE = ("#b3202a", "#ff6a2b", "#ffe08a")
+CRIMSON = ("#7d0f2b", "#f0243f", "#ffc46b")
+MINT = ("#0f6f86", "#38e0c8", "#eafff8")
+VIOLET = ("#5a1f8f", "#c65cff", "#ffe3ff")
+STONE = ("#4b4656", "#8d8794", "#cfc8c4")
+
+
+def linear(color):
+    v = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in v]
+
+
+def ease(t):
+    return 1 - (1 - t) ** 3
+
+
+def clamp(t):
+    return min(1.0, max(0.0, t))
+
+
+class Model:
+    """Faces planas com cor própria. `toon` escurece a cor em três tons conforme a luz."""
+
+    def __init__(self):
+        self.verts, self.faces, self.colors = [], [], []
+
+    def face(self, points, color, toon=False):
+        points = [Vector(p) for p in points]
+        shade = 1.0
+        if toon:
+            normal = (points[1] - points[0]).cross(points[2] - points[0])
+            if normal.length > 0:
+                lit = normal.normalized().dot(LIGHT)
+                shade = 1.0 if lit > 0.6 else 0.72 if lit > 0.15 else 0.45
+        start = len(self.verts)
+        self.verts += points
+        self.faces.append(list(range(start, start + len(points))))
+        self.colors.append([c * shade for c in linear(color)])
+
+    def solid(self, bm_verts, bm_faces, matrix, color):
+        for f in bm_faces:
+            self.face([matrix @ bm_verts[i] for i in f], color, True)
+
+    # ── Peças ──
+    def crescent(self, a0, a1, radius, width, color, z, head=0.5, steps=40):
+        """Lâmina de luz com ponta fina nos dois lados. `head` é onde fica a parte larga."""
+        for i in range(steps):
+            points = []
+            for s in (i / steps, (i + 1) / steps):
+                fat = math.sin(math.pi * s ** (math.log(0.5) / math.log(head))) ** 0.85
+                a = a0 + (a1 - a0) * s
+                points.append((a, radius - width * fat))
+            (p, q), (r, s2) = points
+            self.face([(radius * math.cos(p), radius * math.sin(p), z), (q * math.cos(p), q * math.sin(p), z),
+                       (s2 * math.cos(r), s2 * math.sin(r), z), (radius * math.cos(r), radius * math.sin(r), z)], color)
+
+    def ring(self, radius, width, color, z, wobble=None, steps=72):
+        self.crescent_like(radius, width, color, z, wobble or (lambda a: 1), steps)
+
+    def crescent_like(self, radius, width, color, z, fat, steps):
+        for i in range(steps):
+            a, b = TAU * i / steps, TAU * (i + 1) / steps
+            ra, rb = radius - width * fat(a), radius - width * fat(b)
+            self.face([(radius * math.cos(a), radius * math.sin(a), z), (ra * math.cos(a), ra * math.sin(a), z),
+                       (rb * math.cos(b), rb * math.sin(b), z), (radius * math.cos(b), radius * math.sin(b), z)], color)
+
+    def star(self, points, inner, outer, color, z, turn=0.0, jitter=None):
+        rim = []
+        for i in range(points * 2):
+            a = turn + TAU * i / (points * 2)
+            r = outer * (jitter(i // 2) if jitter else 1) if i % 2 == 0 else inner
+            rim.append((r * math.cos(a), r * math.sin(a), z))
+        for i in range(len(rim)):
+            self.face([(0, 0, z), rim[i], rim[(i + 1) % len(rim)]], color)
+
+    def blade(self, start, end, width, color, z, belly=0.35):
+        """Risco com duas pontas entre dois pontos do plano."""
+        s, e = Vector((*start, z)), Vector((*end, z))
+        d = e - s
+        side = Vector((-d.y, d.x, 0)).normalized() * width / 2
+        middle = s + d * belly
+        self.face([s, middle - side, e, middle + side], color)
+
+    def ball(self, center, radius, color, stretch=(1, 1, 1), detail=2):
+        verts, faces = SPHERES[detail]
+        m = Matrix.Translation(center) @ Matrix.Diagonal((radius * stretch[0], radius * stretch[1], radius * stretch[2], 1))
+        self.solid(verts, faces, m, color)
+
+    def puff(self, x, y, height, size, colors, base=40, squash=0.92):
+        """Nuvem de desenho: três discos com a luz no alto. Cada cor tem sua camada, então as nuvens se fundem."""
+        lift = y + LEAN * height
+        for k, (scale, shift) in enumerate(((1, 0), (0.76, 0.14), (0.42, 0.3))):
+            z = base + k * 20 - y * 0.02
+            cx, cy, radius = x - shift * size * 0.6, lift + shift * size, size * scale
+            rim = [(cx + radius * math.cos(TAU * i / 28), cy + squash * radius * math.sin(TAU * i / 28) - LEAN * z, z) for i in range(28)]
+            self.face(rim, colors[k])
+
+    def rock(self, center, radius, color, seed):
+        rnd = random.Random(seed)
+        verts, faces = SPHERES[1]
+        m = Matrix.Translation(center) @ Matrix.Rotation(rnd.random() * TAU, 4, Vector((rnd.random(), rnd.random(), 1)))
+        rough = [v * radius * rnd.uniform(0.7, 1.2) for v in verts]
+        self.solid(rough, faces, m, color)
+
+    def crystal(self, center, direction, length, width, color, sides=5, belly=0.4):
+        """Dois cones unidos pela base; o maior aponta para `direction`."""
+        d = Vector(direction).normalized()
+        turn = Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+        m = Matrix.Translation(center) @ turn
+        low, high = m @ Vector((0, 0, -length * belly)), m @ Vector((0, 0, length * (1 - belly)))
+        rim = [m @ Vector((width * math.cos(TAU * i / sides), width * math.sin(TAU * i / sides), 0)) for i in range(sides)]
+        for i in range(sides):
+            a, b = rim[i], rim[(i + 1) % sides]
+            self.face([a, b, high], color, True)
+            self.face([b, a, low], color, True)
+
+    def lean(self):
+        self.verts = [Vector((v.x, v.y + LEAN * v.z, v.z)) for v in self.verts]
+        return self
+
+    def turned(self, angle):
+        m = Matrix.Rotation(angle, 4, "Z")
+        self.verts = [m @ v for v in self.verts]
+        return self
+
+
+def sphere(detail):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=detail, radius=1)
+    o = bpy.context.object
+    data = [v.co.copy() for v in o.data.vertices], [list(p.vertices) for p in o.data.polygons]
+    bpy.data.objects.remove(o)
+    return data
+
+
+# ───────────── Ataques ─────────────
+def arc_slash(t, colors, half, flames=False):
+    """O corte varre de um lado ao outro; a cauda alcança a ponta e ele some afinando."""
+    m = Model()
+    head = -half + 2 * half * ease(clamp(t / 0.6))
+    tail = -half + 2 * half * clamp((t - 0.4) / 0.6) ** 1.6 * 0.7
+    fade = 1 - clamp((t - 0.45) / 0.55) * 0.85
+    for width, reach, color, z in ((44, 100, colors[0], 0), (32, 98, colors[1], 2), (13, 96, colors[2], 4)):
+        m.crescent(tail, head, reach, width * fade, color, z, 0.62)
+    if flames:
+        for i in range(9):
+            s = (i + 0.5) / 9
+            a = tail + (head - tail) * s
+            size = 26 * math.sin(math.pi * s) * fade * (0.7 + 0.5 * (i % 2))
+            p = (74 * math.cos(a), 74 * math.sin(a))
+            m.blade(p, (p[0] - size * math.cos(a) + size * math.sin(a), p[1] - size * math.sin(a) - size * math.cos(a)), 13 * fade, colors[1], 1, 0.3)
+    for i in range(5):  # faíscas soltas na frente do corte
+        a = head - 0.16 * i - 0.05
+        r = 88 - 9 * (i % 3) + 8 * t
+        if a > tail and t > 0.15:
+            m.blade((r * math.cos(a), r * math.sin(a)), ((r + 1) * math.cos(a + 0.16), (r + 1) * math.sin(a + 0.16)), 5 * fade, colors[2], 6)
+    return m
+
+
+def claw(t, colors, half):
+    m = Model()
+    fade = 1 - clamp((t - 0.45) / 0.55) * 0.85
+    for k, reach in enumerate((99, 77, 55)):
+        d = clamp(t * 1.15 - 0.07 * k)
+        head = -half + 2 * half * ease(clamp(d / 0.55))
+        tail = -half + 2 * half * clamp((d - 0.4) / 0.6) ** 1.6 * 0.7
+        m.crescent(tail, head, reach, 19 * fade, colors[0], 0, 0.6, 28)
+        m.crescent(tail + 0.02, head, reach - 2, 13 * fade, colors[1], 2, 0.6, 28)
+        m.crescent(tail + 0.05, head, reach - 3, 5 * fade, colors[2], 4, 0.6, 28)
+    return m
+
+
+def spin(t):
+    m = Model()
+    head = TAU * 1.25 * ease(t) + 0.6
+    fade = 1 - clamp((t - 0.6) / 0.4) * 0.8
+    length = min(2.9, 1.0 + 6 * t) * (1 - 0.3 * clamp((t - 0.6) / 0.4))
+    for turn in (0, math.pi):
+        for width, reach, color, z in ((44, 120, GOLD[0], 0), (31, 118, GOLD[1], 2), (12, 116, GOLD[2], 4)):
+            m.crescent(turn + head - length, turn + head, reach, width * fade, color, z, 0.75)
+        m.crescent(turn + head - length * 0.8, turn + head - 0.5, 74, 11 * fade, GOLD[1], 1, 0.7)
+        m.crescent(turn + head - length * 0.6, turn + head - 0.7, 50, 6 * fade, GOLD[2], 1, 0.7)
+    return m
+
+
+def explosion(t, colors, crystals):
+    m = Model()
+    rnd = random.Random(7)
+    grow, fade = ease(clamp(t / 0.45)), 1 - clamp((t - 0.4) / 0.6)
+    wave = 118 * ease(clamp(t / 0.6))
+    if t < 0.95:
+        m.ring(wave + 2, 24 * fade + 3, colors[0], 0.1, lambda a: 0.8 + 0.2 * math.sin(9 * a))
+        m.ring(wave, 14 * fade + 2, colors[1], 0.2, lambda a: 0.8 + 0.2 * math.sin(9 * a))
+    if t < 0.45:
+        m.star(11, 46 * grow, 116 * grow, colors[1], 0.5, 0.2, lambda i: 0.75 + 0.25 * (i % 3) / 2)
+        m.star(11, 32 * grow, 88 * grow, colors[2], 0.8, 0.2, lambda i: 0.75 + 0.25 * (i % 3) / 2)
+    for i in range(16):
+        a, far = TAU * i / 16 + rnd.uniform(-0.15, 0.15), rnd.uniform(0.35, 0.86)
+        r = 118 * far * grow
+        up = rnd.uniform(18, 60) * math.sin(math.pi * clamp(t * 0.9 + 0.1))
+        size = rnd.uniform(17, 30) * (0.45 + grow * 0.75) * fade ** 0.7
+        p = (r * math.cos(a), r * math.sin(a), 6 + up)
+        if size < 2:
+            continue
+        if crystals:
+            m.crystal(p, (math.cos(a), math.sin(a), 0.75), size * 2.5, size * 0.5, colors[1] if i % 3 else colors[2])
+        else:
+            smoke = ("#3a1a2c", "#7d2a33", "#c8541c")
+            burning = t < 0.5 or i % 2
+            m.puff(p[0] * 0.92, p[1] * 0.92, up, size * 1.25, colors if burning else smoke, 40 if burning else 32)
+    if t < 0.6:
+        core = 44 * grow * (1 - clamp((t - 0.25) / 0.35))
+        if core > 2:
+            m.puff(0, -10, 40, core, (colors[1], colors[2], "#ffffff"), 100)
+    return m.lean()
+
+
+def slam(t):
+    m = Model()
+    rnd = random.Random(3)
+    grow, fade = ease(clamp(t / 0.35)), 1 - clamp((t - 0.45) / 0.55)
+    for i in range(9):  # rachaduras em brasa
+        a, r, x, y = TAU * i / 9 + rnd.uniform(-0.15, 0.15), 8.0, 0.0, 0.0
+        points = [(8 * math.cos(a), 8 * math.sin(a))]
+        for k in range(3):
+            r += 34 * grow
+            b = a + rnd.uniform(-0.2, 0.2)
+            points.append((r * math.cos(b), r * math.sin(b)))
+        for k in range(3):
+            w = (17 - 4.5 * k) * (0.25 + 0.75 * fade)
+            m.blade(points[k], points[k + 1], w, "#1d1320", 0.2, 0.3)
+            m.blade(points[k], points[k + 1], w * 0.45 * fade, FIRE[1], 0.4, 0.3)
+    wave = 118 * ease(clamp(t / 0.55))
+    m.ring(wave, 13 * fade + 2, "#e9d9bd", 0.1, lambda a: 0.7 + 0.3 * math.sin(13 * a))
+    for i in range(14):  # pedras que saltam no anel
+        a = TAU * i / 14 + rnd.uniform(-0.1, 0.1)
+        r = (0.5 + 0.38 * (i % 3) / 2) * 118 * (0.55 + 0.45 * grow)
+        size = rnd.uniform(9, 17) * (1 - clamp((t - 0.7) / 0.3))
+        up = rnd.uniform(30, 75) * math.sin(math.pi * clamp(t * 1.15))
+        if size > 1:
+            m.rock((r * math.cos(a), r * math.sin(a), 4 + up), size, STONE[1] if i % 2 else STONE[2], i)
+    for i in range(18):  # poeira
+        a = TAU * i / 18
+        size = rnd.uniform(8, 14) * math.sin(math.pi * clamp(0.15 + t * 0.85))
+        if size > 1:
+            m.puff(wave * 0.93 * math.cos(a), wave * 0.93 * math.sin(a), 4, size, ("#8f7f73", "#c9b79c", "#efe3cb"))
+    return m.lean()
+
+
+def rune(_):
+    """Círculo mágico no chão; o jogo o faz girar."""
+    m = Model()
+    for r, w, c in ((119, 5, MINT[1]), (108, 2.5, MINT[1]), (62, 3, MINT[1])):
+        m.ring(r, w, c, 0)
+    for k in range(2):
+        p = [(106 * math.cos(TAU * i / 3 + k * math.pi / 3), 106 * math.sin(TAU * i / 3 + k * math.pi / 3)) for i in range(3)]
+        for i in range(3):
+            a, b = Vector(p[i]), Vector(p[(i + 1) % 3])
+            side = (b - a).orthogonal().normalized() * 1.6
+            m.face([(*(a + side), 0), (*(a - side), 0), (*(b - side), 0), (*(b + side), 0)], MINT[1])
+    for i in range(6):
+        a = TAU * i / 6 + TAU / 12
+        c = Matrix.Rotation(a, 4, "Z")
+        for size, color, z in ((15, MINT[0], 1), (9, MINT[2], 2)):
+            m.face([c @ Vector(v) for v in ((85 - size, 0, z), (85, -size * 0.6, z), (85 + size, 0, z), (85, size * 0.6, z))], color)
+    m.star(4, 7, 30, MINT[1], 1)
+    m.star(4, 4, 18, MINT[2], 2)
+    return m
+
+
+def rush(t):
+    """Onda de choque da investida. A frente fica na borda do círculo de dano, a cauda para trás."""
+    m = Model()
+    beat = math.sin(TAU * t)
+    for width, reach, color, z in ((26, 47 + beat, CRIMSON[0], 0), (18, 45 + beat, FIRE[1], 2), (7, 43 + beat, FIRE[2], 4)):
+        m.crescent(-1.45, 1.45, reach, width, color, z)
+    rnd = random.Random(5)
+    for i in range(9):
+        y = -38 + 76 * i / 8
+        front = math.sqrt(max(0, 42 ** 2 - y * y)) * 0.4
+        length = 62 + 34 * ((rnd.random() + t) % 1) + (24 - abs(y) * 0.5)
+        m.blade((front, y), (front - length, y * 0.75), 9, CRIMSON[0], 0, 0.2)
+        m.blade((front, y), (front - length * 0.75, y * 0.8), 5, FIRE[1] if i % 2 else FIRE[2], 1, 0.2)
+    return m
+
+
+def tail(m, t, colors, half, length, seed):
+    rnd = random.Random(seed)
+    m.blade((4, 0), (-length, 0), half * 1.7, colors[0], -6, 0.12)
+    m.blade((4, 0), (-length * 0.72, 0), half * 1.0, colors[1], -5, 0.12)
+    for i in range(4):
+        phase = (rnd.random() + t) % 1
+        y = half * (0.9 if i % 2 else -0.9) * (1 - phase * 0.6)
+        x = -length * (0.2 + 0.75 * phase)
+        m.blade((x + 6, y), (x - 9, y), 4 * (1 - phase) + 1, colors[1] if i < 2 else colors[2], -4, 0.4)
+
+
+def outlined(draw, grow):
+    """Peça maior em tinta escura por baixo da peça clara: contorno legível sobre qualquer piso."""
+    m = Model()
+    draw(m, grow, True)
+    draw(m, 0, False)
+    return m
+
+
+def bolt(t):
+    def draw(m, g, ink):
+        base = -30 if ink else 0
+        for i in range(6):
+            a, b = TAU * (i + t) / 6, TAU * (i + 1 + t) / 6
+            w = 11 + g
+            p = (0, w * math.cos(a), base + w * math.sin(a))
+            q = (0, w * math.cos(b), base + w * math.sin(b))
+            m.face([p, q, (25 + g * 1.6, 0, base)], INK if ink else MINT[1] if i % 2 else MINT[2], not ink)
+            m.face([q, p, (-17 - g * 1.6, 0, base)], INK if ink else MINT[0] if i % 2 else MINT[1], not ink)
+    m = outlined(draw, 3)
+    m.blade((19, 0), (-8, 0), 6, "#ffffff", 14, 0.5)
+    tail(m, t, MINT, 11, 58, 2)
+    for i in range(3):
+        a = TAU * (i / 3 + t / 3)
+        m.crystal((-4 + 4 * math.cos(a), 15 * math.cos(a), 12 * math.sin(a)), (1, 0, 0), 13, 3, MINT[2], 4)
+    return m
+
+
+def arrow(t):
+    m = Model()
+    for g, z, ink in ((2.5, -2, True), (0, 0, False)):
+        shaft, tip, wing = (INK,) * 3 if ink else ("#8a4a22", FIRE[2], "#ff4a3a")
+        m.face([(-24 - g, -2.6 - g, z), (12, -2.6 - g, z), (12, 2.6 + g, z), (-24 - g, 2.6 + g, z)], shaft)
+        m.face([(27 + g * 2, 0, z + 1), (6 - g, 11 + g, z + 1), (11 - g, 0, z + 1)], tip)
+        m.face([(27 + g * 2, 0, z + 1), (11 - g, 0, z + 1), (6 - g, -11 - g, z + 1)], tip if ink else FIRE[1])
+        for s in (1, -1):
+            m.face([(-10 + g, 0, z), (-20, s * (9 + g), z), (-32 - g, s * (9 + g), z), (-25, 0, z)], wing)
+    tail(m, t, CRIMSON, 9, 62, 4)
+    return m
+
+
+def shard(t):
+    def draw(m, g, ink):
+        base = -30 if ink else 0
+        for i in range(4):
+            a, b = TAU * (i + t) / 4, TAU * (i + 1 + t) / 4
+            w = 11.5 + g
+            p, q = (-4, w * math.cos(a), base + w * math.sin(a)), (-4, w * math.cos(b), base + w * math.sin(b))
+            m.face([p, q, (30 + g * 1.8, 0, base)], INK if ink else VIOLET[1] if i % 2 else VIOLET[2], not ink)
+            m.face([q, p, (-15 - g * 1.6, 0, base)], INK if ink else VIOLET[0], not ink)
+    m = outlined(draw, 3)
+    m.blade((22, 0), (-6, 0), 5, "#ffffff", 14, 0.5)
+    tail(m, t, ("#a3123f", "#ff4f7a", VIOLET[2]), 10, 56, 6)
+    return m
+
+
+def flame(t):
+    """Lâmina curva em brasa da chuva do Senhor da Arena."""
+    m = Model()
+    for g, z, colors in ((2.5, -2, (INK, INK, INK)), (0, 0, CRIMSON)):
+        m.face([(29 + g * 2, 0, z), (6, 12 + g, z), (-16 - g, 8 + g, z), (-9, 0, z)], colors[1])
+        m.face([(29 + g * 2, 0, z), (-9, 0, z), (-16 - g, -8 - g, z), (6, -12 - g, z)], colors[0])
+    m.blade((24, 0), (-7, 0), 7, CRIMSON[2], 2, 0.5)
+    m.ball((-9, 0, 4), 5.5, CRIMSON[2])
+    lick = 4 * math.sin(TAU * t)
+    for y, l in ((7, 44 + lick), (-7, 44 - lick), (0, 62)):
+        m.blade((-6, y), (-l, y * 0.5 + lick * 0.4), 11, FIRE[1], -4, 0.25)
+        m.blade((-6, y), (-l * 0.7, y * 0.6), 5, FIRE[2], -3, 0.25)
+    return m
+
+
+def frames(count, draw):
+    return [draw(i / (count - 1)) for i in range(count)]
+
+
+def cycle(count, draw):
+    return [draw(i / count) for i in range(count)]
+
+
+def build():
+    half = math.radians(60)
+    return {
+        # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
+        "slash": (frames(7, lambda t: arc_slash(0.12 + 0.88 * t, GOLD, half)), 32, False, 100, 1.15),
+        "claw": (frames(7, lambda t: claw(0.12 + 0.88 * t, FIRE, math.radians(52))), 30, False, 100, 0.8),
+        "sweep": (frames(8, lambda t: arc_slash(0.12 + 0.88 * t, CRIMSON, math.radians(70), True)), 26, False, 100, 1.7),
+        "spin": (frames(9, lambda t: spin(0.05 + 0.95 * t)), 28, False, 120, 1.25),
+        "arcane": (frames(9, lambda t: explosion(0.26 + 0.69 * t, MINT, True)), 24, False, 118, 1.25),
+        "blast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, FIRE, False)), 24, False, 118, 1.0),
+        "slam": (frames(10, lambda t: slam(0.26 + 0.69 * t)), 22, False, 118, 1.45),
+        "rune": ([rune(0)], 1, True, 119, 1.25),
+        "rush": (cycle(4, rush), 20, True, 47, 1.15),
+        "bolt": (cycle(4, bolt), 20, True, 12, 1),
+        "arrow": (cycle(4, arrow), 16, True, 12, 1),
+        "shard": (cycle(4, shard), 20, True, 12, 1),
+        "flame": (cycle(4, flame), 16, True, 12, 1),
+    }
+
+
+# ───────────── Cena, render e atlas ─────────────
+bpy.ops.wm.read_factory_settings(use_empty=True)
+SPHERES = {d: sphere(d) for d in (1, 2)}
+scene = bpy.context.scene
+material = bpy.data.materials.new("Luz chapada")
+material.use_nodes = True
+nodes, links = material.node_tree.nodes, material.node_tree.links
+nodes.clear()
+attribute = nodes.new("ShaderNodeVertexColor")
+attribute.layer_name = "Cor"
+emission = nodes.new("ShaderNodeEmission")
+output = nodes.new("ShaderNodeOutputMaterial")
+links.new(attribute.outputs[0], emission.inputs[0])
+links.new(emission.outputs[0], output.inputs[0])
+
+GAP, WIDTH = 4, 3200
+effects = build()
+cells, x, y, row = [], 0, 0, 0
+info = {}
+for name, (models, fps, loop, unit, scale) in effects.items():
+    for m in models:
+        m.verts = [v * scale for v in m.verts]
+    unit = round(unit * scale, 2)
+    points = np.array([v[:2] for m in models for v in m.verts])
+    left, bottom = np.floor(points.min(0)).astype(int) - GAP
+    right, top = np.ceil(points.max(0)).astype(int) + GAP
+    w, h = int(right - left), int(top - bottom)
+    rects = []
+    for i, model in enumerate(models):
+        if x + w > WIDTH:
+            x, y, row = 0, y + row, 0
+        cells.append((f"{name} {i + 1}", model, x - left, -(y + top)))
+        rects.append({"x": x, "y": y, "w": w, "h": h})
+        x, row = x + w, max(row, h)
+    info[name] = {"fps": fps, "loop": loop, "unit": unit, "pivot": {"x": int(-left), "y": int(top)}, "frames": rects}
+height = y + row
+
+for name, model, ox, oy in cells:
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(model.verts, [], model.faces)
+    color = mesh.color_attributes.new("Cor", "FLOAT_COLOR", "CORNER")
+    data = np.ones((len(mesh.loops), 4), np.float32)
+    for polygon, rgb in zip(mesh.polygons, model.colors):
+        data[polygon.loop_start:polygon.loop_start + polygon.loop_total, :3] = rgb
+    color.data.foreach_set("color", data.ravel())
+    mesh.materials.append(material)
+    o = bpy.data.objects.new(name, mesh)
+    o.location = (ox, oy, 0)
+    scene.collection.objects.link(o)
+
+camera = bpy.data.objects.new("Câmera", bpy.data.cameras.new("Câmera"))
+camera.data.type = "ORTHO"
+camera.data.ortho_scale = max(WIDTH, height)
+camera.data.clip_end = 2000
+camera.location = (WIDTH / 2, -height / 2, 900)
+scene.collection.objects.link(camera)
+scene.camera = camera
+scene.render.engine = "CYCLES"
+scene.cycles.samples = 24
+scene.cycles.use_denoising = False
+scene.cycles.max_bounces = 0
+scene.render.resolution_x, scene.render.resolution_y = WIDTH, height
+scene.render.resolution_percentage = 100
+scene.render.film_transparent = True
+scene.view_settings.view_transform = "Standard"
+scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.color_mode = "RGBA"
+scene["arte"] = "Modelagem procedural original por Claude no Blender • sem assets externos"
+scene["origem"] = "tools/sprites/ataques.py"
+folder = os.path.join(ROOT, "art", "blender", "ataques")
+os.makedirs(folder, exist_ok=True)
+bpy.context.preferences.filepaths.save_version = 0
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "ataques.blend"), compress=True)
+temp = os.path.join(tempfile.mkdtemp(), "ataques.png")
+scene.render.filepath = temp
+bpy.ops.render.render(write_still=True)
+base = os.path.join(ROOT, "public", "sprites", "attacks")
+write_png(base + ".png", read_png(temp))
+with open(base + ".json", "w", encoding="utf-8", newline="\n") as f:
+    json.dump({"image": "attacks.png", "effects": info}, f, separators=(",", ":"))
+    f.write("\n")
+print("OK ataques", (WIDTH, height), "KB", os.path.getsize(base + ".png") // 1024)

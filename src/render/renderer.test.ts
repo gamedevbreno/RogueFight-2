@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { DEATH_SCENE } from "../core/constants";
-import type { GameState, Screen, SpriteAtlas, UiAction } from "../core/types";
+import type { GameState, Rect, Screen, SpriteAtlas, UiAction } from "../core/types";
 import { demoState } from "./demoState";
 import { layoutButtons } from "./hud";
 import { render } from "./renderer";
-import { registerSpriteAtlas } from "./sprites";
+import { registerSpriteAtlas, spriteDir } from "./sprites";
 
 vi.mock("../progression/upgrades", () => import("./demoProgression"));
 vi.mock("../audio/sfx", () => ({ isMuted: () => false }));
@@ -50,6 +50,9 @@ class FakeCanvas {
   closePath() {}
 }
 
+const everyDir = (frames: Rect[]) => ({
+  down: frames, downRight: frames, right: frames, upRight: frames, up: frames, upLeft: frames, left: frames, downLeft: frames,
+});
 function freeze(value: unknown): void {
   if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
   Object.freeze(value);
@@ -219,7 +222,7 @@ it("seleciona o quadro do atlas da classe e ancora no pivô dos pés", () => {
   p.classId = "swordsman";
   p.anim = { name: "walk", time: 0.15 };
   const frames = [{ x: 0, y: 0, w: 48, h: 60 }, { x: 48, y: 0, w: 48, h: 60 }];
-  const anim = { fps: 10, loop: true, frames: { right: frames, left: [], up: [], down: [] } };
+  const anim = { fps: 10, loop: true, frames: { ...everyDir([]), right: frames } };
   const atlas: SpriteAtlas = {
     image: "hero.png", pivot: { x: 22, y: 54 },
     anims: { walk: anim, idle: anim, attack: anim, dash: anim, death: anim, hurt: anim, ability: anim },
@@ -235,6 +238,15 @@ it("seleciona o quadro do atlas da classe e ancora no pivô dos pés", () => {
   foe.facing = { x: 1, y: 0 };
   registerSpriteAtlas(foe.kind, atlas, image);
   expect(draw(state).images).toContainEqual([image, 0, 0, 48, 60, -22, -54, 48, 60]);
+});
+
+it("escolhe a mais próxima das oito direções", () => {
+  const at = (degrees: number) => spriteDir({ x: Math.cos(degrees * Math.PI / 180), y: Math.sin(degrees * Math.PI / 180) });
+  expect([0, 45, 90, 135, 180, 225, 270, 315].map(at)).toEqual(
+    ["right", "downRight", "down", "downLeft", "left", "upLeft", "up", "upRight"]);
+  expect([-22, 22, 23, 67, 68, -23, 359].map(at)).toEqual(
+    ["right", "right", "downRight", "downRight", "down", "upRight", "right"]);
+  expect([-180, -157, 158].map(at)).toEqual(["left", "upLeft", "left"]);
 });
 
 it("na morte, mostra o corpo e só depois o painel e os botões", () => {
@@ -256,7 +268,7 @@ it("na morte, mostra o corpo e só depois o painel e os botões", () => {
 describe("personagens na interface", () => {
   const image = {} as HTMLImageElement;
   const frames = [0, 1, 2].map(i => ({ x: i * 128, y: 0, w: 128, h: 128 }));
-  const anim = { fps: 10, loop: true, frames: { right: frames, left: frames, up: frames, down: frames } };
+  const anim = { fps: 10, loop: true, frames: everyDir(frames) };
   const atlas: SpriteAtlas = {
     image: "hero.png", pivot: { x: 64, y: 88 },
     anims: { walk: anim, idle: anim, attack: anim, dash: anim, death: anim, hurt: anim, ability: anim },

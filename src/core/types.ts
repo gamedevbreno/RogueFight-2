@@ -362,7 +362,7 @@ export type UiAction =
 export interface UiButton { rect: Rect; label: string; action: UiAction; enabled: boolean }
 
 // ───────────── Sprites (tarefas 08 e 10) ─────────────
-export type SpriteDir = "down" | "up" | "left" | "right";
+export type SpriteDir = "down" | "downRight" | "right" | "upRight" | "up" | "upLeft" | "left" | "downLeft";
 /** JSON que acompanha o PNG. A troca de personagem é troca de atlas. */
 export interface SpriteAtlas {
   image: string;

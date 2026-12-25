@@ -33,7 +33,7 @@ arquivo cópia do projeto, nunca no `.blend` único sem backup.
 2. **Modelo base**: corpo chibi/low-poly estilizado no Blender via MCP (proporção
    cabeça grande lê melhor em sprite pequeno), ou base de gerador 3D limpa no Blender.
 3. **Rig simples**: ossos para tronco, cabeça, braços, pernas, arma. Sem facial.
-4. **Animações**: idle, andar (4 direções), ataque, dash, habilidade, dano, morte.
+4. **Animações**: idle, andar (8 direções), ataque, dash, habilidade, dano, morte.
    Poucos frames por ciclo (6–8) com pose forte > muitos frames mornos.
 5. **Render spritesheet**: câmera ortográfica fixa, fundo transparente, iluminação
    chapada/toon, contorno. Exporta PNG por frame + atlas com JSON de frames.
@@ -47,3 +47,13 @@ arquivo cópia do projeto, nunca no `.blend` único sem backup.
   por tipo no começo); mini-boss e boss com modelo próprio depois que o loop estiver divertido.
 - Se o modelo travar o cronograma, o jogo roda com placeholder geométrico e o sprite
   entra quando estiver pronto — gameplay não espera arte.
+
+## Gerar os sprites de novo
+
+O Blender roda sem interface e sem MCP. `BLENDER` aponta para outro executável, se preciso.
+
+- `tools/sprites/gerar.sh [tipo...]`: refaz os atlas dos personagens em oito direções a partir de
+  `art/blender/<pasta>/v3-animacao.blend`. Compara cada quadro com o atlas atual e para se a pose não
+  bater. Quem mudar a animação de propósito precisa refazer o JSON antes.
+- `tools/sprites/ataques.py`: modela os ataques e gera `public/sprites/attacks.png` e `.json`. O modelo
+  é o próprio script; `art/blender/ataques/ataques.blend` é a cena resultante, para inspeção.

@@ -1,0 +1,72 @@
+// Modelos dos ataques: um atlas só, gerado por tools/sprites/ataques.py. Sem ele, o renderer desenha as formas.
+import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
+
+export type AttackId =
+  | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
+  | "bolt" | "arrow" | "shard" | "flame";
+
+/** `unit` = medida do quadro, em px, que equivale ao raio ou alcance do ataque. */
+interface AttackAnim { fps: number; loop: boolean; unit: number; pivot: Vec2; frames: Rect[] }
+export interface AttackAtlas { image: string; effects: Record<AttackId, AttackAnim> }
+
+let atlas: AttackAtlas | null = null;
+let sheet: CanvasImageSource | null = null;
+
+/** Registre a imagem já carregada. null volta às formas geométricas. */
+export function registerAttackAtlas(data: AttackAtlas | null, image: CanvasImageSource | null): void {
+  atlas = data;
+  sheet = image;
+}
+
+export function hasAttackAtlas(): boolean {
+  return atlas !== null;
+}
+
+/** Segundos até o último quadro acabar. */
+export function attackDuration(id: AttackId): number {
+  const anim = atlas?.effects[id];
+  return anim ? anim.frames.length / anim.fps : 0;
+}
+
+const SHOTS: Readonly<Record<string, AttackId>> = {
+  "mage.basic": "bolt", "shooter.shot": "arrow", "shooterElite.burst": "shard", "boss.rain": "flame",
+};
+
+export function projectileModel(p: Readonly<Projectile>): AttackId {
+  return SHOTS[p.tag] ?? (p.team === "player" ? "bolt" : "flame");
+}
+
+/** Investida: o aviso é a linha do caminho e o dano acompanha o corpo. */
+export function isCharge(z: Readonly<AreaZone>): boolean {
+  return z.telegraphShape?.type === "line";
+}
+
+/** Modelo do golpe quando o dano começa. null = o corpo já mostra o ataque (dash e investida). */
+export function strikeModel(z: Readonly<AreaZone>): AttackId | null {
+  if (isCharge(z) || z.kind === "dash" || z.shape.type === "line") return null;
+  if (z.kind === "explosion") return z.team === "player" ? "arcane" : "blast";
+  if (z.shape.type === "circle") return z.team === "player" ? "spin" : "slam";
+  return z.team === "player" ? "slash" : z.tag === "boss.sweep" ? "sweep" : "claw";
+}
+
+/**
+ * Desenha com o centro do ataque em (x, y). `size` = raio ou alcance no jogo; `flip` espelha o golpe.
+ * Devolve false sem atlas ou depois do último quadro.
+ */
+export function drawAttack(
+  c: CanvasRenderingContext2D, id: AttackId, x: number, y: number, angle: number, size: number, time: number, flip = false,
+): boolean {
+  if (!atlas || !sheet) return false;
+  const { fps, loop, unit, pivot, frames } = atlas.effects[id];
+  const index = Math.floor(time * fps);
+  const frame = frames[loop ? index % frames.length : index];
+  if (!frame) return false;
+  const scale = size / unit;
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(scale, flip ? -scale : scale);
+  c.drawImage(sheet, frame.x, frame.y, frame.w, frame.h, -pivot.x, -pivot.y, frame.w, frame.h);
+  c.restore();
+  return true;
+}

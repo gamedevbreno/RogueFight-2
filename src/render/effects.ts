@@ -1,12 +1,14 @@
 // Efeitos visuais: brilho, partículas, números, tremor e rastro. Estado próprio, fora de GameState.
 // Só lê o mundo, uma vez por tick. É o único lugar do render que usa Math.random.
 // Pools de tamanho fixo: com o pool cheio, o efeito novo toma o lugar do mais antigo.
-import type { AnimState, ClassId, EnemyKind, FloorKind, GameState, SpriteAtlas, Vec2, World } from "../core/types";
-import { drawSprite, registerSpriteAtlas, type SpriteId } from "./sprites";
+import type { AnimState, AreaZone, ClassId, EnemyKind, FloorKind, GameState, SpriteAtlas, Vec2, World } from "../core/types";
+import { attackDuration, hasAttackAtlas, strikeModel, type AttackId } from "./attacks";
+import { drawSprite, registerSpriteAtlas, spriteFrame, spritePivot, type SpriteId } from "./sprites";
 
 export const MAX_PARTICLES = 256;
 export const MAX_NUMBERS = 48;
 export const MAX_GHOSTS = 8;
+export const MAX_STRIKES = 64;
 export const FLASH_TIME = 0.08;
 export const NUMBER_TIME = 0.7;
 export const GHOST_TIME = 0.22;
@@ -30,6 +32,11 @@ const FLASH_SLOTS = 1024;
 interface Kind { color: string; radius: number; rank: FloorKind }
 export interface Particle { x: number; y: number; vx: number; vy: number; size: number; left: number; life: number; color: string }
 export interface DamageNumber { x: number; y: number; left: number; text: string; color: string }
+/** Golpe em curso. Dura a animação inteira, mesmo que o dano caiba em um tick. `followId` 0 = parado. */
+export interface Strike {
+  model: AttackId; tag: string; hostile: boolean; x: number; y: number; prevX: number; prevY: number;
+  angle: number; size: number; followId: number; left: number; life: number;
+}
 export interface Ghost { x: number; y: number; left: number; facing: Vec2; anim: AnimState }
 
 /** O render lê daqui e nunca escreve. `left` = segundos restantes; 0 = vaga livre. */
@@ -41,6 +48,9 @@ export const effects = {
   numbers: Array.from({ length: MAX_NUMBERS }, (): DamageNumber => ({ x: 0, y: 0, left: 0, text: "", color: "" })),
   ghosts: Array.from({ length: MAX_GHOSTS }, (): Ghost =>
     ({ x: 0, y: 0, left: 0, facing: { x: 0, y: 1 }, anim: { name: "dash", time: 0 } })),
+  strikes: Array.from({ length: MAX_STRIKES }, (): Strike => ({
+    model: "slash", tag: "", hostile: false, x: 0, y: 0, prevX: 0, prevY: 0, angle: 0, size: 0, followId: 0, left: 0, life: 1,
+  })),
   /** Duração do último tick em que os efeitos andaram; 0 = parados. Serve à interpolação. */
   step: 0,
 };
@@ -50,7 +60,7 @@ const flashLeft = new Float64Array(FLASH_SLOTS);
 const kinds = new Map<EnemyKind, Kind>();
 const shake = { left: 0, duration: 1, strength: 0, phase: 0 };
 let lastTick = -1;
-let nextParticle = 0, nextNumber = 0, nextGhost = 0;
+let nextParticle = 0, nextNumber = 0, nextGhost = 0, nextStrike = 0;
 
 export function resetEffects(world: World | null = null): void {
   effects.world = world;
@@ -58,6 +68,7 @@ export function resetEffects(world: World | null = null): void {
   for (const p of effects.particles) p.left = 0;
   for (const n of effects.numbers) n.left = 0;
   for (const g of effects.ghosts) g.left = 0;
+  for (const s of effects.strikes) s.left = 0;
   flashLeft.fill(0);
   shake.left = 0;
   lastTick = -1;
@@ -128,6 +139,38 @@ function addGhost(world: World): void {
   g.anim.time = anim.time;
 }
 
+function addStrike(z: Readonly<AreaZone>): void {
+  const model = strikeModel(z);
+  if (!model || z.shape.type === "line") return;
+  const life = attackDuration(model);
+  if (life <= 0) return; // sem atlas
+  const s = effects.strikes[nextStrike]!;
+  nextStrike = (nextStrike + 1) % MAX_STRIKES;
+  const { x, y } = z.shape.type === "cone" ? z.shape.origin : z.shape.center;
+  s.model = model;
+  s.tag = z.tag;
+  s.hostile = z.team === "enemy";
+  s.x = s.prevX = x;
+  s.y = s.prevY = y;
+  s.angle = z.shape.type === "cone" ? Math.atan2(z.shape.dir.y, z.shape.dir.x) : 0;
+  s.size = z.shape.type === "cone" ? z.shape.range : z.shape.radius;
+  s.followId = z.followSource ? z.sourceId : 0;
+  s.left = s.life = life;
+}
+
+/** O golpe acompanha quem bateu; se ele morreu, termina onde estava. */
+function followSources({ player, enemies }: World): void {
+  for (const s of effects.strikes) {
+    if (s.left <= 0 || s.followId === 0) continue;
+    const source = s.followId === player.id ? player : enemies.find((e) => e.id === s.followId);
+    s.prevX = source ? source.prevPos.x : s.x;
+    s.prevY = source ? source.prevPos.y : s.y;
+    if (!source) continue;
+    s.x = source.pos.x;
+    s.y = source.pos.y;
+  }
+}
+
 // ───────────── Leitura do tick ─────────────
 function colorOf(world: World, kind: EnemyKind | ClassId): string {
   const { player } = world;
@@ -189,14 +232,18 @@ function readTick(world: World, dt: number): void {
     }
   }
 
-  // Explosão não gera evento se não acertar ninguém. Vale o primeiro tick de dano, como em updateAreas.
+  // Golpe não gera evento se não acertar ninguém. Vale o primeiro tick de dano, como em updateAreas.
   for (let i = 0; i < zones.length; i++) {
     const z = zones[i]!, before = z.elapsed - dt + TIME_EPSILON;
-    if (z.kind !== "explosion" || z.shape.type !== "circle" || before < z.delay || before - dt >= z.delay) continue;
+    if (before < z.delay || before - dt >= z.delay) continue;
+    addStrike(z);
+    // O modelo já traz os próprios estilhaços.
+    if (hasAttackAtlas() || z.kind !== "explosion" || z.shape.type !== "circle") continue;
     const { center, radius } = z.shape;
     burst(center.x, center.y, 28, radius * 2.6, 8, 0.45, colorOf(world, z.sourceKind), radius * 0.5);
   }
 
+  followSources(world);
   if (player.alive && player.dash.time > 0 && world.tick % 2 === 0) addGhost(world);
 }
 
@@ -213,6 +260,7 @@ function age(dt: number): void {
   }
   for (const n of effects.numbers) if (n.left > 0) n.left -= dt;
   for (const g of effects.ghosts) if (g.left > 0) g.left -= dt;
+  for (const s of effects.strikes) if (s.left > 0) s.left -= dt;
   for (let i = 0; i < FLASH_SLOTS; i++) if (flashLeft[i]! > 0) flashLeft[i]! -= dt;
   if (shake.left > 0) shake.left -= dt;
 }
@@ -235,35 +283,36 @@ export function updateEffects(state: Readonly<GameState>, dt: number): void {
 }
 
 // ───────────── Silhuetas ─────────────
-// Cópias do atlas em uma cor só, feitas uma vez: o Canvas 2D não pinta um sprite de branco sem filtro.
+// O Canvas 2D não pinta um sprite de uma cor só sem filtro. A classe, desenhada o tempo todo, tem cópias
+// prontas do atlas; o brilho do inimigo é raro e pinta só o quadro da vez, para não dobrar a memória.
 const fills = new Map<SpriteId, SpriteId>();
 const outlines = new Map<SpriteId, SpriteId>();
 const OUTLINE = 2;
 
-function layer(image: HTMLImageElement): [HTMLCanvasElement, CanvasRenderingContext2D] {
+function layer(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
+  canvas.width = width;
+  canvas.height = height;
   return [canvas, canvas.getContext("2d")!];
 }
 
 /**
- * Chamar junto com registerSpriteAtlas, com a imagem carregada. Inimigo ganha a silhueta branca do
- * brilho; classe ganha a do rastro e o contorno, na cor dela. Os quadros precisam de OUTLINE px de
- * margem transparente, senão o contorno invade o vizinho.
+ * Chamar junto com registerSpriteAtlas, com a imagem carregada. A classe ganha a silhueta do rastro e o
+ * contorno, na cor dela. Os quadros precisam de OUTLINE px de margem transparente, senão o contorno
+ * invade o vizinho.
  */
 export function registerSilhouettes(id: SpriteId, atlas: SpriteAtlas, image: HTMLImageElement): void {
   const classColor = (CLASS_COLOR as Partial<Record<SpriteId, string>>)[id];
-  const [fill, c] = layer(image);
+  if (!classColor) return;
+  const [fill, c] = layer(image.naturalWidth, image.naturalHeight);
   c.drawImage(image, 0, 0);
   c.globalCompositeOperation = "source-in";
-  c.fillStyle = classColor ?? "#ffffff";
+  c.fillStyle = classColor;
   c.fillRect(0, 0, fill.width, fill.height);
   registerSpriteAtlas(`${id}#fill`, atlas, fill);
   fills.set(id, `${id}#fill`);
-  if (!classColor) return;
 
-  const [outline, o] = layer(image);
+  const [outline, o] = layer(fill.width, fill.height);
   for (let i = 0; i < 8; i++) o.drawImage(fill, OUTLINE * Math.cos(i * TAU / 8), OUTLINE * Math.sin(i * TAU / 8));
   o.globalCompositeOperation = "destination-out";
   o.drawImage(image, 0, 0);
@@ -281,4 +330,28 @@ export function drawSilhouette(
 ): boolean {
   const silhouette = (style === "fill" ? fills : outlines).get(id);
   return silhouette !== undefined && drawSprite(c, silhouette, facing, anim);
+}
+
+let stencil: [HTMLCanvasElement, CanvasRenderingContext2D] | null = null;
+
+/** O quadro atual em branco, com os pés na origem. Devolve false se o id não tiver atlas. */
+export function drawFlash(
+  c: CanvasRenderingContext2D, id: SpriteId, facing: Readonly<Vec2>, anim: Readonly<AnimState>,
+): boolean {
+  const frame = spriteFrame(id, facing, anim);
+  if (!frame) return false;
+  const { x, y } = spritePivot(id);
+  if (!stencil || stencil[0].width < frame.w || stencil[0].height < frame.h) {
+    stencil = layer(Math.max(frame.w, stencil?.[0].width ?? 0), Math.max(frame.h, stencil?.[0].height ?? 0));
+  }
+  const [canvas, s] = stencil;
+  s.globalCompositeOperation = "copy"; // apaga o quadro anterior
+  s.setTransform(1, 0, 0, 1, x, y);
+  drawSprite(s, id, facing, anim);
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.globalCompositeOperation = "source-in";
+  s.fillStyle = "#ffffff";
+  s.fillRect(0, 0, canvas.width, canvas.height);
+  c.drawImage(canvas, 0, 0, frame.w, frame.h, -x, -y, frame.w, frame.h);
+  return true;
 }
