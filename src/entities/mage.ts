@@ -5,14 +5,14 @@ export type MageDef = PlayerClassDef & { readonly id: "mage" };
 
 const RADIUS = 16;
 const BASE_STATS: Readonly<PlayerStats> = {
-  maxHp: 70, moveSpeed: 260, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
+  maxHp: 60, moveSpeed: 260, damageMul: 1, attackSpeedMul: 1, areaMul: 1, knockbackMul: 1,
   dashCharges: 1, dashCooldown: 1.2, dashDamage: 0, abilityCooldownMul: 1,
   extraProjectiles: 0, projectileBounces: 1, projectilePierce: 0,
   maxMana: 100, manaPerHit: 5, essenceMul: 1,
 };
 const BASIC = {
-  tag: "mage.basic", damage: 24, knockback: 45, speed: 900, radius: 6, life: 3,
-  cooldown: 0.3, animation: 0.15, spread: Math.PI / 18, // 10° entre tiros adjacentes
+  tag: "mage.basic", damage: 20, knockback: 45, speed: 900, radius: 6, life: 3,
+  cooldown: 0.4, animation: 0.15, spread: Math.PI / 18, // 10° entre tiros adjacentes
 };
 const BLAST = {
   tag: "mage.blast", damage: 90, knockback: 340, radius: 140,
