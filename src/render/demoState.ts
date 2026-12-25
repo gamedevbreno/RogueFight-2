@@ -108,7 +108,7 @@ function arena(stress: boolean, cleared: boolean, floor: number): World {
       ],
     },
     player, enemies: cleared ? [] : enemies, projectiles, zones: cleared ? [] : zones,
-    tick: 240, time: 4, nextId: 301, rng: createRng(32), clearedAt: cleared ? 3 : null, waves: { waves: [], releasing: false, spawned: 0 }, commands: [], events: [],
+    tick: 240, time: 4, nextId: 301, rng: createRng(32), clearedAt: cleared ? 3 : null, portal: null, waves: { waves: [], releasing: false, spawned: 0 }, commands: [], events: [],
   };
 }
 

@@ -151,6 +151,7 @@ export function enterFloor(run: RunState, save: Readonly<SaveData>, previous: Wo
     rng: createRng(deriveSeed(run.seed, "ai", run.floor)),
     arena,
     clearedAt: null,
+    portal: null,
     waves: {
       waves: planWaves(run.seed, run.floor).map((wave) => wave.map((def) => def.kind)),
       releasing: false, spawned: 0,

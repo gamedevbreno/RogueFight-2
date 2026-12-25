@@ -9,6 +9,7 @@
 ## Estrutura da run
 
 - Andares procedurais em arena fechada com obstáculos; limpou a arena, a escolha de melhoria abre sozinha.
+- A cada 10 andares, o chefão derrotado deixa um portal onde caiu: entrar nele encerra o andar.
 - A cada andar: escolha 1 de 3 upgrades (dano, vida, dash, projétil extra, etc.).
 - **Fase 5: mini-boss** (versão reforçada de um inimigo comum, com 1 mecânica nova).
 - **Fase 10: boss de verdade** (3 fases, arena própria, barra de vida) = fim da run.

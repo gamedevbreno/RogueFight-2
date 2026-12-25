@@ -15,5 +15,8 @@ export const HUD_BOTTOM = 94;
 export const MINIBOSS_FLOOR = 5;
 export const BOSS_FLOOR = 10;
 export const SHOP_EVERY = 3;
+/** Segundos entre o fim do andar e a tela seguinte; o portal do chefão leva o mesmo tempo para abrir. */
+export const FLOOR_CLEAR_DELAY = 0.9;
+export const PORTAL_RADIUS = 46;
 export const SAVE_KEY = "roguefight2.save";
 export const AUDIO_KEY = "roguefight2.audio";

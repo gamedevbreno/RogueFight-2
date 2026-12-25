@@ -1,4 +1,4 @@
-import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import { FLOOR_CLEAR_DELAY, PORTAL_RADIUS, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import type { AreaShape, AreaZone, Enemy, GameState, Player, Vec2, World } from "../core/types";
 import { drawAttack, hasAttackAtlas, isCharge, projectileModel } from "./attacks";
 import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
@@ -399,6 +399,17 @@ function drawCharges(c: Ctx, world: World): void {
   }
 }
 
+/** Portal do chefão: cresce enquanto abre, sob os personagens. */
+function drawPortal(c: Ctx, world: World): void {
+  if (!world.portal || world.clearedAt === null) return;
+  const { x, y } = world.portal;
+  const open = Math.min(1, (world.time - world.clearedAt) / FLOOR_CLEAR_DELAY);
+  const size = PORTAL_RADIUS * 1.6 * (1 - (1 - open) ** 3);
+  if (size <= 0 || drawAttack(c, "portal", x, y, 0, size, world.time)) return;
+  circle(c, x, y, size, "#15685f");
+  ring(c, x, y, size, MINT, 3);
+}
+
 /** Círculo mágico onde a explosão da Maga vai sair. */
 function drawRunes(c: Ctx, world: World): void {
   for (let i = 0; i < world.zones.length; i++) {
@@ -454,6 +465,7 @@ function drawWorld(c: Ctx, world: World, camera: GameState["camera"], alpha: num
   if (live) drawGhosts(c, world.player);
   drawZones(c, world, false, attackFill);
   drawZones(c, world, false, attackEdge);
+  drawPortal(c, world);
   drawZones(c, world, true, attackFill);
   drawTelegraphs(c, world, attackFill);
   drawRunes(c, world);

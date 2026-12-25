@@ -213,6 +213,10 @@ function combat(c: Ctx, state: State): void {
     meter(c, 437, 60, 406, 10, e.hp, e.maxHp, RED);
     break;
   }
+  if (world.portal) {
+    plate(c, 500, 20, 280, 42, INK, "#2f8f86");
+    text(c, "Entre no portal", 640, 42, LABEL, MINT);
+  }
   plate(c, 968, 20, 292, 78, INK, "#466277");
   text(c, run.endless ? "INFINITO" : "ANDAR", 988, 43, SMALL, GOLD, "left");
   text(c, number(run.floor), 1070, 43, MEDIUM);

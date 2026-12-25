@@ -114,8 +114,8 @@ describe("stepWorld", () => {
     expect(waves.enemies.length).toBeGreaterThan(0);
   });
 
-  it("a fase 10 não termina pela limpeza; a 20 termina", () => {
-    for (const [floor, ends] of [[10, false], [20, true]] as const) {
+  it("andar de chefão não termina pela limpeza: quem encerra é a morte dele", () => {
+    for (const [floor, ends] of [[10, false], [15, true], [20, false]] as const) {
       const world = floorWorld(floor);
       world.enemies[0]!.alive = false;
       stepWorld(world, idle(), DT);

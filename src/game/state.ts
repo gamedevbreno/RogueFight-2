@@ -1,6 +1,6 @@
 // Máquina de estados (docs/arquitetura.md, seção 4), economia da run e ações de interface. Sem DOM.
 import { followCamera } from "../core/camera";
-import { BOSS_FLOOR, DEATH_SCENE, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
+import { BOSS_FLOOR, DEATH_SCENE, FLOOR_CLEAR_DELAY, PORTAL_RADIUS, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { createRng, deriveSeed } from "../core/rng";
 import type {
   FloorKind, GameState, InputState, PadInput, Player, RunState, RunSummary, SaveData, Screen, SfxName, UiAction, UiButton, Vec2, World,
@@ -18,8 +18,6 @@ export const MINIBOSS_HEAL = 0.3;
 export const UPGRADE_CHOICES = 3;
 /** Segundos sem aceitar clique nem tecla de escolha depois que o combate dá lugar a outra tela. */
 export const MENU_GRACE = 0.35;
-/** Segundos entre o fim do andar e a tela de melhoria: dá para ver o último inimigo cair. */
-export const FLOOR_CLEAR_DELAY = 0.9;
 /** Distância da mira do controle com o analógico no fim do curso, em px de mundo. É o alcance da explosão da Maga. */
 export const PAD_AIM_RANGE = 320;
 
@@ -178,11 +176,11 @@ function essenceFor(run: RunState, enemyId: number, value: number): number {
   return whole + (createRng(deriveSeed(run.seed, "essence", enemyId)).next() < value - whole ? 1 : 0);
 }
 
-/** Lê `commands` e `events` do tick. `paying` = ids que rendem essência. Devolve se o boss morreu. */
-function settleTick(run: RunState, world: World, paying: ReadonlySet<number>, deps: GameDeps): boolean {
+/** Lê `commands` e `events` do tick. `paying` = ids que rendem essência. Devolve onde o chefão caiu, ou null. */
+function settleTick(run: RunState, world: World, paying: ReadonlySet<number>, deps: GameDeps): Vec2 | null {
   const { player } = world;
   const sounds = new Set<SfxName>(); // cada som toca no máximo uma vez por tick
-  let bossDied = false;
+  let bossFell: Vec2 | null = null;
   for (const c of world.commands) if (c.type === "sfx") sounds.add(c.name);
   for (const e of world.events) {
     if (e.type === "hit") {
@@ -198,11 +196,24 @@ function settleTick(run: RunState, world: World, paying: ReadonlySet<number>, de
       run.kills++;
       if (paying.has(e.id)) run.essence += essenceFor(run, e.id, def.essence * player.stats.essenceMul);
       if (def.rank === "miniboss" && player.alive) heal(player, MINIBOSS_HEAL);
-      if (def.rank === "boss") bossDied = true;
+      if (def.rank === "boss") bossFell = { ...e.pos };
     }
   }
   for (const name of sounds) deps.playSfx(name);
-  return bossDied;
+  return bossFell;
+}
+
+/** O chefão caiu: o que era dele some, sem render nada, e o portal se abre no lugar. */
+function openPortal(world: World, pos: Vec2): void {
+  for (const e of world.enemies) {
+    world.events.push({ type: "death", id: e.id, team: e.team, kind: e.kind, pos: { ...e.pos }, selfKill: true });
+  }
+  world.enemies.length = 0;
+  world.waves.waves.length = 0;
+  for (const p of world.projectiles) if (p.team === "enemy") p.alive = false;
+  world.zones = world.zones.filter((z) => z.team !== "enemy");
+  world.portal = pos;
+  world.clearedAt = world.time;
 }
 
 function updatePlaying(state: GameState, run: RunState, world: World, input: InputState, deps: GameDeps, dt: number): void {
@@ -218,7 +229,7 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
   run.time += dt;
   state.save.totalTime += dt;
   const { player, arena } = world;
-  const bossDied = settleTick(run, world, paying, deps);
+  const bossFell = settleTick(run, world, paying, deps);
   followCamera(state.camera, player.pos, arena, dt);
 
   if (!player.alive) {
@@ -228,15 +239,13 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
     endRun(state, run, hit && { name: getEnemyDef(hit.sourceKind).name, kind: hit.kind }, deps);
     return;
   }
-  if (arena.floor === BOSS_FLOOR) {
-    if (!bossDied) return;
-    payFloor(state, run, world, deps);
-    state.screen = { id: "victory", summary: summarize(state, run, null) };
-    return;
-  }
+  if (bossFell) openPortal(world, bossFell);
   if (world.clearedAt === null) return;
   if (!wasCleared) payFloor(state, run, world, deps);
-  if (world.time - world.clearedAt >= FLOOR_CLEAR_DELAY) openUpgrade(state, run, deps);
+  if (world.time - world.clearedAt < FLOOR_CLEAR_DELAY) return;
+  if (world.portal && Math.hypot(player.pos.x - world.portal.x, player.pos.y - world.portal.y) > PORTAL_RADIUS) return;
+  if (arena.floor === BOSS_FLOOR) state.screen = { id: "victory", summary: summarize(state, run, null) };
+  else openUpgrade(state, run, deps);
 }
 
 // ───────────── Controle ─────────────

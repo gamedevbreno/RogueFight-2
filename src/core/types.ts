@@ -246,6 +246,7 @@ export interface World {
   rng: Rng;                // única fonte de acaso da simulação
   arena: Arena;
   clearedAt: number | null; // `time` em que o andar ficou limpo; a melhoria abre em seguida
+  portal: Vec2 | null;     // só nos andares de chefão: abre onde ele caiu
   waves: WaveQueue;        // só game/ lê e altera
   player: Player;
   enemies: Enemy[];

@@ -122,7 +122,7 @@ export function createBot(seed: number, skill: Skill): Bot {
       if (danger) {
         input.move = danger.dir;
         input.dash = danger.dash;
-      }
+      } else if (world.portal) input.move = toward(world, world.portal);
       if (!target) {
         input.aim = { ...player.pos };
         return input;
