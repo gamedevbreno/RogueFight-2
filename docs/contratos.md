@@ -43,6 +43,9 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Mana**: o mago procura em `events` um `hit` com `tag` `"mage.basic"`.
 - **Invulnerabilidade**: `applyDamage` ignora alvo com `invuln > 0` e gera `blocked`.
 - **Render**: nunca altera `GameState`.
+- **Controle**: `InputState.pad` só existe quando o controle foi o último dispositivo usado. `game/` o traduz em `aim` (posição do jogador + direção × `PAD_AIM_RANGE`, sem passar da borda da arena) antes de `stepWorld`; classes não leem `pad`.
+- **Foco do menu**: `GameState.pad.focus` é um índice em `layoutButtons`. Só `game/` o altera; volta ao primeiro botão habilitado a cada troca de tela. O render só destaca.
+- **Desconexão**: `pad.lost` abre a pausa em "playing" e é ignorado nas outras telas.
 - **Morte**: o mundo para e só `player.anim` avança; o painel de derrota aparece após `DEATH_SCENE`.
 - **Sprites**: `render/sprites.ts` guarda os atlas por `ClassId` ou `EnemyKind`; sem atlas, vale a forma geométrica.
 - **Câmera**: passa da arena só em cima e embaixo, por `HUD_TOP` e `HUD_BOTTOM`; o HUD de combate cabe nessas faixas.

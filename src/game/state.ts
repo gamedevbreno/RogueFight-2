@@ -3,7 +3,7 @@ import { followCamera } from "../core/camera";
 import { BOSS_FLOOR, DEATH_SCENE, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { createRng, deriveSeed } from "../core/rng";
 import type {
-  FloorKind, GameState, InputState, Player, RunState, RunSummary, SaveData, Screen, SfxName, UiAction, World,
+  FloorKind, GameState, InputState, PadInput, Player, RunState, RunSummary, SaveData, Screen, SfxName, UiAction, UiButton, Vec2, World,
 } from "../core/types";
 import { getEnemyDef } from "../entities/enemies/index";
 import { buyUnlock, computeStats, isClassUnlocked, META_UNLOCKS, rollOffers, rollShop } from "../progression/upgrades";
@@ -18,6 +18,8 @@ export const MINIBOSS_HEAL = 0.3;
 export const UPGRADE_CHOICES = 3;
 /** Segundos sem aceitar clique nem tecla de escolha depois que o combate dá lugar a outra tela. */
 export const MENU_GRACE = 0.35;
+/** Distância da mira do controle com o analógico no fim do curso, em px de mundo. É o alcance da explosão da Maga. */
+export const PAD_AIM_RANGE = 320;
 
 export interface GameDeps {
   persist(save: SaveData): void;
@@ -37,16 +39,24 @@ export function createGame(save: SaveData, warning: string | null): GameState {
     camera: {
       pos: { x: VIEW_WIDTH / 2, y: VIEW_HEIGHT / 2 }, zoom: 1, viewport: { x: VIEW_WIDTH, y: VIEW_HEIGHT },
     },
+    pad: null,
   };
 }
 
 /** Perda de foco. Fora do combate não faz nada. */
 export function pauseGame(state: GameState): void {
-  if (state.screen.id === "playing") state.screen = { id: "pause" };
+  if (state.screen.id !== "playing") return;
+  state.screen = { id: "pause" };
+  resetFocus(state);
+}
+
+/** Tira as bordas de menu do controle; mira e desconexão continuam valendo. */
+function quietPad(pad: PadInput | undefined): PadInput | undefined {
+  return pad && { ...pad, nav: null, confirm: false, back: false };
 }
 
 /**
- * Filtro entre o teclado e `updateGame`, uma chamada por tick:
+ * Filtro entre a entrada e `updateGame`, uma chamada por tick:
  *   - ao entrar em "playing", descarta as bordas e ignora o ataque até o botão ser solto,
  *     para o clique num cartão não virar golpe;
  *   - ao sair de "playing", ignora cliques por MENU_GRACE, para um golpe não escolher um cartão.
@@ -63,11 +73,14 @@ export function createInputGuard(): (screen: Screen["id"], input: InputState, dt
     if (screen !== "playing") {
       if (grace <= 0) return input;
       grace -= dt;
-      return { ...input, click: false, choice: 0 };
+      return { ...input, click: false, choice: 0, pad: quietPad(input.pad) };
     }
     grace = 0;
     if (changed) {
-      return { ...input, attack: false, dash: false, ability: false, pause: false, click: false, choice: 0 };
+      return {
+        ...input, attack: false, dash: false, ability: false, pause: false, click: false, choice: 0,
+        pad: quietPad(input.pad),
+      };
     }
     // `click` é um aperto novo: quem soltou e apertou entre dois ticks também volta a atacar.
     if (!input.attack || input.click) blockAttack = false;
@@ -223,16 +236,92 @@ function updatePlaying(state: GameState, run: RunState, world: World, input: Inp
   if (dx * dx + dy * dy <= arena.exit.radius ** 2) openUpgrade(state, run, deps);
 }
 
+// ───────────── Controle ─────────────
+/** Botão que B aciona. Loja e melhoria ficam de fora: ninguém deve pular uma escolha sem querer. */
+const BACK: Partial<Record<Screen["id"], UiAction>> = {
+  classSelect: { type: "toMenu" }, death: { type: "toMenu" }, victory: { type: "toMenu" }, pause: { type: "resume" },
+};
+
+function firstEnabled(state: GameState): number {
+  return Math.max(0, layoutButtons(state).findIndex((b) => b.enabled));
+}
+
+function resetFocus(state: GameState): void {
+  if (state.pad) state.pad.focus = firstEnabled(state);
+}
+
+/**
+ * Botão habilitado mais próximo na direção pedida, ou o próprio `from`. O desvio lateral pesa o dobro.
+ * O foco pode estar num botão desabilitado: é onde ele fica depois de uma compra.
+ */
+export function moveFocus(buttons: readonly UiButton[], from: number, nav: NonNullable<PadInput["nav"]>): number {
+  const start = buttons[from]?.rect;
+  if (!start) return Math.max(0, buttons.findIndex((b) => b.enabled));
+  const horizontal = nav === "left" || nav === "right";
+  const sign = nav === "right" || nav === "down" ? 1 : -1;
+  let best = from, bestScore = Infinity;
+  buttons.forEach(({ rect, enabled }, i) => {
+    const dx = rect.x + rect.w / 2 - start.x - start.w / 2;
+    const dy = rect.y + rect.h / 2 - start.y - start.h / 2;
+    const ahead = sign * (horizontal ? dx : dy);
+    if (!enabled || i === from || ahead < 1) return;
+    const score = ahead + 2 * Math.abs(horizontal ? dy : dx);
+    if (score < bestScore) { best = i; bestScore = score; }
+  });
+  return best;
+}
+
+/** Mira relativa ao jogador. Sem o analógico direito segue o movimento; parado, mantém a última direção. */
+function padAim(pad: PadInput, move: Readonly<Vec2>, { player, arena }: World): Vec2 {
+  const length = Math.hypot(move.x, move.y);
+  const dir = pad.aim ?? (length > 0 ? { x: move.x / length, y: move.y / length } : player.facing);
+  // Para na borda da arena sem mudar de direção: além dela o retículo sairia da tela.
+  const reach = (from: number, step: number, size: number): number =>
+    step > 0 ? (size - from) / step : step < 0 ? from / -step : Infinity;
+  const range = Math.min(PAD_AIM_RANGE,
+    reach(player.pos.x, dir.x, arena.width), reach(player.pos.y, dir.y, arena.height));
+  return { x: dir.x * range, y: dir.y * range };
+}
+
+function updateMenuPad(state: GameState, pad: PadInput, deps: GameDeps): void {
+  const ui = state.pad;
+  if (!ui) return;
+  const buttons = layoutButtons(state);
+  if (pad.nav) ui.focus = moveFocus(buttons, ui.focus, pad.nav);
+  const target = buttons[ui.focus];
+  const back = BACK[state.screen.id];
+  if (pad.confirm && target?.enabled) dispatch(state, target.action, deps);
+  else if (pad.back && back) dispatch(state, back, deps);
+}
+
 // ───────────── Entrada ─────────────
+/** Um tick do jogo, com o foco do controle acompanhando a troca de tela. */
+export function updateGame(state: GameState, input: InputState, deps: GameDeps, dt: number): void {
+  const before = state.screen.id;
+  const pad = input.pad && !input.pad.lost ? input.pad : null;
+  // Quem acabou de pegar o controle ainda não viu o foco: o primeiro aperto só o mostra.
+  const wasUsingPad = state.pad !== null;
+  if (!pad) state.pad = null;
+  else if (!state.pad) state.pad = { focus: firstEnabled(state), aim: { x: 0, y: 0 } };
+  updateScreen(state, wasUsingPad ? input : { ...input, pad: quietPad(input.pad) }, deps, dt);
+  if (state.screen.id !== before) resetFocus(state);
+}
+
 /**
  * Um tick do jogo. O mundo só avança em "playing". Em "death" anda apenas a animação do corpo, e o
  * painel espera por ela; o clique espera MENU_GRACE a mais, para um golpe atrasado não escolher nada.
  */
-export function updateGame(state: GameState, input: InputState, deps: GameDeps, dt: number): void {
+function updateScreen(state: GameState, input: InputState, deps: GameDeps, dt: number): void {
   const { screen, run, world } = state;
   if (screen.id === "playing") {
-    if (input.pause) pauseGame(state);
-    else if (run && world) updatePlaying(state, run, world, input, deps, dt);
+    if (input.pause || input.pad?.lost) return pauseGame(state);
+    if (!run || !world) return;
+    if (!input.pad || !state.pad) return updatePlaying(state, run, world, input, deps, dt);
+    const { pos } = world.player;
+    const offset = padAim(input.pad, input.move, world);
+    state.pad.aim = offset;
+    const aim = { x: pos.x + offset.x, y: pos.y + offset.y };
+    updatePlaying(state, run, world, { ...input, aim }, deps, dt);
     return;
   }
   if (screen.id === "death" && world && !world.player.alive) {
@@ -244,7 +333,10 @@ export function updateGame(state: GameState, input: InputState, deps: GameDeps, 
   if (screen.id === "upgrade" && input.choice !== 0) {
     return dispatch(state, { type: "pickUpgrade", index: input.choice - 1 }, deps);
   }
-  if (!input.click) return;
+  if (!input.click) {
+    if (input.pad) updateMenuPad(state, input.pad, deps);
+    return;
+  }
   const { x, y } = input.pointer;
   const button = layoutButtons(state).find(({ rect: r, enabled }) =>
     enabled && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);

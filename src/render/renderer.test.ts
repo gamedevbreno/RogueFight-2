@@ -341,3 +341,30 @@ describe("personagens na interface", () => {
     expect(onlyText({ ...state, run: { ...state.run!, upgrades: {} } })).toContain("Nenhuma melhoria nesta partida.");
   });
 });
+
+describe("controle", () => {
+  const strokes = (state: GameState): Path[] => {
+    const canvas = new FakeCanvas(), out: Path[] = [];
+    canvas.stroke = () => { out.push(canvas.path); };
+    freeze(state);
+    render(state, canvas as unknown as CanvasRenderingContext2D, 1);
+    return out;
+  };
+  it("contorna o botão em foco e troca a dica de teclas; sem controle, nada muda", () => {
+    const state = demoState("upgrade");
+    const { rect } = layoutButtons(state)[1]!;
+    const ringed = (s: GameState) => strokes(s).some((p) => p.some(([, x, y]) => x === rect.x + rect.w + 4 && y === rect.y - 4));
+    expect(draw(state).texts).toContain("Clique em uma carta ou pressione 1, 2 ou 3.");
+    expect(ringed(demoState("upgrade"))).toBe(false);
+    state.pad = { focus: 1, aim: { x: 0, y: 0 } };
+    expect(draw(state).texts).toContain("Escolha com o direcional e confirme com A.");
+    expect(ringed(state)).toBe(true);
+  });
+  it("desenha o retículo no ponto mirado", () => {
+    const state = demoState("playing");
+    state.pad = { focus: 0, aim: { x: 100, y: -50 } };
+    const { pos } = state.world!.player, { camera } = state;
+    const x = pos.x + 100 - camera.pos.x + VIEW_WIDTH / 2, y = pos.y - 50 - camera.pos.y + VIEW_HEIGHT / 2;
+    expect(strokes(state).some((p) => p.some((s) => s[0] === "A" && s[1] === x && s[2] === y && s[3] === 11))).toBe(true);
+  });
+});
