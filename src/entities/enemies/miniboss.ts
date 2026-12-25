@@ -11,14 +11,14 @@ const SEPARATION = 110;
 const SLAM = { tag: "miniboss.slam", damage: 24, knockback: 520 };
 const SLAM_TRIGGER = 130;                 // distância entre centros
 const SLAM_RADIUS = 185;
-const SLAM_DELAY = 0.9;
+const SLAM_DELAY = 0.6;
 
 const CHARGE = {
   tag: "miniboss.charge", damage: 26, knockback: 620,
-  delay: 0.9, speed: 720, minDistance: 160, maxDistance: 620, overshoot: 140, hitRadius: 50,
+  delay: 0.65, speed: 720, minDistance: 160, maxDistance: 620, overshoot: 140, hitRadius: 50,
 };
 const CHARGE_RANGE_MIN = 180;
-const CHARGE_COOLDOWN = 3;                // tempo livre entre investidas
+const CHARGE_COOLDOWN = 2;                // tempo livre entre investidas
 const FIRST_CHARGE = 1.5;
 
 const SUMMON_KIND = "bomber";
@@ -30,11 +30,11 @@ const SUMMON_COOLDOWN = 9;
 const FIRST_SUMMON = 5;
 const CAST_TIME = 0.9;
 
-const RECOVER_TIME = 1;
+const RECOVER_TIME = 0.7;
 
 export const MINIBOSS: EnemyDef = {
   kind: "miniboss", name: "Tanque colossal", rank: "miniboss",
-  firstFloor: 5, spawnCost: 0, radius: 44, baseHp: 450, essence: 20,
+  firstFloor: 5, spawnCost: 0, radius: 44, baseHp: 1000, essence: 20,
   visual: { shape: "square", color: "#2f6690", scale: 1.2 },
   update(e, world, dt) {
     const mem = e.ai.mem;

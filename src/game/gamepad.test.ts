@@ -186,6 +186,9 @@ describe("run completa só com o controle", () => {
       const goal: UiAction | null = state.screen.id === "menu" ? { type: "openClassSelect" }
         : state.screen.id === "classSelect" ? { type: "startRun", classId: "mage" }
           : state.screen.id === "victory" ? { type: "toMenu" } : botAction(state);
+      // Repõe a vida: o teste confere telas e botões, não a dificuldade.
+      const player = state.world?.player;
+      if (player && player.hp < player.maxHp / 2) player.hp = player.maxHp;
       drive(pad, state, goal, i % 2 === 0);
       updateGame(state, guard(state.screen.id, rig.input.sample(state.camera), DT), deps, DT);
     }

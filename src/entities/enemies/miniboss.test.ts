@@ -3,7 +3,7 @@ import { applyDamage } from "../../combat/damage";
 import type { AreaZone, World } from "../../core/types";
 import { areasIn, dist, enemyWorld, hitsOnPlayer, spawn, spawnsIn, step, stepUntil, ticks } from "./testKit";
 
-const DELAY = 0.9;
+const DELAY = 0.65;
 const line = (zone: AreaZone): { from: { x: number; y: number }; to: { x: number; y: number }; width: number } => {
   if (zone.telegraphShape?.type !== "line") throw new Error("sem linha de aviso");
   return zone.telegraphShape;
@@ -105,8 +105,8 @@ describe("mini-boss: pancada e invocação", () => {
     const world = enemyWorld();
     spawn(world, "miniboss", 1120, 1000);
     step(world);
-    expect(areasIn(world)[0]).toMatchObject({ tag: "miniboss.slam", delay: 0.9 });
-    expect(stepUntil(world, () => hitsOnPlayer(world).length > 0)).toBe(ticks(0.9));
+    expect(areasIn(world)[0]).toMatchObject({ tag: "miniboss.slam", delay: 0.6 });
+    expect(stepUntil(world, () => hitsOnPlayer(world).length > 0)).toBe(ticks(0.6));
   });
 
   it("invoca explosivos, também com o jogador colado, até o teto", () => {

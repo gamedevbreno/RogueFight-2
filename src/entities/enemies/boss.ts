@@ -28,7 +28,7 @@ const SWEEP_RANGE = 170;
 const SWEEP_ARC = (140 * Math.PI) / 180;
 const SWEEP_DELAY = 0.6;
 
-const RAIN = { tag: "boss.rain", damage: 14, knockback: 120, speed: 230, radius: 10, life: 5 };
+const RAIN = { tag: "boss.rain", damage: 11, knockback: 120, speed: 230, radius: 10, life: 5 };
 const RAIN_VOLLEYS = 4;
 const RAIN_SHOTS = 16;                    // por anel
 const RAIN_WARNING = 0.55;
@@ -106,7 +106,7 @@ function attack(e: Enemy, world: World, phase: number, dt: number): boolean {
 
 export const BOSS: EnemyDef = {
   kind: "boss", name: "Senhor da Arena", rank: "boss",
-  firstFloor: 10, spawnCost: 0, radius: 46, baseHp: 800, essence: 50,
+  firstFloor: 10, spawnCost: 0, radius: 46, baseHp: 1600, essence: 50,
   visual: { shape: "hexagon", color: "#d00000", scale: 1.3 },
   update(e, world, dt) {
     const mem = e.ai.mem;
