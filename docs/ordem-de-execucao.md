@@ -54,3 +54,4 @@ Achado bloqueante volta para quem implementou, na mesma worktree.
 - Rodada 5: **12** (impacto e efeitos), **13** (inimigos no Blender, com o Astra) e **14** (interface) em paralelo.
   A 12 e a 13 mexem em trechos diferentes de `src/main.ts`; quem entrar depois resolve o conflito.
 - Rodada 6: **15** (gamepad), depois da 14. O balanceamento volta depois da 12, com partidas de verdade.
+- Rodada 7: **19** (música), isolada em `src/audio/`, com um botão novo em `hud.ts`.

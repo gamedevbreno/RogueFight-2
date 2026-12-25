@@ -8,7 +8,7 @@ import { render } from "./renderer";
 import { registerSpriteAtlas, spriteDir } from "./sprites";
 
 vi.mock("../progression/upgrades", () => import("./demoProgression"));
-vi.mock("../audio/sfx", () => ({ isMuted: () => false }));
+vi.mock("../audio/sfx", () => ({ isMuted: () => false, isMusicOn: () => true }));
 
 type Path = [string, ...number[]][];
 class FakeCanvas {
@@ -66,10 +66,10 @@ function draw(state: GameState, alpha = 1): FakeCanvas {
 }
 
 const actions: Record<Screen["id"], UiAction["type"][]> = {
-  menu: ["openClassSelect", "toggleMute", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock"],
+  menu: ["openClassSelect", "toggleMute", "toggleMusic", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock", "buyUnlock"],
   classSelect: ["startRun", "startRun", "toMenu"],
   playing: [],
-  pause: ["resume", "toggleMute", "abandonRun"],
+  pause: ["resume", "toggleMute", "toggleMusic", "abandonRun"],
   upgrade: ["pickUpgrade", "pickUpgrade", "pickUpgrade"],
   shop: ["buyItem", "buyItem", "buyItem", "leaveShop"],
   death: ["toMenu", "openClassSelect"],

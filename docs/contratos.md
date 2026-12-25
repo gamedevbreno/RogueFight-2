@@ -16,7 +16,7 @@ Estado: **congelado** em 2026-12-23. Só o Arquiteto muda, e toda mudança gera 
 | `combat/` | `core/` |
 | `ai/` | `core/`, `world/`, `entities/enemies/index.ts` |
 | `entities/` | `core/`, `ai/` (inimigos), `entities/player.ts` (classes) |
-| `render/` | `core/`; só leitura de `progression/upgrades.ts` (`META_UNLOCKS`, `UPGRADES`, `isClassUnlocked`) e de `audio/sfx.ts` (`isMuted`) |
+| `render/` | `core/`; só leitura de `progression/upgrades.ts` (`META_UNLOCKS`, `UPGRADES`, `isClassUnlocked`) e de `audio/sfx.ts` (`isMuted`, `isMusicOn`) |
 | `game/` | todos |
 
 Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`.
@@ -53,6 +53,8 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Câmera**: passa da arena só em cima e embaixo, por `HUD_TOP` e `HUD_BOTTOM`; o HUD de combate cabe nessas faixas.
 - **Ondas**: `World.waves` guarda quem ainda vai entrar; só `game/` o usa.
 - **Acaso**: a simulação usa só `world.rng` ou `createRng(deriveSeed(...))`. `Math.random` é permitido apenas em efeito visual ou sonoro.
+- **Música**: `src/main.ts` chama `updateMusic` a cada quadro com a tela, o `arena.kind` e se `clearedAt` já foi marcado; o áudio nunca recebe `GameState`. Partituras em `audio/tracks.ts`; o pior caso de uma trilha soma no máximo o pico de `hit`, para os golpes ficarem por cima.
+- **Preferências de áudio**: `AUDIO_KEY` guarda `volume`, `muted` e `music`; só `audio/sfx.ts` lê e grava. Campo ausente vale o padrão.
 - **Save**: versionado; versão desconhecida ou corrompida vira save limpo com aviso.
 - **Upgrades**: atributos sempre recalculados da base com `computeStats`, nunca acumulados sobre o valor atual.
 - **Precisa mudar um contrato?** Pare e descreva o caso ao Arquiteto; não contorne com campo local.

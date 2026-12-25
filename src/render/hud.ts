@@ -1,4 +1,4 @@
-import { isMuted } from "../audio/sfx";
+import { isMusicOn, isMuted } from "../audio/sfx";
 import { worldToScreen } from "../core/camera";
 import { DEATH_SCENE, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
 import type { AnimState, ClassId, GameState, Rarity, RunSummary, UiAction, UiButton } from "../core/types";
@@ -48,6 +48,7 @@ export function layoutButtons(state: State): UiButton[] {
     case "menu": {
       buttons.push(button(177, 484, 350, 64, "Jogar", { type: "openClassSelect" }));
       buttons.push(button(1090, 34, 130, 42, "Som", { type: "toggleMute" }));
+      buttons.push(button(950, 34, 130, 42, "Música", { type: "toggleMusic" }));
       const step = Math.min(100, 410 / META_UNLOCKS.length);
       META_UNLOCKS.forEach((def, i) => {
         const level = save.unlocks[def.id] ?? 0;
@@ -88,7 +89,8 @@ export function layoutButtons(state: State): UiButton[] {
     }
     case "pause":
       buttons.push(button(480, 294, 320, 60, "Continuar", { type: "resume" }));
-      buttons.push(button(480, 369, 320, 60, "Som", { type: "toggleMute" }));
+      buttons.push(button(480, 369, 155, 60, "Som", { type: "toggleMute" }));
+      buttons.push(button(645, 369, 155, 60, "Música", { type: "toggleMusic" }));
       buttons.push(button(480, 444, 320, 60, "Desistir", { type: "abandonRun" }));
       break;
     case "death":
@@ -575,10 +577,11 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
     default: {
       const primary = action.type === "resume" || action.type === "openClassSelect" ||
         action.type === "continueEndless" || action.type === "leaveShop";
-      const mute = action.type === "toggleMute";
+      const caption = action.type === "toggleMute" ? (isMuted() ? "Ativar som" : "Silenciar")
+        : action.type === "toggleMusic" ? (isMusicOn() ? "Parar música" : "Tocar música") : label;
       const color = primary ? INK : action.type === "abandonRun" ? RED : WHITE;
       plate(c, x, y, w, h, primary ? GOLD : PLATE, primary ? WHITE : "#587287");
-      text(c, mute ? (isMuted() ? "Ativar som" : "Silenciar") : label, cx, cy, h < 50 ? LABEL : MEDIUM, color);
+      text(c, caption, cx, cy, h < 50 ? LABEL : MEDIUM, color, "center", w - 16);
       break;
     }
   }

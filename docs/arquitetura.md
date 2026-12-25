@@ -78,6 +78,7 @@ Nada muda em `core/`, `combat/`, `render/` ou `game/`: o diretor de ondas lê `f
 | `src/render/effects.ts` | 12 | 5 |
 | `src/render/scenery.ts`, `tools/sprites/cenario.py`, `public/sprites/scenery*` | 18 | 5 |
 | `public/sprites/` de inimigos, `art/blender/` | 13 | 5 |
+| `src/audio/music.ts`, `tracks.ts` | 19 | 7 |
 | `public/sprites/` (PNG + JSON `SpriteAtlas`) | 10 | livre |
 
 Cada teste fica ao lado do arquivo (`x.test.ts`) e tem o mesmo dono.

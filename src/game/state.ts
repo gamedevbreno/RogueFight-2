@@ -25,6 +25,7 @@ export interface GameDeps {
   persist(save: SaveData): void;
   playSfx(name: SfxName): void;
   toggleMute(): void;
+  toggleMusic(): void;
   newSeed(): number;       // único ponto onde o acaso externo entra
 }
 
@@ -377,6 +378,7 @@ export function dispatch(state: GameState, action: UiAction, deps: GameDeps): vo
     case "menu":
       if (action.type === "openClassSelect") state.screen = { id: "classSelect" };
       else if (action.type === "toggleMute") deps.toggleMute();
+      else if (action.type === "toggleMusic") deps.toggleMusic();
       else if (action.type === "buyUnlock") {
         const save = buyUnlock(state.save, action.id);
         if (save === state.save) return;
@@ -415,6 +417,7 @@ export function dispatch(state: GameState, action: UiAction, deps: GameDeps): vo
     case "pause":
       if (action.type === "resume") state.screen = { id: "playing" };
       else if (action.type === "toggleMute") deps.toggleMute();
+      else if (action.type === "toggleMusic") deps.toggleMusic();
       else if (action.type === "abandonRun" && run) endRun(state, run, null, deps);
       return;
 

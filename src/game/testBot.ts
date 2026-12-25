@@ -15,14 +15,15 @@ export function idle(extra: Partial<InputState> = {}): InputState {
   };
 }
 
-export interface FakeDeps extends GameDeps { saved: SaveData[]; sounds: SfxName[]; mutes: number }
+export interface FakeDeps extends GameDeps { saved: SaveData[]; sounds: SfxName[]; mutes: number; musicToggles: number }
 
 export function fakeDeps(seed = 1): FakeDeps {
   const deps: FakeDeps = {
-    saved: [], sounds: [], mutes: 0,
+    saved: [], sounds: [], mutes: 0, musicToggles: 0,
     persist(save) { deps.saved.push(structuredClone(save)); },
     playSfx(name) { deps.sounds.push(name); },
     toggleMute() { deps.mutes++; },
+    toggleMusic() { deps.musicToggles++; },
     newSeed: () => seed,
   };
   return deps;
