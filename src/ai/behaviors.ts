@@ -366,7 +366,7 @@ export function requestArea(
 
 /** Área presa ao chão: não acompanha o inimigo depois do aviso. */
 export function requestGround(enemy: Enemy, world: World, attack: AttackNumbers, shape: AreaShape, delay: number): void {
-  requestArea(enemy, world, attack, shape, delay, { followSource: false });
+  requestArea(enemy, world, attack, shape, delay, { kind: "ground", followSource: false });
 }
 
 export interface BombardNumbers extends AttackNumbers {
@@ -453,7 +453,7 @@ export function requestWave(enemy: Enemy, world: World, wave: WaveNumbers): void
       if (d > reach + TIME_EPSILON) break;
       const center = { x: pos.x + x * d, y: pos.y + y * d };
       requestArea(enemy, world, wave, { type: "circle", center, radius: wave.radius },
-        wave.delay + wave.stepDelay * i, { followSource: false });
+        wave.delay + wave.stepDelay * i, { kind: "ground", followSource: false });
     }
   }
 }

@@ -84,7 +84,7 @@ export interface MoveResult {
 }
 
 // ───────────── Combate ─────────────
-export type DamageKind = "melee" | "projectile" | "explosion" | "dash" | "contact";
+export type DamageKind = "melee" | "ground" | "projectile" | "explosion" | "dash" | "contact";
 
 export interface DamageEvent {
   sourceId: number;
