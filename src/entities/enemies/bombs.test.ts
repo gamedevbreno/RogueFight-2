@@ -28,3 +28,20 @@ describe("bombas lançadas", () => {
     }
   });
 });
+
+/** Ataques que saem do chão, longe do inimigo. */
+const GROUND: readonly [EnemyKind, Record<string, number>, string][] = [
+  ["colossus", { skull: 99, grid: 0, summon: 99 }, "colossus.grid"],
+  ["lich", { step: 0, attack: 0 }, "lich.cross"],
+  ["miniboss", {}, "miniboss.wave"],
+  ["banshee", {}, "banshee.wail"],
+];
+
+it.each(GROUND)("%s: o ataque no chão não conta como golpe corpo a corpo", (kind, mem, tag) => {
+  const world = enemyWorld();
+  const { x, y } = world.player.pos;
+  Object.assign(spawn(world, kind, x - 300, y).ai.mem, mem);
+  for (let i = 0; i < 900 && !world.zones.some((z) => z.tag === tag); i++) step(world);
+  const kinds = world.zones.filter((z) => z.tag === tag).map((z) => z.kind);
+  expect(new Set(kinds)).toEqual(new Set(["ground"]));
+});

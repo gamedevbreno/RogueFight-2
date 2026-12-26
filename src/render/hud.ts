@@ -24,7 +24,7 @@ const classes: Readonly<Record<ClassId, { name: string; description: string; sty
   fighter: { name: "Lutadora", description: "Socos velozes que adiantam a recarga do Punho Meteoro.", style: "CORPO A CORPO" },
 };
 const damage = {
-  melee: "golpe corpo a corpo", projectile: "projétil", explosion: "explosão", dash: "dash", contact: "investida",
+  melee: "golpe corpo a corpo", ground: "ataque no chão", projectile: "projétil", explosion: "explosão", dash: "dash", contact: "investida",
 };
 const rarityName = { common: "COMUM", rare: "RARO", epic: "ÉPICO" };
 const rarityColor = { common: MINT, rare: "#75baff", epic: PURPLE };
@@ -118,10 +118,10 @@ export function layoutButtons(state: State): UiButton[] {
       break;
     }
     case "pause":
-      buttons.push(button(480, 294, 320, 60, "Continuar", { type: "resume" }));
-      buttons.push(button(480, 369, 155, 60, "Som", { type: "toggleMute" }));
-      buttons.push(button(645, 369, 155, 60, "Música", { type: "toggleMusic" }));
-      buttons.push(button(480, 444, 320, 60, "Desistir", { type: "abandonRun" }));
+      buttons.push(button(95, 294, 320, 60, "Continuar", { type: "resume" }));
+      buttons.push(button(95, 369, 155, 60, "Som", { type: "toggleMute" }));
+      buttons.push(button(260, 369, 155, 60, "Música", { type: "toggleMusic" }));
+      buttons.push(button(95, 444, 320, 60, "Desistir", { type: "abandonRun" }));
       break;
     case "death":
     case "victory":
@@ -138,6 +138,8 @@ export function layoutButtons(state: State): UiButton[] {
 
 const SMALL = 'bold 13px "Segoe UI", Arial, sans-serif';
 const LABEL = 'bold 16px "Segoe UI", Arial, sans-serif';
+const NOTE = '15px "Segoe UI", Arial, sans-serif';
+const NOTE_SMALL = '13px "Segoe UI", Arial, sans-serif';
 const BODY = '17px "Segoe UI", Arial, sans-serif';
 const MEDIUM = 'bold 21px "Segoe UI", Arial, sans-serif';
 const LARGE = 'bold 28px "Segoe UI", Arial, sans-serif';
@@ -153,18 +155,24 @@ function text(c: Ctx, value: string, x: number, y: number, font: string, color =
   c.fillText(value, x, y, width);
 }
 
-function wrap(c: Ctx, value: string, x: number, y: number, width: number): void {
-  c.font = BODY;
-  let line = "", row = 0;
+/** Quebra em até `max` linhas. O que sobrar fica na última, e o desenho a comprime. */
+function split(c: Ctx, value: string, font: string, width: number, max: number): string[] {
+  c.font = font;
+  const lines: string[] = [];
+  let line = "";
   for (const word of value.split(" ")) {
     const next = line ? line + " " + word : word;
-    if (row < 2 && line && c.measureText(next).width > width) {
-      text(c, line, x, y + row * 23, BODY, GRAY, "center", width);
-      row++;
+    if (lines.length < max - 1 && line && c.measureText(next).width > width) {
+      lines.push(line);
       line = word;
     } else line = next;
   }
-  text(c, line, x, y + row * 23, BODY, GRAY, "center", width);
+  lines.push(line);
+  return lines;
+}
+
+function wrap(c: Ctx, value: string, x: number, y: number, width: number): void {
+  split(c, value, BODY, width, 3).forEach((line, row) => text(c, line, x, y + row * 23, BODY, GRAY, "center", width));
 }
 
 function plate(c: Ctx, x: number, y: number, w: number, h: number, fill: string, edge: string): void {
@@ -512,6 +520,31 @@ function defeat(c: Ctx, state: State, r: RunSummary): void {
   } else if (!ready) text(c, "Você já tem todos os desbloqueios.", 640, y + 20, LABEL, MINT);
 }
 
+function ownedUpgrades({ run }: State): typeof UPGRADES {
+  return UPGRADES.filter(u => (run?.upgrades[u.id] ?? 0) > 0);
+}
+
+/** Melhorias da partida, na pausa. Com muitas, as linhas se apertam e a descrição fica em uma só. */
+function build(c: Ctx, state: State): void {
+  plate(c, 490, 40, 750, 640, "#0e1c31", "#52708a");
+  text(c, "Suas melhorias", 520, 80, LARGE, WHITE, "left");
+  const owned = ownedUpgrades(state);
+  if (!owned.length) return text(c, "Nenhuma melhoria ainda.", 865, 360, BODY, GRAY);
+  c.fillStyle = "#384961"; c.fillRect(520, 107, 682, 1);
+  const rows = Math.max(8, Math.ceil(owned.length / 2)), step = Math.min(68, 550 / rows);
+  const tight = step < 56, font = tight ? NOTE_SMALL : NOTE;
+  owned.forEach((u, i) => {
+    const x = 520 + 352 * Math.floor(i / rows), y = 120 + step * (i % rows);
+    const color = rarityColor[u.rarity], stacks = state.run!.upgrades[u.id]!;
+    gem(c, x + 8, y + 10, 8, color);
+    text(c, u.name, x + 26, y + 10, LABEL, WHITE, "left", 240);
+    text(c, stacks >= u.maxStacks ? "×" + stacks + " máx." : "×" + stacks, x + 330, y + 10, LABEL, color, "right", 68);
+    // "(soma)" e "(multiplica)" só interessam na hora de escolher.
+    const lines = split(c, u.description.replace(/ \((soma|multiplica)\)/g, ""), font, 304, tight ? 1 : 2);
+    lines.forEach((line, row) => text(c, line, x + 26, y + (tight ? 27 : 30) + row * 18, font, GRAY, "left", 304));
+  });
+}
+
 function victory(c: Ctx, state: State, r: RunSummary): void {
   plate(c, 256, 72, 768, 580, "#0e1c31", GOLD);
   const id = state.run?.classId ?? "swordsman";
@@ -527,7 +560,7 @@ function victory(c: Ctx, state: State, r: RunSummary): void {
 
   c.fillStyle = "#384961"; c.fillRect(288, 341, 704, 1);
   text(c, "MELHORIAS DA PARTIDA", 640, 362, SMALL, GOLD);
-  const owned = UPGRADES.filter(u => (state.run?.upgrades[u.id] ?? 0) > 0);
+  const owned = ownedUpgrades(state);
   if (!owned.length) text(c, "Nenhuma melhoria nesta partida.", 640, 430, BODY, GRAY);
   const columns = Math.min(3, owned.length), rows = Math.ceil(owned.length / 3);
   const step = Math.min(30, 132 / rows);
@@ -575,9 +608,11 @@ function backdrop(c: Ctx, state: State): void {
       heading(c, floor + "     •     " + state.run?.essence + " DE ESSÊNCIA", "Loja", 126, MINT);
       break;
     case "pause":
-      plate(c, 413, 116, 454, 474, "#0e1c31", "#52708a");
-      heading(c, floor + difficultyTag(state) + "     •     " + time(state.run?.time ?? 0), "Pausa", 222);
-      text(c, "Desistir encerra a partida.", 640, 542, BODY, GRAY);
+      plate(c, 40, 40, 430, 640, "#0e1c31", "#52708a");
+      text(c, floor + difficultyTag(state) + "     •     " + time(state.run?.time ?? 0), 255, 168, LABEL, GOLD, "center", 390);
+      text(c, "Pausa", 255, 222, TITLE);
+      text(c, "Desistir encerra a partida.", 255, 542, BODY, GRAY);
+      build(c, state);
       break;
     case "death": defeat(c, state, s.summary); break;
     case "victory": victory(c, state, s.summary); break;

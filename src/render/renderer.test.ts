@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { DEATH_SCENE } from "../core/constants";
 import type { GameState, Rect, Screen, SpriteAtlas, UiAction } from "../core/types";
-import { demoState } from "./demoState";
+import { demoState, demoUpgrades } from "./demoState";
 import { layoutButtons } from "./hud";
 import { render } from "./renderer";
 import { registerSpriteAtlas, spriteDir } from "./sprites";
@@ -78,6 +78,18 @@ const actions: Record<Screen["id"], UiAction["type"][]> = {
 };
 
 describe("telas", () => {
+  it("a pausa lista as melhorias da partida, com pilhas e efeito", () => {
+    const state = demoState("pause");
+    expect(draw(state).texts).toContain("Nenhuma melhoria ainda.");
+    const [first, second] = demoUpgrades;
+    state.run!.upgrades = { [first!.id]: first!.maxStacks };
+    const { texts } = draw(state);
+    expect(texts).toContain(first!.name);
+    expect(texts).toContain("×" + first!.maxStacks + " máx.");
+    expect(texts.join(" ")).toContain(first!.description.split(" ").slice(0, 2).join(" "));
+    expect(texts).not.toContain(second!.name);
+  });
+
   it.each(Object.keys(actions) as Screen["id"][])("%s preserva estado e desenha botões dentro da tela, sem sobreposição", id => {
     const state = demoState(id);
     freeze(state);
