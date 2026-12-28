@@ -1,4 +1,4 @@
-// Cenário da arena: um atlas por ato e tipo de andar, gerado por tools/sprites/cenario.py. Sem ele, o
+// Cenário da arena: um atlas por ato e tipo de andar. Sem ele, o
 // renderer desenha a arena geométrica.
 import type { Arena, FloorKind, Rect } from "../core/types";
 import { floorAct } from "../world/arena";
@@ -14,10 +14,9 @@ export function sceneryId({ floor, kind }: Readonly<Pick<Arena, "floor" | "kind"
 /** `cols` e `rows` cortam a peça em começo, período que se repete e fim. */
 interface Sliced extends Rect { cols: number[]; rows: number[] }
 export interface SceneryAtlas {
-  images: Record<SceneryId, string>;
   medallion: Rect;
-  /** Parede de borda: passa da arena por `margin`; o miolo é vazio. */
-  frame: Sliced & { margin: { left: number; top: number; right: number; bottom: number } };
+  /** Parede de borda: passa da arena por `margin`; a região central não é desenhada. */
+  frame: Sliced & { border?: { side: number; cap: number }; margin: { left: number; top: number; right: number; bottom: number } };
   /** `front` = altura da face da frente, no pé do retângulo. */
   block: Sliced & { front: number };
   ornaments: Rect[];
@@ -80,6 +79,26 @@ function drawSliced(c: Ctx, image: CanvasImageSource, piece: Sliced, x: number, 
   }
 }
 
+// A moldura da fortaleza guarda as outras peças no vão central do atlas.
+// Só as faixas laterais se repetem, preservando o portão no centro e os quatro cantos.
+function drawFortress(c: Ctx, image: CanvasImageSource, frame: SceneryAtlas["frame"], w: number, h: number): void {
+  const { margin, border, cols, rows } = frame;
+  const { side, cap } = border!;
+  const x = -margin.left, y = -margin.top;
+  const half = w / 2;
+  for (const { from, to, size } of spans(cols, half)) {
+    for (const bottom of [false, true]) {
+      const sy = bottom ? frame.h - cap : 0, dy = y + (bottom ? h - cap : 0);
+      c.drawImage(image, from, sy, size, cap, x + to, dy, size, cap);
+      c.drawImage(image, frame.w - from - size, sy, size, cap, x + w - to - size, dy, size, cap);
+    }
+  }
+  for (const { from, to, size } of spans(rows, h - cap * 2)) {
+    c.drawImage(image, 0, cap + from, side, size, x, y + cap + to, side, size);
+    c.drawImage(image, frame.w - side, cap + from, side, size, x + w - side, y + cap + to, side, size);
+  }
+}
+
 /** Inteiro de 32 bits que só depende da seed e da posição: o mesmo mapa tem sempre o mesmo piso. */
 function pick(seed: number, x: number, y: number): number {
   let h = seed ^ Math.imul(x + 1, 0x9e3779b1) ^ Math.imul(y + 1, 0x85ebca6b);
@@ -110,14 +129,18 @@ export function composeScenery(c: Ctx, arena: Arena, { atlas, image }: Theme): v
   }
   put(medallion, Math.round((width - medallion.w) / 2), Math.round((height - medallion.h) / 2));
 
-  // Sombra da parede do fundo sobre o piso.
-  const shade = c.createLinearGradient(0, 0, 0, 56);
-  shade.addColorStop(0, "#00000080");
-  shade.addColorStop(1, "#00000000");
-  c.fillStyle = shade;
-  c.fillRect(0, 0, width, 56);
   const { left, top, right, bottom } = frame.margin;
-  drawSliced(c, image, frame, -left, -top, width + left + right, height + top + bottom, true);
+  if (frame.border) {
+    drawFortress(c, image, frame, width + left + right, height + top + bottom);
+  } else {
+    // Sombra da parede do fundo sobre o piso.
+    const shade = c.createLinearGradient(0, 0, 0, 56);
+    shade.addColorStop(0, "#00000080");
+    shade.addColorStop(1, "#00000000");
+    c.fillStyle = shade;
+    c.fillRect(0, 0, width, 56);
+    drawSliced(c, image, frame, -left, -top, width + left + right, height + top + bottom, true);
+  }
 
   // A sombra cai para baixo e para a direita; a luz da cena vem do alto, à esquerda.
   c.save();
@@ -132,8 +155,13 @@ export function composeScenery(c: Ctx, arena: Arena, { atlas, image }: Theme): v
     drawSliced(c, image, block, x, y, w, h, false);
     const ornament = ornaments[pick(seed, x, y) % ornaments.length]!;
     const topW = w - block.cols[0]! - block.cols[2]!, topH = h - block.rows[0]! - block.rows[2]!;
-    if (Math.min(topW, topH) < ornament.w + 2 * ORNAMENT_GAP) continue;
-    put(ornament, x + Math.round((w - ornament.w) / 2), y + Math.round((h - block.front - ornament.h) / 2));
+    if (frame.border) {
+      const size = Math.min(ornament.w, w - 8, h - block.front - 3);
+      c.drawImage(image, ornament.x, ornament.y, ornament.w, ornament.h,
+        x + Math.round((w - size) / 2), y + Math.round((h - block.front - size) / 2), size, size);
+    } else if (Math.min(topW, topH) >= ornament.w + 2 * ORNAMENT_GAP) {
+      put(ornament, x + Math.round((w - ornament.w) / 2), y + Math.round((h - block.front - ornament.h) / 2));
+    }
   }
 }
 

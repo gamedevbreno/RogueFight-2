@@ -20,6 +20,7 @@ import colossusAtlas from "../public/sprites/colossus.json";
 import bansheeAtlas from "../public/sprites/banshee.json";
 import lichAtlas from "../public/sprites/lich.json";
 import attackAtlas from "../public/sprites/attacks.json";
+import fortressAtlas from "../public/sprites/fortaleza.json";
 import sceneryAtlas from "../public/sprites/scenery.json";
 import { updateMusic } from "./audio/music";
 import { isMusicOn, isMuted, playSfx, setMusicOn, setMuted, unlockAudio } from "./audio/sfx";
@@ -71,10 +72,12 @@ const deps: GameDeps = {
 
 // ───────────── Tela ─────────────
 // Os JSONs entram no bundle para o jogo também abrir por file://, sem fetch.
+declare const __SPRITE_VERSIONS__: Record<string, string>;
 /** null se a imagem não carregar. Até ela estar pronta, e sem ela, o render usa o desenho geométrico. */
 async function loadImage(file: string): Promise<HTMLImageElement | null> {
   const image = new Image();
-  image.src = `${import.meta.env.BASE_URL}sprites/${file}`;
+  const version = __SPRITE_VERSIONS__[file];
+  image.src = `${import.meta.env.BASE_URL}sprites/${file}?v=${version}`;
   try {
     await image.decode();
     return image;
@@ -97,8 +100,8 @@ async function loadAttacks(): Promise<void> {
 }
 
 async function loadScenery(id: SceneryId): Promise<void> {
-  const image = await loadImage(sceneryAtlas.images[id]);
-  if (image) registerSceneryAtlas(id, sceneryAtlas, image);
+  const image = await loadImage(id === "normal" ? fortressAtlas.image : sceneryAtlas.images[id]);
+  if (image) registerSceneryAtlas(id, id === "normal" ? fortressAtlas : sceneryAtlas, image);
 }
 
 /** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
