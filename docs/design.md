@@ -97,7 +97,7 @@ menos 0,4s antes do dano. Sem dano instantâneo sem aviso.
 - Teclado + mouse; gamepad se sobrar tempo (você tem o GameSir Cyclone 2).
 - Celular: controles de toque, deitado; mira automática quando o dedo não arrasta o botão.
 - Áudio: WebAudio com sons sintetizados (sem arquivo externo) — hit, dash, morte, upgrade.
-  Música original em laço: menu, andar normal e mini-boss/boss; mais baixa em pausa, melhoria e loja;
+  Música original em laço: menu, andar normal e mini-boss/boss, com um par próprio para a catacumba; mais baixa em pausa, melhoria e loja;
   encerramento curto na derrota e na vitória.
 - Personagens jogáveis em **estilo anime** (ver `docs/arte-anime.md`): modelo no Blender
   via MCP, renderizado como spritesheet para o Canvas — o jogo continua 2.5D leve

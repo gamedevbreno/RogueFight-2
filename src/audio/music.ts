@@ -139,8 +139,8 @@ function schedule(ctx: AudioContext, player: Player): void {
   }
 }
 
-/** Chamar a cada quadro, inclusive com o jogo parado. Só lê a tela, o tipo do andar e se ele já foi limpo. */
-export function updateMusic(screen: Screen["id"], floor: FloorKind | null, cleared = false): void {
+/** Chamar a cada quadro, inclusive com o jogo parado. Só lê a tela, o tipo e o ato do andar e se ele já foi limpo. */
+export function updateMusic(screen: Screen["id"], floor: FloorKind | null, cleared = false, act = 0): void {
   const audio = audioOutput();
   if (!audio) return;
   const { context: ctx, input } = audio;
@@ -154,7 +154,7 @@ export function updateMusic(screen: Screen["id"], floor: FloorKind | null, clear
     return false;
   });
 
-  const { track, level } = musicFor(screen, floor, cleared);
+  const { track, level } = musicFor(screen, floor, cleared, act);
   const audible = isMusicAudible();
   if (current && (!audible || current.id !== track)) {
     leave(current, now);

@@ -26,6 +26,11 @@ export const INSTRUMENTS = {
   lead:    { gain: 0.024, attack: 0.03, harmonics: [1, 0.25, 0.3, 0.08, 0.1], sustain: true },
   kick:    { gain: 0.055, attack: 0.002, harmonics: [1], seconds: 0.17, sweep: [125, 43] },
   snare:   { gain: 0.022, attack: 0.001, seconds: 0.13 },
+  // Catacumba: xilofone seco como osso, coro oco (só harmônicos ímpares), sino grave e tambor.
+  bones:   { gain: 0.016, attack: 0.002, harmonics: [1, 0, 0.5, 0, 0, 0.2], seconds: 0.11 },
+  choir:   { gain: 0.008, attack: 0.3, harmonics: [1, 0, 0.35, 0, 0.12], sustain: true },
+  toll:    { gain: 0.02, attack: 0.004, harmonics: [1, 0.5, 0.35, 0, 0.3, 0, 0.12] },
+  tom:     { gain: 0.04, attack: 0.002, harmonics: [1, 0.3], seconds: 0.14, sweep: [110, 58] },
   hat:     { gain: 0.007, attack: 0.001, seconds: 0.04 },
 } satisfies Record<string, Instrument>;
 
@@ -48,10 +53,11 @@ export interface Track {
   parts: readonly Part[];
 }
 
-export type TrackId = "menu" | "floor" | "boss" | "defeat" | "victory";
+export type TrackId = "menu" | "floor" | "boss" | "crypt" | "cryptBoss" | "defeat" | "victory";
 
 const HOLD_8 = " - - - - - - -";
 const HOLD_16 = HOLD_8 + " -" + HOLD_8;
+const HOLD_12 = HOLD_8 + " - - - -";
 const SILENT_8_BARS = ["", "", "", "", "", "", "", ""];
 
 export const TRACKS: Record<TrackId, Track> = {
@@ -128,6 +134,61 @@ export const TRACKS: Record<TrackId, Track> = {
     ],
   },
 
+  // Catacumba, andar normal: mais lenta e vazia, em fá menor frígio. Ossos no lugar da caixa, sino a cada quatro compassos.
+  crypt: {
+    step: 60 / 100 / 4, stepsPerBar: 16, loop: true,
+    chords: [
+      "F2 G#3 C4 F4", "F2 G#3 C4 D#4", "F#2 A#3 C#4 F4", "F2 G#3 C4 F4",
+      "C#2 G#3 C#4 F4", "A#2 A#3 C#4 F4", "F#2 A#3 C#4 F#4", "C2 G3 A#3 E4",
+    ],
+    parts: [
+      { instrument: "bass", bars: ["0 - - . . . 0 . 0 - . . . . 4 .", "0 - - . . . 0 . . . 0 - . 0 . ."] },
+      { instrument: "kick", bars: ["x . . . . . x . . . . . . . . .", "x . . . . . x . . . x . . . . ."] },
+      { instrument: "tom", bars: [". . . . . . . . x . . . . . . .", ". . . . . . . . x . . . . x x ."] },
+      { instrument: "hat", bars: [". . . . x . . . . . . . x . . x"] },
+      { instrument: "choir", bars: ["123" + HOLD_16] },
+      { instrument: "bones", octave: 1, bars: ["1 . . 3 . . 2 . . . 3 . 2 . . .", ". . 1 . . 3 . . 2 . . 2 3 . 1 ."] },
+      { instrument: "toll", bars: ["F3" + HOLD_16, "", "", "", "C#3" + HOLD_16, "", "", ""] },
+      {
+        instrument: "lead", bars: [
+          ...SILENT_8_BARS,
+          "C5 - - - - - G#4 - - - - - F4 - G4 -", "G#4 - - - - - G4 - F4 - - - C4 - - -",
+          "C#5 - - - - - A#4 - - - - - F#4 - G#4 -", "G#4 - - - F4 - - - C5 - - - - - . .",
+          "F5 - - - - - C#5 - - - D#5 - C#5 - C5 -", "C#5 - - - A#4 - - - F4 - - - A#4 - C5 -",
+          "C#5 - - - F#5 - - - F5 - - - C#5 - - -", "C5 - - - - - - - E4 - - - G4 - - -",
+        ],
+      },
+    ],
+  },
+
+  // Chefes da catacumba: dança dos ossos, no mesmo tom, com quatro pulsos de três passos por compasso.
+  cryptBoss: {
+    step: 60 / 138 / 3, stepsPerBar: 12, loop: true,
+    chords: [
+      "F2 G#3 C4 F4", "F2 G#3 C4 D#4", "F#2 A#3 C#4 F#4", "F2 G#3 C4 F4",
+      "C#2 G#3 C#4 F4", "A#2 A#3 C#4 F4", "C2 G3 A#3 C#4", "C2 G3 C4 E4",
+    ],
+    parts: [
+      { instrument: "bass", bars: ["0 . 0 0 . 0 0 . 0 4 . 0"] },
+      { instrument: "kick", bars: ["x . . . . . x . . . . .", "x . . . . . x . . . x ."] },
+      { instrument: "snare", bars: [". . . x . . . . . x . ."] },
+      { instrument: "tom", bars: ["", ". . . . . x . . x . . ."] },
+      { instrument: "hat", bars: [". . x . . x . . x . . x"] },
+      { instrument: "choir", bars: ["123" + HOLD_12] },
+      { instrument: "bones", octave: 1, bars: ["1 . 3 2 . 3 1 . 3 2 . 3", "3 . 2 1 . 2 3 2 1 2 . 1"] },
+      { instrument: "toll", bars: ["F3" + HOLD_12, "", "", "", "C#3" + HOLD_12, "", "", ""] },
+      {
+        instrument: "lead", bars: [
+          ...SILENT_8_BARS,
+          "F5 - - - - C5 G#4 - - C5 - -", "D#5 - - C5 - - G4 - G#4 C5 - -",
+          "C#5 - - - - F5 F#5 - - F5 - C#5", "C5 - - - - - G#4 - - F4 - -",
+          "F5 - - - - G#5 F5 - - C#5 - -", "D#5 - C#5 A#4 - - C#5 - - F5 - -",
+          "E5 - - - - C#5 A#4 - - G4 - A#4", "C5 - - E5 - - G5 - - - - -",
+        ],
+      },
+    ],
+  },
+
   // Os encerramentos começam com uma pausa, para não cobrir o efeito de morte.
   defeat: {
     step: 0.3, stepsPerBar: 8, loop: false,
@@ -152,10 +213,11 @@ export const TRACKS: Record<TrackId, Track> = {
 /** Volume da trilha com o combate parado, em fração do normal. */
 export const QUIET = 0.45;
 
-/** O que tocar em cada tela. `floor` é o tipo do andar atual, ou null fora de uma run; `cleared`, se ele já foi limpo. */
-export function musicFor(screen: Screen["id"], floor: FloorKind | null, cleared = false): { track: TrackId; level: number } {
-  const calm = { track: "floor", level: QUIET } as const;
-  const combat: TrackId = floor === "miniboss" || floor === "boss" ? "boss" : "floor";
+/** O que tocar em cada tela. `floor` é o tipo do andar atual, ou null fora de uma run; `cleared`, se ele já foi limpo; `act`, o de `floorAct`. */
+export function musicFor(screen: Screen["id"], floor: FloorKind | null, cleared = false, act = 0): { track: TrackId; level: number } {
+  const [explore, fight]: readonly [TrackId, TrackId] = act === 1 ? ["crypt", "cryptBoss"] : ["floor", "boss"];
+  const calm = { track: explore, level: QUIET };
+  const combat = floor === "miniboss" || floor === "boss" ? fight : explore;
   switch (screen) {
     case "menu":
     case "unlocks":
