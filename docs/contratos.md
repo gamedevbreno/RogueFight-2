@@ -57,7 +57,7 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Câmera**: passa da arena só em cima e embaixo, por `HUD_TOP` e `HUD_BOTTOM`; o HUD de combate cabe nessas faixas.
 - **Ondas**: `World.waves` guarda quem ainda vai entrar; só `game/` o usa.
 - **Acaso**: a simulação usa só `world.rng` ou `createRng(deriveSeed(...))`. `Math.random` é permitido apenas em efeito visual ou sonoro.
-- **Música**: `src/main.ts` chama `updateMusic` a cada quadro com a tela, o `arena.kind` e se `clearedAt` já foi marcado; o áudio nunca recebe `GameState`. Partituras em `audio/tracks.ts`; o pior caso de uma trilha soma no máximo o pico de `hit`, para os golpes ficarem por cima.
+- **Música**: `src/main.ts` chama `updateMusic` a cada quadro com a tela, o `arena.kind`, se `clearedAt` já foi marcado e o ato (`floorAct`), que escolhe entre as trilhas da fortaleza e as da catacumba; o áudio nunca recebe `GameState`. Partituras em `audio/tracks.ts`; o pior caso de uma trilha soma no máximo o pico de `hit`, para os golpes ficarem por cima.
 - **Preferências de áudio**: `AUDIO_KEY` guarda `volume`, `muted` e `music`; só `audio/sfx.ts` lê e grava. Campo ausente vale o padrão.
 - **Save**: versionado; versão desconhecida ou corrompida vira save limpo com aviso. Campo novo opcional na leitura não muda a versão.
 - **Dificuldade**: `World.difficulty` vem da run e entra em `createEnemy`, inclusive para invocados. `save.maxDifficulty` só sobe em `winRun`.

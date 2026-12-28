@@ -35,6 +35,7 @@ import { registerSilhouettes, updateEffects } from "./render/effects";
 import { render } from "./render/renderer";
 import { registerSceneryAtlas, type SceneryId } from "./render/scenery";
 import { registerSpriteAtlas, type SpriteId } from "./render/sprites";
+import { floorAct } from "./world/arena";
 
 const WARN_NOT_SAVED = "Não foi possível gravar o progresso neste navegador.";
 
@@ -144,7 +145,8 @@ const loop = createLoop({
   render(fraction) {
     fitIfNeeded();
     // Aqui, e não em update, para a música seguir sem foco.
-    updateMusic(state.screen.id, state.world?.arena.kind ?? null, (state.world?.clearedAt ?? null) !== null);
+    const { screen, world } = state;
+    updateMusic(screen.id, world?.arena.kind ?? null, (world?.clearedAt ?? null) !== null, world ? floorAct(world.arena.floor) : 0);
     // Com o mundo parado o acumulador continua girando: interpolar faria tudo vibrar atrás do menu.
     const alpha = state.screen.id === "playing" ? fraction : 1;
     ctx.setTransform(canvas.width / VIEW_WIDTH, 0, 0, canvas.height / VIEW_HEIGHT, 0, 0);

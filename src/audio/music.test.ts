@@ -104,6 +104,19 @@ describe("escolha da trilha", () => {
     expect(musicFor("death", floor, true).track).toBe("defeat");
     expect(musicFor("victory", floor, true).track).toBe("victory");
   });
+
+  it("a catacumba tem trilhas próprias; menu e encerramentos são os mesmos", () => {
+    expect(musicFor("playing", "normal", false, 1)).toEqual({ track: "crypt", level: 1 });
+    for (const floor of ["miniboss", "boss"] as const) {
+      expect(musicFor("playing", floor, false, 1)).toEqual({ track: "cryptBoss", level: 1 });
+      expect(musicFor("pause", floor, false, 1)).toEqual({ track: "cryptBoss", level: QUIET });
+      expect(musicFor("playing", floor, true, 1)).toEqual({ track: "crypt", level: QUIET });
+      expect(musicFor("shop", floor, true, 1)).toEqual({ track: "crypt", level: QUIET });
+    }
+    for (const screen of ["menu", "death", "victory"] as const) {
+      expect(musicFor(screen, "boss", true, 1)).toEqual(musicFor(screen, "boss", true, 0));
+    }
+  });
 });
 
 describe("partituras", () => {
