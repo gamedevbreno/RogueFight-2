@@ -3,8 +3,9 @@ import { followCamera } from "../core/camera";
 import { DEATH_SCENE, FINAL_FLOOR, FLOOR_CLEAR_DELAY, MAX_DIFFICULTY, PORTAL_RADIUS, SHOP_EVERY, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import { createRng, deriveSeed } from "../core/rng";
 import type {
-  FloorKind, GameState, InputState, PadInput, Player, RunState, RunSummary, SaveData, Screen, SfxName, UiAction, UiButton, Vec2, World,
+  FloorKind, GameState, InputState, PadInput, Player, RunState, RunSummary, SaveData, Screen, SfxName, TouchInput, UiAction, UiButton, Vec2, World,
 } from "../core/types";
+import { hasClearPath } from "../ai/behaviors";
 import { getEnemyDef } from "../entities/enemies/index";
 import { buyUnlock, computeStats, hasStartCard, isClassUnlocked, metaBonus, META_UNLOCKS, rollOffers, rollShop } from "../progression/upgrades";
 import { layoutButtons } from "../render/hud";
@@ -24,6 +25,12 @@ export const UPGRADE_CHOICES = 3;
 export const MENU_GRACE = 0.35;
 /** Distância da mira do controle com o analógico no fim do curso, em px de mundo. É o alcance da explosão da Maga. */
 export const PAD_AIM_RANGE = 320;
+/** A mira automática do toque ignora quem está mais longe que isto: estaria fora da tela. */
+export const AUTO_AIM_RANGE = 700;
+/** Raio de um projétil comum, para a mira automática não escolher quem está atrás de uma parede. */
+const AUTO_AIM_WIDTH = 8;
+/** Um dedo que cai fora de todo botão aciona o mais próximo até esta distância, em px da tela lógica. */
+const TOUCH_SLOP = 26;
 
 export interface GameDeps {
   persist(save: SaveData): void;
@@ -45,6 +52,7 @@ export function createGame(save: SaveData, warning: string | null): GameState {
       pos: { x: VIEW_WIDTH / 2, y: VIEW_HEIGHT / 2 }, zoom: 1, viewport: { x: VIEW_WIDTH, y: VIEW_HEIGHT },
     },
     pad: null,
+    touch: null,
   };
 }
 
@@ -324,8 +332,31 @@ export function moveFocus(buttons: readonly UiButton[], from: number, nav: NonNu
   return best;
 }
 
+/** Inimigo mais próximo, de preferência sem parede no caminho. Posição relativa ao jogador. */
+function nearestEnemy(world: World): Vec2 | null {
+  const { pos } = world.player;
+  let best: Vec2 | null = null, bestScore = Infinity;
+  for (const e of world.enemies) {
+    if (!e.alive) continue;
+    const x = e.pos.x - pos.x, y = e.pos.y - pos.y, distance = Math.hypot(x, y);
+    if (distance > AUTO_AIM_RANGE || distance === 0 || distance >= bestScore) continue;
+    const score = hasClearPath(world, pos, e.pos, AUTO_AIM_WIDTH) ? distance : distance + AUTO_AIM_RANGE;
+    if (score < bestScore) { best = { x, y }; bestScore = score; }
+  }
+  return best;
+}
+
+/** O alvo do toque, relativo ao jogador: arrastar mira à mão; só apertar mira no inimigo mais próximo. */
+function touchAim(touch: TouchInput, move: Readonly<Vec2>, world: World): Vec2 {
+  if (touch.held && !touch.aim) {
+    const target = nearestEnemy(world);
+    if (target) return target;
+  }
+  return padAim(touch, move, world);
+}
+
 /** Mira relativa ao jogador. Sem o analógico direito segue o movimento; parado, mantém a última direção. */
-function padAim(pad: PadInput, move: Readonly<Vec2>, { player, arena }: World): Vec2 {
+function padAim(pad: Pick<PadInput, "aim">, move: Readonly<Vec2>, { player, arena }: World): Vec2 {
   const length = Math.hypot(move.x, move.y);
   const dir = pad.aim ?? (length > 0 ? { x: move.x / length, y: move.y / length } : player.facing);
   // Para na borda da arena sem mudar de direção: além dela o retículo sairia da tela.
@@ -348,6 +379,18 @@ function updateMenuPad(state: GameState, pad: PadInput, deps: GameDeps): void {
 }
 
 // ───────────── Entrada ─────────────
+/** O botão sob o ponto. Sem nenhum, o mais próximo a menos de `slop`; um desabilitado não passa o toque ao vizinho. */
+function buttonAt(buttons: readonly UiButton[], { x, y }: Readonly<Vec2>, slop: number): UiButton | null {
+  let best: UiButton | null = null, bestDistance = slop;
+  for (const b of buttons) {
+    const { rect: r } = b;
+    if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return b;
+    const distance = Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
+    if (distance < bestDistance) { best = b; bestDistance = distance; }
+  }
+  return best;
+}
+
 /** Um tick do jogo, com o foco do controle acompanhando a troca de tela. */
 export function updateGame(state: GameState, input: InputState, deps: GameDeps, dt: number): void {
   const before = state.screen.id;
@@ -356,6 +399,8 @@ export function updateGame(state: GameState, input: InputState, deps: GameDeps, 
   const wasUsingPad = state.pad !== null;
   if (!pad) state.pad = null;
   else if (!state.pad) state.pad = { focus: firstEnabled(state), aim: { x: 0, y: 0 } };
+  const { touch } = input;
+  state.touch = touch ? { aim: null, held: touch.held, stick: touch.stick } : null;
   updateScreen(state, wasUsingPad ? input : { ...input, pad: quietPad(input.pad) }, deps, dt);
   if (state.screen.id !== before) resetFocus(state);
 }
@@ -369,10 +414,14 @@ function updateScreen(state: GameState, input: InputState, deps: GameDeps, dt: n
   if (screen.id === "playing") {
     if (input.pause || input.pad?.lost) return pauseGame(state);
     if (!run || !world) return;
-    if (!input.pad || !state.pad) return updatePlaying(state, run, world, input, deps, dt);
     const { pos } = world.player;
-    const offset = padAim(input.pad, input.move, world);
-    state.pad.aim = offset;
+    let offset: Vec2;
+    if (input.touch && state.touch) {
+      offset = touchAim(input.touch, input.move, world);
+      if (input.touch.held) state.touch.aim = offset;
+    } else if (input.pad && state.pad) {
+      offset = state.pad.aim = padAim(input.pad, input.move, world);
+    } else return updatePlaying(state, run, world, input, deps, dt);
     const aim = { x: pos.x + offset.x, y: pos.y + offset.y };
     updatePlaying(state, run, world, { ...input, aim }, deps, dt);
     return;
@@ -390,10 +439,8 @@ function updateScreen(state: GameState, input: InputState, deps: GameDeps, dt: n
     if (input.pad) updateMenuPad(state, input.pad, deps);
     return;
   }
-  const { x, y } = input.pointer;
-  const button = layoutButtons(state).find(({ rect: r, enabled }) =>
-    enabled && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-  if (button) dispatch(state, button.action, deps);
+  const button = buttonAt(layoutButtons(state), input.pointer, input.touch ? TOUCH_SLOP : 0);
+  if (button?.enabled) dispatch(state, button.action, deps);
 }
 
 function buyItem(state: GameState, run: RunState, world: World, index: number, deps: GameDeps): void {

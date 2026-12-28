@@ -134,7 +134,7 @@ const loop = createLoop({
     const { world } = state;
     cameraBefore.x = state.camera.pos.x;
     cameraBefore.y = state.camera.pos.y;
-    updateGame(state, guard(state.screen.id, input.sample(state.camera), dt), deps, dt);
+    updateGame(state, guard(state.screen.id, input.sample(state.camera, state.screen.id === "playing"), dt), deps, dt);
     updateEffects(state, dt);
     if (state.world !== world) { // andar novo: a câmera pulou, não deslizou
       cameraBefore.x = state.camera.pos.x;
@@ -163,6 +163,23 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pause
 // Em todo gesto, não só no primeiro: o navegador pode suspender o áudio de novo. Repetir não custa nada.
 window.addEventListener("pointerdown", unlockAudio);
 window.addEventListener("keydown", unlockAudio);
+window.addEventListener("pointerup", unlockAudio); // no toque, só soltar o dedo conta como gesto
+
+// ───────────── Celular ─────────────
+/** Uma vez por visita: quem sair da tela cheia de propósito não é puxado de volta. O iPhone não oferece isto. */
+let askedFullscreen = false;
+async function goFullscreen(e: PointerEvent): Promise<void> {
+  if (askedFullscreen || e.pointerType !== "touch" || !document.fullscreenEnabled) return;
+  askedFullscreen = true;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    // Fora do lib.dom: só existe em celulares.
+    await (screen.orientation as ScreenOrientation & { lock?(to: string): Promise<void> }).lock?.("landscape");
+  } catch {
+    // Recusado: o jogo continua na janela.
+  }
+}
+window.addEventListener("pointerup", (e) => { void goFullscreen(e); });
 
 void loadSprite("swordsman", swordsmanAtlas);
 void loadSprite("mage", mageAtlas);

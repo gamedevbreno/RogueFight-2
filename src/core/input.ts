@@ -1,10 +1,14 @@
 import type { Camera, InputState, PadInput, Vec2 } from "./types";
 import { screenToWorld } from "./camera";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./constants";
+import { createTouchTracker } from "./touch";
 
 export interface InputSource {
-  /** Chamar uma vez por tick. Consome as bordas; aperto entre ticks fica guardado. */
-  sample(camera: Readonly<Camera>): InputState;
+  /**
+   * Chamar uma vez por tick. Consome as bordas; aperto entre ticks fica guardado.
+   * `playing` = em combate: o toque vira direcional e botões. Fora dele, vira clique.
+   */
+  sample(camera: Readonly<Camera>, playing?: boolean): InputState;
   dispose(): void;
 }
 
@@ -63,7 +67,7 @@ function connectedPads(): Gamepad[] {
 }
 
 /**
- * Teclado, mouse e controle. Os três valem ao mesmo tempo; o último usado decide a mira. A caixa do canvas na página deve ter a proporção da resolução lógica
+ * Teclado, mouse, controle e toque. Todos valem ao mesmo tempo; o último usado decide a mira. A caixa do canvas na página deve ter a proporção da resolução lógica
  * (sem borda, padding ou object-fit), pois a mira é escalada por ela.
  */
 export function createInput(canvas: HTMLCanvasElement): InputSource {
@@ -81,11 +85,16 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
   let padInUse = false;                    // foi o último dispositivo usado
   let padSilent = false;                   // na próxima leitura, o que já está apertado não gera borda
   let lastMouse: Vec2 | null = null;
+  const touch = createTouchTracker();
+  let touchInUse = false;                  // idem; nunca junto com padInUse
+  let inCombat = false;                    // na última leitura
 
-  function setPadInUse(value: boolean): void {
-    if (padInUse === value) return;
-    padInUse = value;
-    canvas.style.cursor = value ? "none" : ""; // o retículo do HUD substitui o cursor
+  function useDevice(device: "mouse" | "pad" | "touch"): void {
+    const pad = device === "pad";
+    touchInUse = device === "touch";
+    if (padInUse === pad) return;
+    padInUse = pad;
+    canvas.style.cursor = pad ? "none" : ""; // o retículo do HUD substitui o cursor
   }
 
   function clearEdges(): void {
@@ -98,6 +107,7 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
     held.clear();
     attackHeld = false;
     padSilent = true;
+    touch.releaseAll();
     clearEdges();
   }
 
@@ -124,7 +134,7 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
       if (moved) memory.sticks = memory.sticks.map((_, i) => pad.axes[i] ?? 0);
       if (!padSilent && (edges.includes(true) || (moved && tilted))) {
         padIndex = pad.index;
-        setPadInUse(true);
+        useDevice("pad");
       }
       if (pad.index !== padIndex) continue;
       current = pad;
@@ -132,7 +142,7 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
       nav = PAD_ARROWS.find(([button]) => edges[button])?.[1] ?? step;
     }
     padSilent = false;
-    if (lost && !current) setPadInUse(false);
+    if (lost && !current) useDevice("mouse");
 
     const input: PadInput | undefined = padInUse || lost ? {
       aim: current && readStick(current, 2),
@@ -155,9 +165,25 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
     pointer.y = (e.clientY - box.top) / box.height * VIEW_HEIGHT;
   }
 
+  // Na janela, não no canvas: em celular largo o polegar pega também as faixas ao lado dele.
+  function onTouchDown(e: PointerEvent): void {
+    if (e.pointerType !== "touch") return;
+    e.preventDefault();                    // sem isto o navegador repetiria o toque como mouse
+    useDevice("touch");
+    trackPointer(e);
+    if (inCombat) touch.down(e.pointerId, pointer);
+    else click = true;
+  }
+
+  function onTouchMove(e: PointerEvent): void {
+    if (e.pointerType !== "touch") return;
+    trackPointer(e);
+    touch.move(e.pointerId, pointer);
+  }
+
   function onKeyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || !GAME_KEYS.has(e.code)) return; // atalhos do navegador
-    setPadInUse(false);
+    useDevice("mouse");
     e.preventDefault();                    // espaço e setas rolariam a página
     const isEdge = !e.repeat && !held.has(e.code);
     held.add(e.code);                      // repetição também conta: a tecla pode ter continuado apertada ao recuperar o foco
@@ -172,7 +198,7 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
   }
 
   function onMouseDown(e: MouseEvent): void {
-    setPadInUse(false);
+    useDevice("mouse");
     trackPointer(e);
     if (e.button === BUTTON_LEFT) attackHeld = attackTap = click = true;
     else if (e.button === BUTTON_RIGHT) ability = true;
@@ -180,7 +206,7 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
 
   function onMouseMove(e: MouseEvent): void {
     // O navegador também dispara mousemove com o mouse parado, quando a página muda sob ele.
-    if (lastMouse?.x !== e.clientX || lastMouse?.y !== e.clientY) setPadInUse(false);
+    if (lastMouse?.x !== e.clientX || lastMouse?.y !== e.clientY) useDevice("mouse");
     lastMouse = { x: e.clientX, y: e.clientY };
     trackPointer(e);
     if (!(e.buttons & MASK_LEFT)) attackHeld = false; // soltou onde o mouseup não chegou
@@ -194,31 +220,40 @@ export function createInput(canvas: HTMLCanvasElement): InputSource {
   window.addEventListener("blur", releaseAll, options);
   document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); }, options);
   canvas.addEventListener("mousedown", onMouseDown, options);
+  window.addEventListener("pointerdown", onTouchDown, options);
+  window.addEventListener("pointermove", onTouchMove, options);
+  window.addEventListener("pointerup", (e) => { touch.up(e.pointerId); }, options);
+  window.addEventListener("pointercancel", (e) => { touch.cancel(e.pointerId); }, options);
   canvas.addEventListener("contextmenu", (e) => { e.preventDefault(); }, options);
 
   const axis = (negative: string[], positive: string[]): number =>
     Number(positive.some((code) => held.has(code))) - Number(negative.some((code) => held.has(code)));
 
   return {
-    sample(camera) {
+    sample(camera, playing = false) {
       const pad = samplePad();
+      if (!playing) touch.releaseButtons();
+      inCombat = playing;
+      const finger = touch.sample();
       const x = axis(LEFT, RIGHT), y = axis(UP, DOWN);
       const scale = x !== 0 && y !== 0 ? Math.SQRT1_2 : 1; // diagonal não anda mais rápido
       const state: InputState = {
-        move: (x === 0 && y === 0 && pad.move) || { x: x * scale, y: y * scale },
+        move: x !== 0 || y !== 0 ? { x: x * scale, y: y * scale } : pad.move ?? finger.move,
         aim: screenToWorld(camera, pointer),
         pointer: { x: pointer.x, y: pointer.y },
-        attack: attackHeld || attackTap || pad.attack,
-        dash: dash || pad.dash, ability: ability || pad.ability, pause: pause || pad.pause, click, choice,
+        attack: attackHeld || attackTap || pad.attack || finger.attack,
+        dash: dash || pad.dash || finger.dash, ability: ability || pad.ability || finger.ability,
+        pause: pause || pad.pause || finger.pause, click, choice,
       };
       if (pad.input) state.pad = pad.input;
+      if (touchInUse) state.touch = finger.input;
       clearEdges();
       return state;
     },
     dispose() {
       listeners.abort();
       releaseAll();
-      setPadInUse(false);
+      useDevice("mouse");
     },
   };
 }

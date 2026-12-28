@@ -1,6 +1,7 @@
 import { isMusicOn, isMuted } from "../audio/sfx";
 import { worldToScreen } from "../core/camera";
 import { CLASS_IDS, DEATH_SCENE, DIFFICULTY_DAMAGE, DIFFICULTY_HP, MAX_DIFFICULTY, VIEW_HEIGHT as H, VIEW_WIDTH as W } from "../core/constants";
+import { STICK_RADIUS, STICK_REST, TOUCH_BUTTONS } from "../core/touch";
 import type { AnimState, ClassId, GameState, Rarity, RunSummary, UiAction, UiButton } from "../core/types";
 import { META_UNLOCKS, UPGRADES, isClassUnlocked } from "../progression/upgrades";
 import { CLASS_COLOR } from "./effects";
@@ -268,6 +269,7 @@ function combat(c: Ctx, state: State): void {
   text(c, "Fragmentos", 1132, 74, SMALL, GRAY, "left");
   text(c, number(state.save.fragments), 1242, 74, LABEL, GOLD, "right", 34);
 
+  if (state.touch) return; // as recargas aparecem nos próprios botões
   plate(c, 401, 634, 478, 66, INK, "#466277");
   text(c, "ATAQUE", 478, 653, SMALL, GRAY);
   text(c, cooldown(p.attackCooldown), 478, 679, LABEL, p.attackCooldown > 0 ? WHITE : MINT);
@@ -602,7 +604,7 @@ function backdrop(c: Ctx, state: State): void {
   switch (s.id) {
     case "upgrade":
       heading(c, s.start ? "HERANÇA" : floor + " CONCLUÍDO", "Escolha uma melhoria", 126);
-      text(c, state.pad ? "Escolha com o direcional e confirme com A." : "Clique em uma carta ou pressione 1, 2 ou 3.", 640, s.rerolls > 0 ? 650 : 608, BODY, GRAY);
+      text(c, state.touch ? "Toque em uma carta." : state.pad ? "Escolha com o direcional e confirme com A." : "Clique em uma carta ou pressione 1, 2 ou 3.", 640, s.rerolls > 0 ? 650 : 608, BODY, GRAY);
       break;
     case "shop":
       heading(c, floor + "     •     " + state.run?.essence + " DE ESSÊNCIA", "Loja", 126, MINT);
@@ -708,13 +710,47 @@ function focusRing(c: Ctx, { rect, enabled }: UiButton): void {
   c.strokeStyle = enabled ? WHITE : GRAY; c.lineWidth = 4; c.stroke();
 }
 
-/** Mira do controle, no lugar do cursor. */
-function reticle(c: Ctx, { pad, world, camera }: State, alpha: number): void {
-  if (!pad || !world) return;
+function disc(c: Ctx, x: number, y: number, r: number, fill: string, edge: string, width: number): void {
+  c.beginPath(); c.arc(x, y, r, 0, TAU);
+  c.fillStyle = fill; c.fill();
+  c.strokeStyle = edge; c.lineWidth = width; c.stroke();
+}
+
+/** Direcional e botões da tela de toque, por cima do combate. O que está em recarga fica apagado e mostra o tempo. */
+function touchControls(c: Ctx, { touch, world }: State): void {
+  if (!touch || !world) return;
+  const p = world.player, { stick, held } = touch;
+  const base = stick?.base ?? STICK_REST;
+  disc(c, base.x, base.y, STICK_RADIUS, "#09132266", stick ? "#fff3dcaa" : "#fff3dc55", 3);
+  const knob = stick?.knob ?? base;
+  disc(c, knob.x, knob.y, 40, stick ? "#fff3dcbb" : "#fff3dc44", INK, 3);
+
+  for (const { id, x, y, r } of TOUCH_BUTTONS) {
+    if (id === "pause") {
+      disc(c, x, y, r, "#091322bb", "#587287", 2);
+      c.fillStyle = WHITE;
+      c.fillRect(x - 11, y - 13, 7, 26); c.fillRect(x + 4, y - 13, 7, 26);
+      continue;
+    }
+    const wait = id === "ability" ? p.abilityCooldown : id === "dash" && p.dash.charges < 1 ? p.dash.recharge : 0;
+    const color = id === "attack" ? RED : id === "dash" ? MINT : GOLD;
+    disc(c, x, y, r, held === id ? color + "88" : "#09132266", wait > 0 ? "#587287" : color, held === id ? 6 : 4);
+    const name = id === "attack" ? "ATAQUE" : id === "dash" ? "DASH" : "PODER";
+    if (wait > 0) text(c, number(wait), x, y, LARGE, GRAY);
+    else text(c, name, x, y, id === "attack" ? MEDIUM : LABEL, WHITE);
+    if (id !== "dash" || p.stats.dashCharges < 2) continue;
+    text(c, number(p.dash.charges), x, y + 27, LABEL, MINT);
+  }
+}
+
+/** Mira do controle ou do toque, no lugar do cursor. */
+function reticle(c: Ctx, { pad, touch, world, camera }: State, alpha: number): void {
+  const aim = pad?.aim ?? touch?.aim;
+  if (!aim || !world) return;
   const { pos, prevPos } = world.player;
   const { x, y } = worldToScreen(camera, {
-    x: prevPos.x + (pos.x - prevPos.x) * alpha + pad.aim.x,
-    y: prevPos.y + (pos.y - prevPos.y) * alpha + pad.aim.y,
+    x: prevPos.x + (pos.x - prevPos.x) * alpha + aim.x,
+    y: prevPos.y + (pos.y - prevPos.y) * alpha + aim.y,
   });
   c.beginPath();
   c.arc(x, y, 11, 0, TAU);
@@ -733,6 +769,7 @@ export function renderHud(state: Readonly<GameState>, ctx: CanvasRenderingContex
   if (state.screen.id === "playing" || dying(state)) {
     if (state.screen.id === "playing") reticle(ctx, state, alpha);
     combat(ctx, state);
+    if (state.screen.id === "playing") touchControls(ctx, state);
   } else {
     backdrop(ctx, state);
     const buttons = layoutButtons(state);

@@ -63,6 +63,7 @@ export function createLoop(handlers: LoopHandlers): GameLoop {
       last = null;
       window.addEventListener("blur", onBlur);
       window.addEventListener("focus", onFocus);
+      window.addEventListener("pointerdown", onFocus); // navegador dentro de outro app nem sempre avisa o foco
       document.addEventListener("visibilitychange", onVisibility);
       request = requestAnimationFrame(onAnimationFrame);
     },
@@ -72,6 +73,7 @@ export function createLoop(handlers: LoopHandlers): GameLoop {
       cancelAnimationFrame(request);
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pointerdown", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     },
     frame,

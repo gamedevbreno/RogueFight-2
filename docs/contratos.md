@@ -46,6 +46,7 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Invulnerabilidade**: `applyDamage` ignora alvo com `invuln > 0` e gera `blocked`.
 - **Render**: nunca altera `GameState`.
 - **Controle**: `InputState.pad` só existe quando o controle foi o último dispositivo usado. `game/` o traduz em `aim` (posição do jogador + direção × `PAD_AIM_RANGE`, sem passar da borda da arena) antes de `stepWorld`; classes não leem `pad`.
+- **Toque**: `InputState.touch` só existe quando a tela de toque foi o último dispositivo usado. `core/touch.ts` guarda a posição dos botões e o que cada dedo faz; `game/` calcula a mira (arrasto, ou o inimigo mais próximo) e a copia em `GameState.touch` para o HUD. `sample()` recebe se o jogo está em combate: fora dele, toque é clique.
 - **Foco do menu**: `GameState.pad.focus` é um índice em `layoutButtons`. Só `game/` o altera; volta ao primeiro botão habilitado a cada troca de tela. O render só destaca.
 - **Desconexão**: `pad.lost` abre a pausa em "playing" e é ignorado nas outras telas.
 - **Morte**: o mundo para e só `player.anim` avança; o painel de derrota aparece após `DEATH_SCENE`.

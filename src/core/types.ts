@@ -48,6 +48,15 @@ export interface PadInput {
   lost: boolean;           // borda; o controle em uso foi desconectado
 }
 
+export type TouchButton = "attack" | "dash" | "ability" | "pause";
+
+/** Tela de toque. Só `game/` interpreta. Coordenadas na tela lógica; podem passar da borda. */
+export interface TouchInput {
+  aim: Vec2 | null;        // arrasto do botão segurado ou solto agora, comprimento de 0 a 1; null = mira automática
+  held: "attack" | "ability" | null;            // botão que decide a mira
+  stick: { base: Vec2; knob: Vec2 } | null;     // direcional em uso; só para desenhar
+}
+
 /** "segurado" = estado contínuo. "borda" = true em um único tick por aperto. */
 export interface InputState {
   move: Vec2;              // segurado; comprimento de 0 a 1
@@ -59,7 +68,8 @@ export interface InputState {
   pause: boolean;          // borda
   click: boolean;          // borda (menus)
   choice: 0 | 1 | 2 | 3;   // borda; teclas 1, 2, 3; 0 = nenhuma
-  pad?: PadInput;          // ausente = o último dispositivo usado foi teclado ou mouse
+  pad?: PadInput;          // ausente = o último dispositivo usado não foi o controle
+  touch?: TouchInput;      // ausente = o último dispositivo usado não foi a tela de toque
 }
 
 // ───────────── Arena ─────────────
@@ -370,6 +380,9 @@ export type Screen =
 /** focus = índice em layoutButtons; aim = mira em relação ao jogador, em px de mundo. */
 export interface PadUi { focus: number; aim: Vec2 }
 
+/** aim = alvo em relação ao jogador, em px de mundo; null = nenhum botão de mira segurado. */
+export interface TouchUi { aim: Vec2 | null; held: TouchInput["held"]; stick: TouchInput["stick"] }
+
 export interface GameState {
   screen: Screen;
   save: SaveData;
@@ -377,7 +390,8 @@ export interface GameState {
   run: RunState | null;    // null em menu, unlocks e classSelect
   world: World | null;     // idem
   camera: Camera;
-  pad: PadUi | null;       // null = teclado e mouse; só game/ altera
+  pad: PadUi | null;       // null = outro dispositivo; só game/ altera
+  touch: TouchUi | null;   // idem
 }
 
 // ───────────── Interface ─────────────
