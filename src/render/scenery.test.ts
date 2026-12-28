@@ -3,6 +3,7 @@ import fortress from "../../public/sprites/fortaleza.json";
 import foundry from "../../public/sprites/fundicao.json";
 import obsidian from "../../public/sprites/obsidiana.json";
 import crypt from "../../public/sprites/catacumba.json";
+import ossuary from "../../public/sprites/ossario.json";
 import sceneryJson from "../../public/sprites/scenery.json";
 import type { Arena, FloorKind, GameState, Rect } from "../core/types";
 import { generateArena } from "../world/generator";
@@ -185,6 +186,7 @@ describe.each([
   { theme: foundry, floors: [5, 25] },
   { theme: obsidian, floors: [10, 30] },
   { theme: crypt, floors: [11, 16, 17, 31] },
+  { theme: ossuary, floors: [15, 35] },
 ])("$theme.image", ({ theme, floors }) => {
   it.each(floors)("andar %i mantém a decoração central e os limites das colisões", floor => {
     const arena = generateArena(1, floor);

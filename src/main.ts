@@ -106,6 +106,7 @@ const arenas = {
   miniboss: foundryAtlas,
   boss: obsidianAtlas,
   crypt: cryptAtlas,
+  cryptMiniboss: ossuaryAtlas,
 } as Partial<Record<SceneryId, typeof fortressAtlas>>;
 
 async function loadScenery(id: SceneryId): Promise<void> {
