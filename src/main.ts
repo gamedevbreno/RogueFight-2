@@ -101,8 +101,14 @@ async function loadAttacks(): Promise<void> {
   if (image) registerAttackAtlas(attackAtlas, image);
 }
 
+const arenas = {
+  normal: fortressAtlas,
+  miniboss: foundryAtlas,
+  crypt: cryptAtlas,
+} as Partial<Record<SceneryId, typeof fortressAtlas>>;
+
 async function loadScenery(id: SceneryId): Promise<void> {
-  const atlas = id === "normal" ? fortressAtlas : id === "crypt" ? cryptAtlas : undefined;
+  const atlas = arenas[id];
   const image = await loadImage(atlas?.image ?? sceneryAtlas.images[id]);
   if (image) registerSceneryAtlas(id, atlas ?? sceneryAtlas, image);
 }

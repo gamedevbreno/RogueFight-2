@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import crypt from "../../public/sprites/catacumba.json";
 import fortress from "../../public/sprites/fortaleza.json";
+import foundry from "../../public/sprites/fundicao.json";
+import crypt from "../../public/sprites/catacumba.json";
 import sceneryJson from "../../public/sprites/scenery.json";
 import type { Arena, FloorKind, GameState, Rect } from "../core/types";
 import { generateArena } from "../world/generator";
@@ -180,9 +181,10 @@ describe("cenário por arena", () => {
 
 describe.each([
   { theme: fortress, floors: [1, 6, 9, 21] },
+  { theme: foundry, floors: [5, 25] },
   { theme: crypt, floors: [11, 16, 17, 31] },
 ])("$theme.image", ({ theme, floors }) => {
-  it.each(floors)("andar %i mantém um portão central e os limites das colisões", floor => {
+  it.each(floors)("andar %i mantém a decoração central e os limites das colisões", floor => {
     const arena = generateArena(1, floor);
     const { ctx, draws } = fakeContext();
     composeScenery(ctx, arena, { atlas: theme, image });
@@ -205,14 +207,16 @@ describe.each([
       const gate = wall.filter(({ from }) => from.y === 0 && from.x <= x && x < from.x + from.w);
       expect(gate.map(({ from, to }) => to.x + x - from.x)).toEqual([arena.width / 2 + dx]);
     }
-    expect(draws.filter(d => inside(d.from, medallion))).toHaveLength(1);
+    expect(draws.filter(d => inside(d.from, medallion)).map(d => d.to)).toEqual([{
+      x: (arena.width - medallion.w) / 2, y: (arena.height - medallion.h) / 2, w: medallion.w, h: medallion.h,
+    }]);
     for (const o of arena.obstacles) {
       expect(area(draws.filter(d => inside(d.from, block) && inside(d.to, o)))).toBe(o.w * o.h);
       const marks = draws.filter(d => theme.ornaments.some(r => inside(d.from, r)) && inside(d.to, o));
       const top = { ...o, h: o.h - block.front };
       expect(marks.length).toBeGreaterThan(0);
       expect(marks.every(d => inside(d.to, top) && d.to.w === d.to.h)).toBe(true);
-      if (theme === fortress) expect(marks).toHaveLength(1);
+      if (theme !== crypt) expect(marks).toHaveLength(1);
     }
   });
 });
