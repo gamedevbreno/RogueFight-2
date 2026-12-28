@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import foundry from "../../public/sprites/fundicao.json";
 import fortress from "../../public/sprites/fortaleza.json";
 import sceneryJson from "../../public/sprites/scenery.json";
 import type { Arena, FloorKind, GameState, Rect } from "../core/types";
@@ -177,12 +178,15 @@ describe("cenário por arena", () => {
   });
 });
 
-describe("Fortaleza de Ardósia", () => {
-  it.each([1, 6, 9, 21])("andar %i mantém um portão central e os limites das colisões", floor => {
+describe.each([
+  { theme: fortress, floors: [1, 6, 9, 21] },
+  { theme: foundry, floors: [5, 25] },
+])("$theme.image", ({ theme, floors }) => {
+  it.each(floors)("andar %i mantém um portão central e os limites das colisões", floor => {
     const arena = generateArena(1, floor);
     const { ctx, draws } = fakeContext();
-    composeScenery(ctx, arena, { atlas: fortress, image });
-    const { frame, block, medallion } = fortress;
+    composeScenery(ctx, arena, { atlas: theme, image });
+    const { frame, block, medallion } = theme;
     const { left, top, right, bottom } = frame.margin;
     const w = arena.width + left + right, h = arena.height + top + bottom;
     const { cap, side } = frame.border;
@@ -204,7 +208,7 @@ describe("Fortaleza de Ardósia", () => {
     expect(draws.filter(d => inside(d.from, medallion))).toHaveLength(1);
     for (const o of arena.obstacles) {
       expect(area(draws.filter(d => inside(d.from, block) && inside(d.to, o)))).toBe(o.w * o.h);
-      expect(draws.filter(d => inside(d.from, fortress.ornaments[0]!) && inside(d.to, o))).toHaveLength(1);
+      expect(draws.filter(d => inside(d.from, theme.ornaments[0]!) && inside(d.to, o))).toHaveLength(1);
     }
   });
 });
