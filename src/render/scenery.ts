@@ -79,9 +79,9 @@ function drawSliced(c: Ctx, image: CanvasImageSource, piece: Sliced, x: number, 
   }
 }
 
-// A moldura da fortaleza guarda as outras peças no vão central do atlas.
+// A moldura modular guarda as outras peças no vão central do atlas.
 // Só as faixas laterais se repetem, preservando o portão no centro e os quatro cantos.
-function drawFortress(c: Ctx, image: CanvasImageSource, frame: SceneryAtlas["frame"], w: number, h: number): void {
+function drawBorder(c: Ctx, image: CanvasImageSource, frame: SceneryAtlas["frame"], w: number, h: number): void {
   const { margin, border, cols, rows } = frame;
   const { side, cap } = border!;
   const x = -margin.left, y = -margin.top;
@@ -131,7 +131,7 @@ export function composeScenery(c: Ctx, arena: Arena, { atlas, image }: Theme): v
 
   const { left, top, right, bottom } = frame.margin;
   if (frame.border) {
-    drawFortress(c, image, frame, width + left + right, height + top + bottom);
+    drawBorder(c, image, frame, width + left + right, height + top + bottom);
   } else {
     // Sombra da parede do fundo sobre o piso.
     const shade = c.createLinearGradient(0, 0, 0, 56);
