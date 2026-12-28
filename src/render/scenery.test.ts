@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import fortress from "../../public/sprites/fortaleza.json";
 import sceneryJson from "../../public/sprites/scenery.json";
 import type { Arena, FloorKind, GameState, Rect } from "../core/types";
 import { generateArena } from "../world/generator";
 import { demoState } from "./demoState";
 import { render } from "./renderer";
-import { drawScenery, registerSceneryAtlas, spans, type SceneryAtlas } from "./scenery";
+import { composeScenery, drawScenery, registerSceneryAtlas, spans, type SceneryAtlas } from "./scenery";
 
 vi.mock("../progression/upgrades", () => import("./demoProgression"));
 vi.mock("../audio/sfx", () => ({ isMuted: () => false }));
@@ -173,5 +174,37 @@ describe("cenário por arena", () => {
     expect(geometric()).toBe(true);
     registerSceneryAtlas("boss", atlas, image);
     expect(geometric()).toBe(false);
+  });
+});
+
+describe("Fortaleza de Ardósia", () => {
+  it.each([1, 6, 9, 21])("andar %i mantém um portão central e os limites das colisões", floor => {
+    const arena = generateArena(1, floor);
+    const { ctx, draws } = fakeContext();
+    composeScenery(ctx, arena, { atlas: fortress, image });
+    const { frame, block, medallion } = fortress;
+    const { left, top, right, bottom } = frame.margin;
+    const w = arena.width + left + right, h = arena.height + top + bottom;
+    const { cap, side } = frame.border;
+    const wall = draws.filter(({ from }) =>
+      from.y + from.h <= cap || from.y >= frame.h - cap ||
+      from.x + from.w <= side || from.x >= frame.w - side);
+    const area = (parts: Draw[]) => parts.reduce((n, { to }) => n + to.w * to.h, 0);
+    expect(area(wall)).toBe(w * h - (w - side * 2) * (h - cap * 2));
+    for (const { from, to } of wall) {
+      expect(inside(from, frame)).toBe(true);
+      expect(inside(to, { x: -left, y: -top, w, h })).toBe(true);
+      expect([to.w, to.h]).toEqual([from.w, from.h]);
+    }
+    for (const dx of [-80, 80]) {
+      const x = frame.w / 2 + dx;
+      const gate = wall.filter(({ from }) => from.y === 0 && from.x <= x && x < from.x + from.w);
+      expect(gate.map(({ from, to }) => to.x + x - from.x)).toEqual([arena.width / 2 + dx]);
+    }
+    expect(draws.filter(d => inside(d.from, medallion))).toHaveLength(1);
+    for (const o of arena.obstacles) {
+      expect(area(draws.filter(d => inside(d.from, block) && inside(d.to, o)))).toBe(o.w * o.h);
+      expect(draws.filter(d => inside(d.from, fortress.ornaments[0]!) && inside(d.to, o))).toHaveLength(1);
+    }
   });
 });
