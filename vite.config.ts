@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 
 /**
@@ -21,7 +23,15 @@ function classicScript(): Plugin {
   };
 }
 
+// O JSON vai no JS, mas os PNGs em public/ mantêm o nome entre publicações.
+// Cada imagem ganha uma chave de cache que acompanha os bytes usados neste build.
+const sprites = new URL("./public/sprites/", import.meta.url);
+const versions = Object.fromEntries(readdirSync(sprites).filter(file => file.endsWith(".png")).map(file => [
+  file, createHash("sha256").update(readFileSync(new URL(file, sprites))).digest("hex").slice(0, 16),
+]));
+
 export default defineConfig({
+  define: { __SPRITE_VERSIONS__: JSON.stringify(versions) },
   base: "./",
   plugins: [classicScript()],
   build: {

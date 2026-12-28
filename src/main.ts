@@ -71,10 +71,12 @@ const deps: GameDeps = {
 
 // ───────────── Tela ─────────────
 // Os JSONs entram no bundle para o jogo também abrir por file://, sem fetch.
+declare const __SPRITE_VERSIONS__: Record<string, string>;
 /** null se a imagem não carregar. Até ela estar pronta, e sem ela, o render usa o desenho geométrico. */
 async function loadImage(file: string): Promise<HTMLImageElement | null> {
   const image = new Image();
-  image.src = `${import.meta.env.BASE_URL}sprites/${file}`;
+  const version = __SPRITE_VERSIONS__[file];
+  image.src = `${import.meta.env.BASE_URL}sprites/${file}?v=${version}`;
   try {
     await image.decode();
     return image;
