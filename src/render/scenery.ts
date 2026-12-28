@@ -20,6 +20,7 @@ export interface SceneryAtlas {
   /** `front` = altura da face da frente, no pé do retângulo. */
   block: Sliced & { front: number };
   ornaments: Rect[];
+  bands?: { vertical: Rect; horizontal: Rect };
   /** Os dois últimos são os raros. */
   floors: Rect[];
 }
@@ -79,9 +80,9 @@ function drawSliced(c: Ctx, image: CanvasImageSource, piece: Sliced, x: number, 
   }
 }
 
-// A moldura da fortaleza guarda as outras peças no vão central do atlas.
+// A moldura modular guarda as outras peças no vão central do atlas.
 // Só as faixas laterais se repetem, preservando o portão no centro e os quatro cantos.
-function drawFortress(c: Ctx, image: CanvasImageSource, frame: SceneryAtlas["frame"], w: number, h: number): void {
+function drawBorder(c: Ctx, image: CanvasImageSource, frame: SceneryAtlas["frame"], w: number, h: number): void {
   const { margin, border, cols, rows } = frame;
   const { side, cap } = border!;
   const x = -margin.left, y = -margin.top;
@@ -96,6 +97,42 @@ function drawFortress(c: Ctx, image: CanvasImageSource, frame: SceneryAtlas["fra
   for (const { from, to, size } of spans(rows, h - cap * 2)) {
     c.drawImage(image, 0, cap + from, side, size, x, y + cap + to, side, size);
     c.drawImage(image, frame.w - side, cap + from, side, size, x + w - side, y + cap + to, side, size);
+  }
+}
+
+/** Sarcófagos largos recebem o selo de osso. Nas lápides estreitas os cristais seguem o eixo maior. */
+function drawTomb(c: Ctx, image: CanvasImageSource, atlas: SceneryAtlas, x: number, y: number, w: number, h: number): void {
+  const { horizontal, vertical } = atlas.bands!;
+  const height = h - atlas.block.front;
+  const short = Math.min(w, height), long = Math.max(w, height);
+  const cx = x + w / 2, cy = y + height / 2;
+  const stamp = (piece: Rect, u: number, v: number, width: number, size: number): void =>
+    c.drawImage(image, piece.x, piece.y, piece.w, piece.h, Math.round(u - width / 2), Math.round(v - size / 2), width, size);
+  const crystal = atlas.ornaments[1]!;
+  const wide = short > 55;
+  if (wide) {
+    c.save();
+    c.fillStyle = "#392e29";
+    c.fillRect(Math.round(cx - 3), y + 6, 6, height - 11);
+    c.fillRect(x + 6, Math.round(cy - 3), w - 12, 6);
+    c.restore();
+  }
+  if (long > 130) {
+    for (const sign of [-1, 1]) {
+      if (w > height) stamp(vertical, cx + sign * w * 0.21, cy, 8, height - 2);
+      else {
+        const v = cy + sign * height / 4;
+        stamp(horizontal, cx, v, w - 2, 10);
+        stamp(crystal, cx, v, 24, 24);
+      }
+    }
+  }
+  const size = Math.round(short * (wide ? 0.72 : 0.92));
+  const count = !wide && w > height && long >= 190 ? 3 : 1;
+  for (let i = 0; i < count; i++) {
+    const offset = ((i + 0.5) / count - 0.5) * long;
+    stamp(wide ? atlas.ornaments[0]! : crystal, cx + (w > height ? offset : 0),
+      cy + (w > height ? 0 : offset), size, size);
   }
 }
 
@@ -131,7 +168,7 @@ export function composeScenery(c: Ctx, arena: Arena, { atlas, image }: Theme): v
 
   const { left, top, right, bottom } = frame.margin;
   if (frame.border) {
-    drawFortress(c, image, frame, width + left + right, height + top + bottom);
+    drawBorder(c, image, frame, width + left + right, height + top + bottom);
   } else {
     // Sombra da parede do fundo sobre o piso.
     const shade = c.createLinearGradient(0, 0, 0, 56);
@@ -153,6 +190,10 @@ export function composeScenery(c: Ctx, arena: Arena, { atlas, image }: Theme): v
   c.restore();
   for (const { x, y, w, h } of obstacles) {
     drawSliced(c, image, block, x, y, w, h, false);
+    if (atlas.bands) {
+      drawTomb(c, image, atlas, x, y, w, h);
+      continue;
+    }
     const ornament = ornaments[pick(seed, x, y) % ornaments.length]!;
     const topW = w - block.cols[0]! - block.cols[2]!, topH = h - block.rows[0]! - block.rows[2]!;
     if (frame.border) {

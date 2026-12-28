@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import crypt from "../../public/sprites/catacumba.json";
 import fortress from "../../public/sprites/fortaleza.json";
 import sceneryJson from "../../public/sprites/scenery.json";
 import type { Arena, FloorKind, GameState, Rect } from "../core/types";
@@ -177,12 +178,15 @@ describe("cenário por arena", () => {
   });
 });
 
-describe("Fortaleza de Ardósia", () => {
-  it.each([1, 6, 9, 21])("andar %i mantém um portão central e os limites das colisões", floor => {
+describe.each([
+  { theme: fortress, floors: [1, 6, 9, 21] },
+  { theme: crypt, floors: [11, 16, 17, 31] },
+])("$theme.image", ({ theme, floors }) => {
+  it.each(floors)("andar %i mantém um portão central e os limites das colisões", floor => {
     const arena = generateArena(1, floor);
     const { ctx, draws } = fakeContext();
-    composeScenery(ctx, arena, { atlas: fortress, image });
-    const { frame, block, medallion } = fortress;
+    composeScenery(ctx, arena, { atlas: theme, image });
+    const { frame, block, medallion } = theme;
     const { left, top, right, bottom } = frame.margin;
     const w = arena.width + left + right, h = arena.height + top + bottom;
     const { cap, side } = frame.border;
@@ -204,7 +208,39 @@ describe("Fortaleza de Ardósia", () => {
     expect(draws.filter(d => inside(d.from, medallion))).toHaveLength(1);
     for (const o of arena.obstacles) {
       expect(area(draws.filter(d => inside(d.from, block) && inside(d.to, o)))).toBe(o.w * o.h);
-      expect(draws.filter(d => inside(d.from, fortress.ornaments[0]!) && inside(d.to, o))).toHaveLength(1);
+      const marks = draws.filter(d => theme.ornaments.some(r => inside(d.from, r)) && inside(d.to, o));
+      const top = { ...o, h: o.h - block.front };
+      expect(marks.length).toBeGreaterThan(0);
+      expect(marks.every(d => inside(d.to, top) && d.to.w === d.to.h)).toBe(true);
+      if (theme === fortress) expect(marks).toHaveLength(1);
     }
   });
+});
+
+it("Catacumba mantém as peças do miolo separadas no atlas", () => {
+  const { frame, medallion, block, floors, ornaments, bands } = crypt;
+  const { cap, side } = frame.border;
+  const inner = { x: side, y: cap, w: frame.w - 2 * side, h: frame.h - 2 * cap };
+  const pieces = [medallion, block, ...floors, ...ornaments, bands.horizontal, bands.vertical];
+  for (const [i, a] of pieces.entries()) {
+    expect(inside(a, inner)).toBe(true);
+    for (const b of pieces.slice(i + 1)) {
+      expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
+    }
+  }
+});
+
+it("Catacumba separa os cristais das lápides estreitas nas duas orientações", () => {
+  const obstacles = [{ x: 120, y: 180, w: 40, h: 280 }, { x: 480, y: 300, w: 280, h: 40 }];
+  const { ctx, draws } = fakeContext();
+  composeScenery(ctx, { ...generateArena(667, 11), obstacles }, { atlas: crypt, image });
+  for (const o of obstacles) {
+    const marks = draws.filter(d => inside(d.from, crypt.ornaments[1]!) && inside(d.to, o));
+    expect(marks).toHaveLength(3);
+    const axis = o.w > o.h ? "x" : "y";
+    marks.sort((a, b) => a.to[axis] - b.to[axis]);
+    for (const [i, { to }] of marks.slice(0, -1).entries()) {
+      expect(to[axis] + to.w).toBeLessThanOrEqual(marks[i + 1]!.to[axis]);
+    }
+  }
 });
