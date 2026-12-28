@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2f63"/><stop offset=".42" stop-color="#3f6f9c"/><stop offset=".78" stop-color="#ff9a62"/>
+    </linearGradient>
+    <g id="espada" stroke="#091322" stroke-width="14" stroke-linejoin="round">
+      <path d="M-15 96H15V160H-15Z" fill="#8a5a3c"/>
+      <path d="M-30 84V-150L0 -196L30 -150V84Z" fill="#fff3dc"/>
+      <path d="M0 84V-196L30 -150V84Z" fill="#82c6cb" stroke="none"/>
+      <path d="M-30 84V-150L0 -196L30 -150V84Z" fill="none"/>
+      <path d="M-54 76H54V108H-54Z" fill="#ffcc67"/>
+      <circle cy="170" r="21" fill="#ffcc67"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" fill="url(#ceu)"/>
+  <path d="M-10 512V400L80 322L170 410L256 346L342 410L432 322L522 400V512Z" fill="#192e48"/>
+  <path d="M-10 512V474L120 424L256 480L392 424L522 474V512Z" fill="#091322"/>
+  <g transform="translate(256 258) scale(1.3) translate(-256 -262)">
+  <use xlink:href="#espada" href="#espada" transform="translate(256 262) rotate(-42)"/>
+  <use xlink:href="#espada" href="#espada" transform="translate(256 262) rotate(42)"/>
+  <g stroke="#091322" stroke-width="14" stroke-linejoin="round">
+    <path d="M256 206L298 262L256 326L214 262Z" fill="#65edcc"/>
+    <path d="M256 206L298 262L256 326Z" fill="#2ba58b" stroke="none"/>
+    <path d="M256 206L298 262L256 326L214 262Z" fill="none"/>
+  </g>
+  </g>
+</svg>
