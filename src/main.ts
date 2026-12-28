@@ -21,6 +21,7 @@ import bansheeAtlas from "../public/sprites/banshee.json";
 import lichAtlas from "../public/sprites/lich.json";
 import attackAtlas from "../public/sprites/attacks.json";
 import fortressAtlas from "../public/sprites/fortaleza.json";
+import throneAtlas from "../public/sprites/trono-lich.json";
 import sceneryAtlas from "../public/sprites/scenery.json";
 import { updateMusic } from "./audio/music";
 import { isMusicOn, isMuted, playSfx, setMusicOn, setMuted, unlockAudio } from "./audio/sfx";
@@ -101,8 +102,9 @@ async function loadAttacks(): Promise<void> {
 }
 
 async function loadScenery(id: SceneryId): Promise<void> {
-  const image = await loadImage(id === "normal" ? fortressAtlas.image : sceneryAtlas.images[id]);
-  if (image) registerSceneryAtlas(id, id === "normal" ? fortressAtlas : sceneryAtlas, image);
+  const atlas = id === "normal" ? fortressAtlas : id === "cryptBoss" ? throneAtlas : undefined;
+  const image = await loadImage(atlas?.image ?? sceneryAtlas.images[id]);
+  if (image) registerSceneryAtlas(id, atlas ?? sceneryAtlas, image);
 }
 
 /** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
