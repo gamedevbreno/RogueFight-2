@@ -22,7 +22,6 @@ import lichAtlas from "../public/sprites/lich.json";
 import attackAtlas from "../public/sprites/attacks.json";
 import cryptAtlas from "../public/sprites/catacumba.json";
 import fortressAtlas from "../public/sprites/fortaleza.json";
-import sceneryAtlas from "../public/sprites/scenery.json";
 import { updateMusic } from "./audio/music";
 import { isMusicOn, isMuted, playSfx, setMusicOn, setMuted, unlockAudio } from "./audio/sfx";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./core/constants";
@@ -34,7 +33,7 @@ import { loadSave, writeSave, type KeyValueStore } from "./progression/save";
 import { registerAttackAtlas } from "./render/attacks";
 import { registerSilhouettes, updateEffects } from "./render/effects";
 import { render } from "./render/renderer";
-import { registerSceneryAtlas, type SceneryId } from "./render/scenery";
+import { registerSceneryAtlas, type SceneryAtlas, type SceneryId } from "./render/scenery";
 import { registerSpriteAtlas, type SpriteId } from "./render/sprites";
 import { floorAct } from "./world/arena";
 
@@ -107,12 +106,13 @@ const arenas = {
   boss: obsidianAtlas,
   crypt: cryptAtlas,
   cryptMiniboss: ossuaryAtlas,
-} as Partial<Record<SceneryId, typeof fortressAtlas>>;
+  cryptBoss: throneAtlas,
+} satisfies Record<SceneryId, SceneryAtlas & { image: string }>;
 
 async function loadScenery(id: SceneryId): Promise<void> {
   const atlas = arenas[id];
-  const image = await loadImage(atlas?.image ?? sceneryAtlas.images[id]);
-  if (image) registerSceneryAtlas(id, atlas ?? sceneryAtlas, image);
+  const image = await loadImage(atlas.image);
+  if (image) registerSceneryAtlas(id, atlas, image);
 }
 
 /** Maior caixa 16:9 que cabe na janela, com um pixel do canvas por pixel físico. */
@@ -213,7 +213,7 @@ void loadSprite("colossus", colossusAtlas);
 void loadSprite("banshee", bansheeAtlas);
 void loadSprite("lich", lichAtlas);
 void loadAttacks();
-for (const id of Object.keys(sceneryAtlas.images)) void loadScenery(id as SceneryId);
+for (const id of Object.keys(arenas)) void loadScenery(id as SceneryId);
 loop.start();
 
 // Só no servidor de desenvolvimento: inspeção pelo console. Não entra no build.
