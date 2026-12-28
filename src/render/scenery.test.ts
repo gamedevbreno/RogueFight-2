@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fortress from "../../public/sprites/fortaleza.json";
 import foundry from "../../public/sprites/fundicao.json";
+import obsidian from "../../public/sprites/obsidiana.json";
 import crypt from "../../public/sprites/catacumba.json";
 import sceneryJson from "../../public/sprites/scenery.json";
 import type { Arena, FloorKind, GameState, Rect } from "../core/types";
@@ -182,6 +183,7 @@ describe("cenário por arena", () => {
 describe.each([
   { theme: fortress, floors: [1, 6, 9, 21] },
   { theme: foundry, floors: [5, 25] },
+  { theme: obsidian, floors: [10, 30] },
   { theme: crypt, floors: [11, 16, 17, 31] },
 ])("$theme.image", ({ theme, floors }) => {
   it.each(floors)("andar %i mantém a decoração central e os limites das colisões", floor => {

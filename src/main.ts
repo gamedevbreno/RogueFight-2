@@ -104,6 +104,7 @@ async function loadAttacks(): Promise<void> {
 const arenas = {
   normal: fortressAtlas,
   miniboss: foundryAtlas,
+  boss: obsidianAtlas,
   crypt: cryptAtlas,
 } as Partial<Record<SceneryId, typeof fortressAtlas>>;
 
