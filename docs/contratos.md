@@ -52,6 +52,7 @@ Ninguém importa `game/`. `entities/`, `ai/` e `render/` não importam `combat/`
 - **Morte**: o mundo para e só `player.anim` avança; o painel de derrota aparece após `DEATH_SCENE`.
 - **Sprites**: `render/sprites.ts` guarda os atlas por `ClassId` ou `EnemyKind`; sem atlas, vale a forma geométrica. São oito direções, múltiplas de 45°; a mira e o dano continuam em qualquer ângulo.
 - **Ataques**: `render/attacks.ts` escolhe o modelo pela forma, pelo tipo e pelo time da área, e pelo `tag` do projétil. Ataque inimigo novo já ganha um modelo; o aviso continua sendo a forma no chão, e golpe inimigo fica sob os personagens.
+- **Ícones**: `render/icons.ts` guarda um por `UpgradeDef.id`, em vetor. Melhoria nova precisa do seu: um teste cobra. Sem ele, o HUD desenha a gema da raridade.
 - **Cenário**: `render/scenery.ts` monta a arena uma vez, num canvas à parte, com o atlas de `arena.kind`; sem ele, vale o desenho geométrico. O obstáculo desenhado é o próprio retângulo de colisão. O piso sai de `arena.seed`, sem sorteio.
 - **Câmera**: passa da arena só em cima e embaixo, por `HUD_TOP` e `HUD_BOTTOM`; o HUD de combate cabe nessas faixas.
 - **Ondas**: `World.waves` guarda quem ainda vai entrar; só `game/` o usa.

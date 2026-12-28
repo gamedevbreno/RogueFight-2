@@ -5,6 +5,7 @@ import { STICK_RADIUS, STICK_REST, TOUCH_BUTTONS } from "../core/touch";
 import type { AnimState, ClassId, GameState, Rarity, RunSummary, UiAction, UiButton } from "../core/types";
 import { META_UNLOCKS, UPGRADES, isClassUnlocked } from "../progression/upgrades";
 import { CLASS_COLOR } from "./effects";
+import { drawIcon } from "./icons";
 import { drawSprite, type SpriteId } from "./sprites";
 
 type Ctx = CanvasRenderingContext2D;
@@ -538,12 +539,12 @@ function build(c: Ctx, state: State): void {
   owned.forEach((u, i) => {
     const x = 520 + 352 * Math.floor(i / rows), y = 120 + step * (i % rows);
     const color = rarityColor[u.rarity], stacks = state.run!.upgrades[u.id]!;
-    gem(c, x + 8, y + 10, 8, color);
-    text(c, u.name, x + 26, y + 10, LABEL, WHITE, "left", 240);
+    if (!drawIcon(c, u.id, x + 12, y + (tight ? 16 : 22), Math.min(38, step - 4))) gem(c, x + 8, y + 10, 8, color);
+    text(c, u.name, x + 38, y + 10, LABEL, WHITE, "left", 228);
     text(c, stacks >= u.maxStacks ? "×" + stacks + " máx." : "×" + stacks, x + 330, y + 10, LABEL, color, "right", 68);
     // "(soma)" e "(multiplica)" só interessam na hora de escolher.
-    const lines = split(c, u.description.replace(/ \((soma|multiplica)\)/g, ""), font, 304, tight ? 1 : 2);
-    lines.forEach((line, row) => text(c, line, x + 26, y + (tight ? 27 : 30) + row * 18, font, GRAY, "left", 304));
+    const lines = split(c, u.description.replace(/ \((soma|multiplica)\)/g, ""), font, 292, tight ? 1 : 2);
+    lines.forEach((line, row) => text(c, line, x + 38, y + (tight ? 27 : 30) + row * 18, font, GRAY, "left", 292));
   });
 }
 
@@ -569,8 +570,9 @@ function victory(c: Ctx, state: State, r: RunSummary): void {
   const left = 640 - columns * 117, top = 448 - step * (rows - 1) / 2;
   owned.forEach((u, i) => {
     const x = left + (i % 3) * 234, y = top + Math.floor(i / 3) * step;
-    gem(c, x + 16, y, 7, rarityColor[u.rarity]);
-    text(c, u.name + "  ×" + state.run!.upgrades[u.id], x + 32, y, LABEL, WHITE, "left", 196);
+    const color = rarityColor[u.rarity];
+    if (!drawIcon(c, u.id, x + 14, y, Math.min(28, step))) gem(c, x + 16, y, 7, color);
+    text(c, u.name + "  ×" + state.run!.upgrades[u.id], x + 34, y, LABEL, color, "left", 194);
   });
   const ready = names(r.affordable);
   if (ready) text(c, "Já pode desbloquear: " + ready, 640, 537, SMALL, MINT, "center", 704);
@@ -676,10 +678,11 @@ function drawButton(c: Ctx, b: UiButton, state: State): void {
         item?.type === "heal" && !canHeal(state) ? "Vida cheia" : price;
       plate(c, x, y, w, h, enabled ? PLATE : "#101b2c", color);
       text(c, upgrade ? rarityName[rarity] : "CONSUMÍVEL", cx, y + 35, SMALL, color);
-      gem(c, cx, y + 90, 30, color);
-      gem(c, cx - 39, y + 91, 7, color);
-      gem(c, cx + 39, y + 91, 7, color);
-      text(c, label, cx, y + 153, LARGE, enabled ? WHITE : GRAY, "center", w - 36);
+      disc(c, cx, y + 90, 40, "#0a1626", color, 2.5);
+      if (!drawIcon(c, upgrade?.id ?? "heal", cx, y + 90, 56, enabled ? 1 : 0.4)) gem(c, cx, y + 90, 28, color);
+      gem(c, cx - 59, y + 90, 7, color);
+      gem(c, cx + 59, y + 90, 7, color);
+      text(c, label, cx, y + 156, LARGE, enabled ? WHITE : GRAY, "center", w - 36);
       wrap(c, desc, cx, y + 194, w - 44);
       c.fillStyle = enabled ? color : "#2e3c51";
       c.fillRect(x + 17, y + h - 62, w - 34, 44);
