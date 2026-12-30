@@ -205,17 +205,76 @@ def claw(t, colors, half):
     return m
 
 
+def sword_trail(m, tail, head, radius, width, fade, t, seed):
+    """Fio de luz, estrias no metal e lascas que se soltam ao longo do arco."""
+    span = head - tail
+    def xy(a, r):
+        return (r * math.cos(a), r * math.sin(a))
+
+    def strip(begin, end, offset, breadth, color, layer, peak=0.7):
+        m.crescent(tail + span * begin, tail + span * end, radius - offset * fade,
+                   breadth * fade, color, layer, peak, 48)
+
+    strip(0, 1, 0, width, "#b33419", 1)
+    strip(0.06, 1, 1, width * .87, "#ff6816", 2)
+    strip(0.11, 1, 2, width * .66, "#ffbc21", 3)
+    strip(0.18, 1, 2, width * .4, "#fff683", 4)
+    strip(0.24, 1, 2, width * .25, "#fffff6", 5)
+    strip(0, .83, 0, 1.7, "#fff6a0", 6)
+    strip(.05, .64, width * .54, 3, "#fff9ab", 7)
+    strip(.09, .77, width * 1.1, 4, "#ffb022", 2)
+    strip(.25, .68, width * 1.16, 1.6, "#fffde6", 3)
+    strip(.25, .57, width * 1.54, 2, "#ff7b21", 1)
+
+    rng = random.Random(seed)
+    for i in range(21):
+        s = rng.uniform(.08, .96)
+        a = tail + span * s
+        r = radius - rng.uniform(.52, 1.67) * width * fade
+        length = rng.uniform(.03, .22) * span
+        m.blade(xy(a, r), xy(max(tail, a - length), r - rng.uniform(2, 14) * fade),
+                rng.uniform(1, 4) * fade, ("#ff8a15", "#ffde42", "#fffbe1")[i % 3], 8 + i / 100)
+
+    for i in range(15):
+        birth = rng.uniform(.03, .52)
+        life = (t - birth) / rng.uniform(.26, .56)
+        a = rng.uniform(.15, .85)
+        depth = rng.uniform(.68, 1.8)
+        if not 0 < life < 1:
+            continue
+        angle = tail + span * a
+        r = radius - width * depth * (1.18 - life)
+        x, y = xy(angle, r)
+        size = (7 if i % 4 == 0 else 3.5) * math.sin(math.pi * life)
+        for j in range(2):
+            dx, dy = xy(.32 + j * math.pi / 2, size * (1 + .6 * j))
+            m.blade((x - dx, y - dy), (x + dx, y + dy), size * .54,
+                    "#ffffbf" if i % 2 else "#ffb226", 10 + i * .1 + j * .02, .5)
+
+
+def sword_cut(t):
+    m = Model()
+    half = math.pi / 3
+    head = -half + 2 * half * ease(clamp(t / .71))
+    tail = -half + 2 * half * clamp((t - .37) / .68) ** 1.65
+    fade = 1 - .93 * clamp((t - .48) / .52)
+    sword_trail(m, tail, head, 100, 26, fade, t, 31)
+    return m
+
+
 def spin(t):
     m = Model()
-    head = TAU * 1.25 * ease(t) + 0.6
-    fade = 1 - clamp((t - 0.6) / 0.4) * 0.8
-    length = min(2.9, 1.0 + 6 * t) * (1 - 0.3 * clamp((t - 0.6) / 0.4))
-    for turn in (0, math.pi):
-        for width, reach, color, z in ((44, 120, GOLD[0], 0), (31, 118, GOLD[1], 2), (12, 116, GOLD[2], 4)):
-            m.crescent(turn + head - length, turn + head, reach, width * fade, color, z, 0.75)
-        m.crescent(turn + head - length * 0.8, turn + head - 0.5, 74, 11 * fade, GOLD[1], 1, 0.7)
-        m.crescent(turn + head - length * 0.6, turn + head - 0.7, 50, 6 * fade, GOLD[2], 1, 0.7)
+    head = TAU * (1.5 * t - .34 * t * t) + .48
+    fade = 1 - .92 * clamp((t - .54) / .46)
+    length = (1.15 + 1.87 * ease(clamp(t / .4))) * (.52 + .48 * fade)
+    for i in range(2):
+        a = head + i * math.pi
+        sword_trail(m, a - length, a, 120, 30, fade, t, 52 + i)
+        m.crescent(a - length * .91, a - length * .12, 63, 6 * fade, "#ff9721", 3, .68)
+        m.crescent(a - length * .72, a - length * .14, 62, 3 * fade, "#fff7aa", 4, .71)
+        m.crescent(a - length * .98, a - length * .5, 48, 2 * fade, "#ffde7c", 3, .55)
     return m
+
 
 
 def explosion(t, colors, crystals, smoke=("#3a1a2c", "#7d2a33", "#c8541c")):
@@ -511,10 +570,9 @@ def cycle(count, draw):
 
 
 def build():
-    half = math.radians(60)
     return {
         # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
-        "slash": (frames(7, lambda t: arc_slash(0.12 + 0.88 * t, GOLD, half)), 32, False, 100, 1.15),
+        "slash": (frames(7, lambda t: sword_cut(0.12 + 0.88 * t)), 32, False, 100, 1.15),
         "claw": (frames(7, lambda t: claw(0.12 + 0.88 * t, FIRE, math.radians(52))), 30, False, 100, 0.8),
         "sweep": (frames(8, lambda t: arc_slash(0.12 + 0.88 * t, CRIMSON, math.radians(70), True)), 26, False, 100, 1.7),
         "spin": (frames(9, lambda t: spin(0.05 + 0.95 * t)), 28, False, 120, 1.25),
@@ -604,7 +662,7 @@ scene.render.film_transparent = True
 scene.view_settings.view_transform = "Standard"
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"
-scene["arte"] = "Modelagem procedural original por Claude no Blender • sem assets externos"
+scene["arte"] = "RogueFight 2 • efeitos de combate no Blender • sem assets externos"
 scene["origem"] = "tools/sprites/ataques.py"
 folder = os.path.join(ROOT, "art", "blender", "ataques")
 os.makedirs(folder, exist_ok=True)
