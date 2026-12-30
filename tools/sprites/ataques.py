@@ -277,7 +277,52 @@ def spin(t):
 
 
 
-def explosion(t, colors, crystals, smoke=("#3a1a2c", "#7d2a33", "#c8541c")):
+def nova(t):
+    m = Model()
+    def pos(a, r):
+        return r * math.cos(a), r * math.sin(a)
+
+    radius = 118 * ease(clamp(t / .56))
+    fade = 1 - clamp((t - .45) / .55)
+    for k in range(6):
+        a = k * TAU / 6 + t * .86
+        b = a + TAU / 6
+        m.crescent(a, b, radius, 7 * fade, "#0facbb", 0)
+        m.crescent(a, b, radius, 2.6 * fade, "#a4fff8", 1)
+        m.crescent(a + .1, b + .08, radius - 11, 2.7 * fade, "#43f3de", 2)
+        m.blade(pos(a, radius - 17 * fade), pos(a, radius), 9 * fade, "#fbf3ff", 3)
+        m.blade(pos(a, radius - 26 * fade), pos(a, radius - 8 * fade), 7 * fade, "#b58cff", 2.5)
+        m.blade(pos(a, radius - 19), pos(a + TAU / 3, radius - 19), 2.7 * fade, "#8b62e9", 1.5 + .05*k, .5)
+    rng = random.Random(313)
+    for i in range(12):
+        a = TAU * i / 12 + .17
+        length = (62 if i % 2 == 0 else 37) * fade
+        r = radius * (.78 - .27 * fade) + rng.uniform(-7, 7)
+        up = math.sin(math.pi * t) * rng.uniform(15, 36)
+        x, y = pos(a, r)
+        point = (x, y, up)
+        direction = (*pos(a, 1), .72)
+        m.crystal(point, direction, length, length * .175, "#8b58ff" if i % 2 else "#39e8eb", 5)
+        x, y = pos(a, r + length * .14)
+        m.crystal((x, y, up + length * .15), direction, length * .72, length * .066, "#fcffff", 4)
+    m.lean()
+    bloom = clamp((.79 - t) / .43)
+    if bloom:
+        for k, (col, r) in enumerate([("#5634ab", 88), ("#19ccc6", 77), ("#87fff0", 65), ("#ffffff", 53)]):
+            m.star(8, r * bloom * .34, r * bloom, col, 91 + k, .35 * t, lambda i: .64 if i % 2 else 1)
+        m.blade((0, -61*bloom), (0, 114*bloom), 13*bloom, "#edfffd", 96, .37)
+    for j in range(36):
+        a = rng.random() * TAU
+        x, y = pos(a, rng.uniform(.24, .94) * radius)
+        y += rng.uniform(2, 40) * t
+        s = rng.uniform(2, 9) * fade ** .6
+        for k in range(2):
+            dx, dy = pos(k*math.pi/2 + .13, s*(1+k*.7))
+            m.blade((x-dx, y-dy), (x+dx, y+dy), s*.55, ("#aefff9", "#c398ff", "#ffffff")[j%3], 100+j+k*.1, .5)
+    return m
+
+
+def explosion(t, colors, smoke=("#3a1a2c", "#7d2a33", "#c8541c")):
     m = Model()
     rnd = random.Random(7)
     grow, fade = ease(clamp(t / 0.45)), 1 - clamp((t - 0.4) / 0.6)
@@ -296,11 +341,8 @@ def explosion(t, colors, crystals, smoke=("#3a1a2c", "#7d2a33", "#c8541c")):
         p = (r * math.cos(a), r * math.sin(a), 6 + up)
         if size < 2:
             continue
-        if crystals:
-            m.crystal(p, (math.cos(a), math.sin(a), 0.75), size * 2.5, size * 0.5, colors[1] if i % 3 else colors[2])
-        else:
-            burning = t < 0.5 or i % 2
-            m.puff(p[0] * 0.92, p[1] * 0.92, up, size * 1.25, colors if burning else smoke, 40 if burning else 32)
+        burning = t < 0.5 or i % 2
+        m.puff(p[0] * 0.92, p[1] * 0.92, up, size * 1.25, colors if burning else smoke, 40 if burning else 32)
     if t < 0.6:
         core = 44 * grow * (1 - clamp((t - 0.25) / 0.35))
         if core > 2:
@@ -426,22 +468,28 @@ def outlined(draw, grow):
 
 
 def bolt(t):
-    def draw(m, g, ink):
-        base = -30 if ink else 0
-        for i in range(6):
-            a, b = TAU * (i + t) / 6, TAU * (i + 1 + t) / 6
-            w = 11 + g
-            p = (0, w * math.cos(a), base + w * math.sin(a))
-            q = (0, w * math.cos(b), base + w * math.sin(b))
-            m.face([p, q, (25 + g * 1.6, 0, base)], INK if ink else MINT[1] if i % 2 else MINT[2], not ink)
-            m.face([q, p, (-17 - g * 1.6, 0, base)], INK if ink else MINT[0] if i % 2 else MINT[1], not ink)
-    m = outlined(draw, 3)
-    m.blade((19, 0), (-8, 0), 6, "#ffffff", 14, 0.5)
-    tail(m, t, MINT, 11, 58, 2)
-    for i in range(3):
-        a = TAU * (i / 3 + t / 3)
-        m.crystal((-4 + 4 * math.cos(a), 15 * math.cos(a), 12 * math.sin(a)), (1, 0, 0), 13, 3, MINT[2], 4)
+    m = Model()
+    for j in range(3):
+        pts = []
+        for i in range(19):
+            u = i / 18
+            a = j * TAU/3 + u * 5 + TAU*t
+            r = 5 + 10 * u
+            pts.append((-74 + 76*u, math.cos(a)*r, math.sin(a)*r))
+        for i, (p, q) in enumerate(zip(pts, pts[1:])):
+            w = 3.6 * (i + 1) / 18
+            m.face([(x,y+v*w,z) for (x,y,z),v in [(p,1),(q,1),(q,-1),(p,-1)]],
+                   ("#ab7aff","#42ffe9","#e1fffc")[j])
+    for j,(length,width,col) in enumerate([(98,13,"#593ab7"),(87,10,"#02cdc9"),(70,6,"#9bfff9"),(55,3,"#ffffff")]):
+        m.blade((24,0),(24-length,0),width,col,-10+j,.29)
+    for j,(length,width,col) in enumerate([(46,12,"#361e76"),(41,10,"#9364fe"),(38,8,"#42fffe"),(27,5,"#ffffff")]):
+        m.blade((26-j*2,0),(26-j*2-length,0),2*width,col,16+j,.54)
+    for j in range(4):
+        a = TAU*(t+j/4)
+        x,y = -12+7*math.sin(a), 15*math.cos(a)
+        m.blade((x-9,y),(x+9,y),4,"#e6fffe",21+j,.5)
     return m
+
 
 
 def arrow(t, colors=("#8a4a22", FIRE[2], FIRE[1], "#ff4a3a"), glow=CRIMSON):
@@ -576,8 +624,8 @@ def build():
         "claw": (frames(7, lambda t: claw(0.12 + 0.88 * t, FIRE, math.radians(52))), 30, False, 100, 0.8),
         "sweep": (frames(8, lambda t: arc_slash(0.12 + 0.88 * t, CRIMSON, math.radians(70), True)), 26, False, 100, 1.7),
         "spin": (frames(9, lambda t: spin(0.05 + 0.95 * t)), 28, False, 120, 1.25),
-        "arcane": (frames(9, lambda t: explosion(0.26 + 0.69 * t, MINT, True)), 24, False, 118, 1.25),
-        "blast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, FIRE, False)), 24, False, 118, 1.0),
+        "arcane": (frames(9, lambda t: nova(0.26 + 0.69 * t)), 24, False, 118, 1.25),
+        "blast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, FIRE)), 24, False, 118, 1.0),
         "slam": (frames(10, lambda t: slam(0.26 + 0.69 * t)), 22, False, 118, 1.45),
         "rune": ([rune(0)], 1, True, 119, 1.25),
         "rush": (cycle(4, rush), 20, True, 47, 1.15),
@@ -589,7 +637,7 @@ def build():
         "feather": (cycle(4, lambda t: arrow(t, ("#c07a3a", GREEN[2], GREEN[1], "#6fbf45"), GREEN)), 16, True, 12, 1),
         "punch": (frames(5, lambda t: punch(0.2 + 0.8 * t)), 28, False, 100, 0.85),
         "volley": (frames(6, lambda t: volley(0.3 + 0.68 * t)), 24, False, 118, 1.0),
-        "soulblast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, SOULS, False, ("#123a35", "#1c6b55", "#2fae7a"))), 24, False, 118, 0.8),
+        "soulblast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, SOULS, ("#123a35", "#1c6b55", "#2fae7a"))), 24, False, 118, 0.8),
         "soul": (cycle(4, soul), 14, True, 12, 1.5),
         "meteor": (frames(10, lambda t: slam(0.26 + 0.69 * t, CORAL[1], "#ffd9a0")), 22, False, 118, 1.1),
     }
