@@ -280,7 +280,7 @@ describe("desenho", () => {
 
 describe("modelos dos ataques", () => {
   const ids: AttackId[] = [
-    "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal",
+    "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal", "meteor",
   ];
   const anim = { fps: 20, loop: false, unit: 100, pivot: { x: 0, y: 0 }, frames: [0, 1, 2, 3].map((i) => ({ x: i, y: 0, w: 1, h: 1 })) };
   const atlas = { image: "", effects: Object.fromEntries(ids.map((id) => [id, anim])) } as unknown as AttackAtlas;
@@ -323,6 +323,30 @@ describe("modelos dos ataques", () => {
     state.world!.zones.length = 0;
     for (let i = 0; i < 14; i++) tick(state);
     expect(active()).toHaveLength(0);
+  });
+
+  it.each(["fighter.meteor", "fighter.aftershock"])("%s fica no centro do dano quando a Lutadora sai andando", tag => {
+    registerAttackAtlas(atlas, {} as CanvasImageSource);
+    const state = scene();
+    const world = state.world!;
+    const { player } = world;
+    const center = { ...player.pos };
+    const impact = { x: center.x, y: center.y, prevX: center.x, prevY: center.y };
+    player.prevPos.x = center.x - 12;
+    world.zones.push(zone({
+      tag, team: "player", sourceId: player.id, sourceKind: "fighter", kind: "explosion",
+      elapsed: 0.5 + DT, shape: { type: "circle", center, radius: 125 },
+    }));
+    tick(state);
+    expect(active()).toMatchObject([{ model: "meteor", ...impact }]);
+    world.zones.length = 0;
+    for (let i = 0; i < 6; i++) {
+      Object.assign(player.prevPos, player.pos);
+      player.pos.x += 4;
+      player.pos.y -= 3;
+      tick(state);
+      expect(active()).toMatchObject([impact]);
+    }
   });
 
   it("sem atlas não cria golpe: o renderer continua desenhando a forma", () => {

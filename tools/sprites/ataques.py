@@ -35,7 +35,6 @@ FIRE = ("#b3202a", "#ff6a2b", "#ffe08a")
 CRIMSON = ("#7d0f2b", "#f0243f", "#ffc46b")
 MINT = ("#0f6f86", "#38e0c8", "#eafff8")
 VIOLET = ("#5a1f8f", "#c65cff", "#ffe3ff")
-CORAL = ("#a83226", "#ff8f5a", "#fff0c0")
 SOULS = ("#0f6b4a", "#3fe08f", "#e6ffd8")
 STONE = ("#4b4656", "#8d8794", "#cfc8c4")
 
@@ -554,31 +553,97 @@ def soul(t):
 
 
 def punch(t):
-    """Punho que dispara de um lado e estoura na borda do alcance. O jogo espelha o soco do outro braço."""
     m = Model()
-    go, fade = ease(clamp(t / 0.4)), 1 - clamp((t - 0.45) / 0.55)
-    x, y = 24 + 56 * go, 20 - 18 * go
-    half = math.radians(55)
-    for width, reach, color, z in ((26, 100, CORAL[0], 0), (17, 98, CORAL[1], 2), (6, 96, CORAL[2], 4)):
-        m.crescent(-half * go, half * go, reach * (0.7 + 0.3 * go), width * fade, color, z)
-    for i, side in enumerate((-15, -5, 6, 16)):  # riscos atrás do punho
-        m.blade((x - 4, y + side), (x - (62 - 10 * (i % 2)) * go, y + side * 0.7 + 10), 8 * fade, CORAL[1 + i % 2], 1, 0.2)
-    if fade > 0.3:
-        m.star(8, 15 * fade, 40 * fade * (0.6 + 0.4 * go), CORAL[1], 5, t * 2, lambda i: 0.75 + 0.25 * (i % 2))
-        m.star(8, 10 * fade, 27 * fade, CORAL[2], 6, t * 2, lambda i: 0.75 + 0.25 * (i % 2))
-        moved = Model()
-        moved.ball((0, 0, 20), 15 * fade, "#59506e", (1, 1.15, 1))
+    drive = ease(clamp(t/.54))
+    fade = 1 - clamp((t-.45)/.55)*.96
+    x, y = 28 + 46*drive, 19 - 15*drive
+    half = math.radians(55)*drive
+    for side in [-1,1]:
+        for i,(r,w,c) in enumerate([(100,12,"#da233c"),(99,7,"#ff8022"),(98,3,"#fff49c")]):
+            m.crescent(side*half,side*.001,r*drive,w*fade,c,i,.81)
+        m.crescent(side*half*.68,side*.26,84*drive,3*fade,"#ffb32b",4,.76)
+    for i in range(9):
+        v = (i-4)*5
+        m.blade((x-54+(i%3)*6,28+v*.36),(x+4,y+v*.88), (9 if i%2 else 5)*fade,
+                ("#eb3048","#ff8226","#ffe779")[i%3],5+i*.1,.75)
+    for i in range(5):
+        m.blade((x-48+(i%2)*5,-25+(i-2)*3),(x+1,y+(i-2)*6),
+                (6 if i%2 else 4)*fade,("#ff5824","#ffbc36","#ffe779")[i%3],6+i*.1,.63)
+    for i in range(13):
+        a = TAU*i/13 + .18
+        r = (24+18*(i%2))*fade
+        dx,dy = math.cos(a),math.sin(a)
+        if dx > 0:
+            r = min(r, (98-x)/dx)
+        for j,c in enumerate(("#ff5420","#ffcf30","#ffffd1")):
+            length = r*(1-.15*j)
+            m.blade((x,y),(x+length*dx,y+length*dy),(13-j*4)*fade,c,7+j+i*.02,.46)
+    if fade > .1:
+        def face(points,z,c):
+            m.face([(x+u*fade,y+v*fade,z) for u,v in points],c)
+        face([(-29,-7),(-8,-16),(12,-14),(17,6),(10,15),(-10,17),(-29,13)],11,"#461629")
+        face([(-22,-9),(-5,-13),(11,-10),(11,11),(-7,14),(-22,8)],12,"#e93636")
+        face([(-23,-10),(-17,-12),(-17,13),(-23,10)],13,"#ffb631")
+        face([(-16,1),(-10,7),(0,2),(-9,-6)],14,"#ffdf65")
+        face([(-14,1),(-10,4),(-4,2),(-9,-3)],15,"#fffddd")
         for i in range(4):
-            moved.ball((11 * fade, (i - 1.5) * 8 * fade, 26), 5.5 * fade, GOLD[1])
-        star = m.verts[-32 * 3:]
-        for v in star:
-            v.x, v.y = v.x + x, v.y + y
-        for face, color in zip(moved.faces, moved.colors):
-            start = len(m.verts)
-            m.verts += [moved.verts[i] + Vector((x, y, 0)) for i in face]
-            m.faces.append(list(range(start, start + len(face))))
-            m.colors.append(color)
+            v = i*7-10
+            u = 10-abs(1-i)*1.7
+            face([(u-6,v-4),(u+5,v-4),(u+7,v+2),(u+3,v+4),(u-7,v+3)],16+i*.1,"#5b1c2a")
+            face([(u-4,v-3),(u+4,v-3),(u+5,v+2),(u-4,v+2)],17+i*.1,"#ff8e23")
+            face([(u-3,v+1),(u+2,v-2),(u+5,v+2),(u-3,v+2)],18+i*.1,"#fff6ae")
+        face([(-12,-8),(-8,-16),(6,-14),(4,-8),(-4,-4)],19,"#9f1733")
+        face([(-9,-9),(-7,-14),(4,-13),(-4,-7)],20,"#ff6930")
     return m
+
+
+def meteor(t):
+    m = Model()
+    rng = random.Random(41)
+    fade = 1 - clamp((t-.46)/.54)
+    r = 118*ease(clamp(t/.62))
+    def xy(a,d):
+        return d*math.cos(a),d*math.sin(a)
+    for i in range(12):
+        a = i*TAU/12 + rng.uniform(-.09,.09)
+        path = [xy(a+rng.uniform(-.12,.12),d*r) for d in (.36,.55,.71,.94)]
+        for j in range(2 if 1.1 < a < 2.1 else 0, 3):
+            for z,(width,col) in enumerate([(16,"#260f22"),(10,"#f0391b"),(4,"#ffea68")]):
+                m.blade(path[j],path[j+1],width*fade*(1-.22*j),col,1+z,.32)
+        if 1.1 < a < 2.1:
+            continue
+        m.blade(path[1],xy(a+.27,r*.81),4*fade,"#ff8138",3.5)
+    for j in range(6):
+        a = TAU*j/6+t*.6
+        for k,(w,col) in enumerate([(23,"#bc1939"),(16,"#ff511a"),(10,"#ffb028"),(4,"#fffadb")]):
+            m.crescent(a,a+1.1,r-k,fade*w,col,5+k,.68)
+        m.crescent(a+.1,a+.81,r*.72,6*fade,"#ffd45a",9)
+    for i in range(36):
+        a = i*TAU/36
+        d = rng.uniform(.72,.97)*r
+        x,y = xy(a,d)
+        jump = math.sin(math.pi*clamp(t*1.18))
+        lift = rng.uniform(19,51)*jump
+        if 4.2 < a < 5.2:
+            lift *= .36
+        if i%3==0:
+            s = rng.uniform(6,12)*fade
+            m.rock((x,y,23+lift),s,"#925545" if i%2 else "#60516a",i)
+            m.crystal((x,y,24+lift+s*.77),(*xy(a,1),.4),s*1.5,s*.25,"#ffbd50")
+        else:
+            size = rng.uniform(.7,1)
+            for k,c in enumerate(["#ee2732","#ff9c15","#fffbc6"]):
+                m.blade((x*.86,y*.86-LEAN*(14+k)),(x*1.05,y*1.05+lift*size*(1-.21*k)-LEAN*(14+k)),
+                        (12-4*k)*fade,c,14+k,.28)
+    m.lean()
+    for i in range(38):
+        a = rng.random()*TAU
+        x,y = xy(a,r*rng.uniform(.55,.97))
+        s = rng.uniform(3,11)*fade**.65
+        y += t*45
+        m.blade((x-s*.38,y-s),(x+s*.38,y+s),s*.6,"#fff48e" if i%2 else "#ff6b32",120+i)
+    return m
+
 
 
 def verdant_arrow(m, x, y, angle, scale, z, trail):
@@ -688,7 +753,7 @@ def build():
         "volley": (frames(6, lambda t: volley(0.3 + 0.68 * t)), 24, False, 118, 1.0),
         "soulblast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, SOULS, ("#123a35", "#1c6b55", "#2fae7a"))), 24, False, 118, 0.8),
         "soul": (cycle(4, soul), 14, True, 12, 1.5),
-        "meteor": (frames(10, lambda t: slam(0.26 + 0.69 * t, CORAL[1], "#ffd9a0")), 22, False, 118, 1.1),
+        "meteor": (frames(10, lambda t: meteor(0.26 + 0.69 * t)), 22, False, 118, 1.1),
     }
 
 
