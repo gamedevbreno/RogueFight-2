@@ -35,7 +35,6 @@ FIRE = ("#b3202a", "#ff6a2b", "#ffe08a")
 CRIMSON = ("#7d0f2b", "#f0243f", "#ffc46b")
 MINT = ("#0f6f86", "#38e0c8", "#eafff8")
 VIOLET = ("#5a1f8f", "#c65cff", "#ffe3ff")
-GREEN = ("#2f6b34", "#9be04f", "#f2ffd0")
 CORAL = ("#a83226", "#ff8f5a", "#fff0c0")
 SOULS = ("#0f6b4a", "#3fe08f", "#e6ffd8")
 STONE = ("#4b4656", "#8d8794", "#cfc8c4")
@@ -582,31 +581,81 @@ def punch(t):
     return m
 
 
-def volley(t):
-    """Flechas que caem do alto, cravam no chão e somem."""
+def verdant_arrow(m, x, y, angle, scale, z, trail):
+    """Ponta de jade, nervura de ouro e penas claras."""
+    def point(u, v):
+        return x + scale*(u*math.cos(angle)-v*math.sin(angle)), y + scale*(u*math.sin(angle)+v*math.cos(angle))
+    def panel(coords, color, layer):
+        m.face([(*point(u,v),z+layer) for u,v in coords],color)
+    def streak(a,b,width,c,h):
+        m.blade(point(*a),point(*b),width*scale,c,z+h,.5)
+    if trail:
+        streak((-101,0),(4,0),10,"#158e69",0)
+        streak((-89,0),(7,0),5,"#eaff97",.2)
+    panel([(-56,-3),(7,-3),(7,3),(-56,3)],"#593222",1)
+    panel([(-56,-1),(7,-1),(7,2),(-56,2)],"#ffdf75",2)
+    for k in [-1,1]:
+        panel([(22,0),(-14,15*k),(-6,0)],"#112e30",3)
+        panel([(19,0),(-11,12*k),(-3,0)],"#faffbc" if k>0 else "#f9a32b",4)
+        panel([(12,0),(-6,8*k),(-1,0)],"#72ff99" if k>0 else "#17986d",5)
+        for j in range(2):
+            u=-29-j*12
+            panel([(u,0),(u-10,k*10),(u-23,k*12),(u-13,0)],"#9cf657" if k>0 else "#20bf7e",3+j)
+            streak((u-1,k*2),(u-20,k*11),2,"#faffc7",6+j)
+    streak((-5,0),(22,0),3,"#ffffff",8)
+
+
+def feather(t):
     m = Model()
-    rnd = random.Random(11)
-    fade = 1 - clamp((t - 0.65) / 0.35)
-    m.ring(118, 5 * fade + 1, GREEN[1], 0)
-    for i in range(15):
-        a, far = 2.4 * i, 104 * math.sqrt((i + 0.5) / 15)
-        x, y = far * math.cos(a), far * math.sin(a)
-        fall = clamp(t / 0.4 - 0.5 * rnd.random())
-        up = 190 * (1 - fall)
-        lean = rnd.uniform(-5, 5)
-        z = 60 - y * 0.2
-        if fade > 0.1:
-            for g, color, dz in ((3, INK, 0), (0, "#c07a3a", 1)):
-                m.face([(x - 2 - g, y + up - g, z + dz), (x + 2 + g, y + up - g, z + dz), (x + lean + 2 + g, y + up + 34 * fade + g, z + dz), (x + lean - 2 - g, y + up + 34 * fade + g, z + dz)], color)
-            for s in (1, -1):
-                m.face([(x + lean, y + up + 22 * fade, z + 2), (x + lean + s * 8, y + up + 30 * fade, z + 2), (x + lean + s * 8, y + up + 42 * fade, z + 2), (x + lean, y + up + 34 * fade, z + 2)], GREEN[1] if s > 0 else GREEN[2])
-            if fall < 1:
-                m.blade((x, y + up + 30), (x + lean, y + up + 95), 7, GREEN[2], z - 1, 0.2)
-        if fall >= 1 and fade > 0:
-            m.star(6, 5 * fade, 15 * fade, GREEN[2], 1 + 0.01 * i, a)
-            for v in m.verts[-12 * 3:]:
-                v.x, v.y = v.x + x, v.y + y
+    verdant_arrow(m,0,0,0,1,0,True)
+    for i in range(6):
+        u = (t+i/6)%1
+        x, y = -16-77*u, (1 if i%2 else -1)*(7+12*u)
+        m.blade((x,y),(x-18,y+2),4*(1-u),"#fbff97" if i%2 else "#66ffbf",11+i)
     return m
+
+
+def volley(t):
+    m = Model()
+    fade = 1 - clamp((t-.68)/.32)
+    for i in range(8):
+        a = TAU*i/8 + .28*t
+        m.crescent(a,a+.77,118,4*fade,"#5af996",0)
+        m.crescent(a+.11,a+.68,111,2*fade,"#fff5aa",1)
+        for k in [-1,1]:
+            def pos(r, d):
+                return r*math.cos(a)-d*math.sin(a),r*math.sin(a)+d*math.cos(a)
+            m.blade(pos(118,0),pos(99,8*k),4*fade,"#f3ff8e",2,.65)
+    rng = random.Random(13)
+    for i in range(13):
+        a, r = 2.4*i, 98*math.sqrt((i+.2)/13)
+        x,y = r*math.cos(a),r*math.sin(a)
+        impact = .35 + .36*rng.random()
+        age = t-impact
+        up = 310*max(0,-age)
+        z = 70-y*.26
+        lean = .28 + .06*math.sin(i)
+        size = .57*fade
+        tip = (x-up*math.sin(lean), y+up*math.cos(lean))
+        if age < 0:
+            for k,w,c in [(0,8,"#36ce86"),(1,3,"#f5ff93")]:
+                m.blade(tip,(tip[0]-31*math.sin(lean)*3,tip[1]+93*math.cos(lean)),w,c,z-2+k,.25)
+        else:
+            f = max(0,1-age/.34)*fade
+            if f > 0:
+                for j in range(7):
+                    v = TAU*j/7+a
+                    length = (14+10*(j%2))*f
+                    m.blade((x,y),(x+length*math.cos(v),y+length*math.sin(v)),5*f,
+                            "#ffffc4" if j%2 else "#ffca45",z+10+j*.02,.3)
+            for k in [-1,1]:
+                dx = k*(7+age*24)
+                dy = 24*math.sin(age*5)
+                m.blade((x+dx,y+dy),(x+dx+k*8*fade,y+dy+9*fade),5*fade,"#96f760",z+11)
+        verdant_arrow(m, tip[0]-size*21*math.sin(lean),tip[1]+size*21*math.cos(lean),
+                      -math.pi/2+lean,size,z,False)
+    return m
+
 
 
 def frames(count, draw):
@@ -634,7 +683,7 @@ def build():
         "arrow": (cycle(4, arrow), 16, True, 12, 1),
         "shard": (cycle(4, shard), 20, True, 12, 1),
         "flame": (cycle(4, flame), 16, True, 12, 1),
-        "feather": (cycle(4, lambda t: arrow(t, ("#c07a3a", GREEN[2], GREEN[1], "#6fbf45"), GREEN)), 16, True, 12, 1),
+        "feather": (cycle(4, feather), 16, True, 12, 1),
         "punch": (frames(5, lambda t: punch(0.2 + 0.8 * t)), 28, False, 100, 0.85),
         "volley": (frames(6, lambda t: volley(0.3 + 0.68 * t)), 24, False, 118, 1.0),
         "soulblast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, SOULS, ("#123a35", "#1c6b55", "#2fae7a"))), 24, False, 118, 0.8),
