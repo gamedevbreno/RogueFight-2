@@ -2,7 +2,7 @@
 import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
 
 export type AttackId =
-  | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
+  | "rake" | "crush" | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
   | "trail" | "trailMark" | "repel" | "repelMark" | "cinder" | "cinderMark"
   | "volley" | "punch" | "meteor" | "soulblast"
   | "feather" | "bolt" | "arrow" | "shard" | "flame" | "soul" | "portal";
@@ -57,6 +57,7 @@ export function runeModel(tag: string): AttackId {
 
 /** Golpes com modelo próprio. Os outros são escolhidos pela forma. */
 const OWN: Readonly<Record<string, AttackId>> = {
+  "chaser.slash": "rake", "tank.slam": "crush",
   "archer.rain": "volley", "fighter.punch1": "punch", "fighter.punch2": "punch", "fighter.punch3": "punch",
   "fighter.flurry": "punch", "fighter.meteor": "meteor", "fighter.aftershock": "meteor",
   "bombardier.blast": "soulblast", "colossus.skull": "soulblast", "lich.soul": "soulblast",

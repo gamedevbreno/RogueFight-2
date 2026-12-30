@@ -490,17 +490,116 @@ def bolt(t):
 
 
 
-def arrow(t, colors=("#8a4a22", FIRE[2], FIRE[1], "#ff4a3a"), glow=CRIMSON):
+def polar(a,r):
+    return r*math.cos(a), r*math.sin(a)
+
+
+def rake(t):
     m = Model()
-    for g, z, ink in ((2.5, -2, True), (0, 0, False)):
-        shaft, tip, wing = (INK,) * 3 if ink else (colors[0], colors[1], colors[3])
-        m.face([(-24 - g, -2.6 - g, z), (12, -2.6 - g, z), (12, 2.6 + g, z), (-24 - g, 2.6 + g, z)], shaft)
-        m.face([(27 + g * 2, 0, z + 1), (6 - g, 11 + g, z + 1), (11 - g, 0, z + 1)], tip)
-        m.face([(27 + g * 2, 0, z + 1), (11 - g, 0, z + 1), (6 - g, -11 - g, z + 1)], tip if ink else colors[2])
-        for s in (1, -1):
-            m.face([(-10 + g, 0, z), (-20, s * (9 + g), z), (-32 - g, s * (9 + g), z), (-25, 0, z)], wing)
-    tail(m, t, glow, 9, 62, 4)
+    half = math.radians(50)
+    for i in range(3):
+        phase = clamp(t*1.15-.075*i)
+        fade = 1-.94*clamp((phase-.47)/.53)
+        start = -half + 1.43*clamp((phase-.38)/.62)**2
+        end = -half + 2*half*ease(clamp(phase/.64))
+        r = 100-21*i
+        if phase <= 0:
+            continue
+        for k,(w,c) in enumerate([(19,"#731434"),(15,"#ff2746"),(10,"#ff7035"),(5,"#ffefae")]):
+            m.crescent(start,end,r-k,fade*w,c,k,.72)
+        m.crescent(start,end,r-17*fade,2.4*fade,"#ff4430",4,.62)
+        for j in range(4):
+            a=start+(end-start)*(.21+j*.19)
+            m.blade(polar(a,r-8*fade),polar(max(start,a-.3),r-24*fade),4*fade,"#ff5331",5)
+        for j in range(3):
+            a=end-.16*j
+            if a>start:
+                x,y=polar(a,r-8)
+                m.blade((x-6*fade,y-10*fade),(x+4*fade,y+9*fade),4*fade,"#fffabe",6)
     return m
+
+
+def arrow(t):
+    m = Model()
+    for j,c in enumerate(["#4b162c","#e11737","#ff8822","#fff690"]):
+        m.blade((-79+9*j,0),(17,0),18-4*j,c,j,.77)
+    for side in [-1,1]:
+        for j,c in enumerate(["#3a1129","#ed1841","#ffb435","#fffada"]):
+            m.face([(27-3*j,0,5+j),(-9+2*j,side*(16-j*4),5+j),(-4+j,0,5+j)],c)
+        for j in range(2):
+            x=-13-12*j
+            m.face([(x,0,5+j),(x-14,side*12,5+j),(x-26,side*13,5+j),(x-12,0,5+j)],"#ff3a32" if j else "#ffab32")
+            m.blade((x,0),(x-19,side*11),2,"#fff7aa",8+j)
+        for j in range(4):
+            q=(t+j*.25)%1
+            y=side*(8+7*q)
+            m.blade((-18-43*q,y),(-40-43*q,y+side*2),4*(1-q),"#ff6041",10+j)
+    return m
+
+
+def detonate(t):
+    m = Model()
+    rng = random.Random(11)
+    fade = 1-clamp((t-.42)/.58)
+    r = 118*ease(clamp(t/.56))
+    for i in range(9):
+        a=TAU*i/9
+        for j,c in enumerate(["#ad122c","#ff5725","#ffdb5a"]):
+            m.crescent(a,a+.7,r-2*j,(17-6*j)*fade,c,j,.67)
+        x,y=polar(a+.21,r*.68)
+        m.puff(x,y,10+40*t,(17+10*(i%2))*fade**.68,("#40182a","#732538","#bf3d29"),10)
+    m.lean()
+    for i in range(16):
+        a=TAU*i/16+rng.uniform(-.11,.11)
+        d=r*rng.uniform(.63,.96)
+        for j,c in enumerate(["#b61536","#ff5015","#ffa919","#fff5a0"]):
+            m.blade(polar(a,7),polar(a,d*(.65+.35*fade)-j*8),(39-j*10)*fade,c,60+j,.44)
+    for j,c in enumerate(["#f43116","#ffbc12","#fff9bd"]):
+        m.star(8,(32-7*j)*fade,(79-14*j)*fade,c,70+j,.16,lambda k: .73 if k%2 else 1)
+    for i in range(36):
+        a=TAU*i/36
+        x,y=polar(a,r*rng.uniform(.61,.94))
+        y+=t*rng.uniform(9,45)
+        if i%3==0:
+            m.rock((x,y,99),rng.uniform(4,9)*fade,"#773544",i)
+        else:
+            m.blade((x-2,y-6*fade),(x+4,y+14*fade),6*fade,"#ffec68" if i%2 else "#ff5d1d",120)
+    return m
+
+
+def crush(t):
+    m = Model()
+    rng = random.Random(24)
+    r=118*ease(clamp(t/.52))
+    fade=1-clamp((t-.45)/.55)
+    for i in range(10):
+        a=TAU*i/10
+        for k,c in enumerate(["#732e2d","#e55023","#ffbc44"]):
+            m.crescent(a,a+.626,r-k*2,(16-5*k)*fade,c,k)
+        pts=[polar(a+rng.uniform(-.14,.14),r*d) for d in [.14,.44,.64,.9]]
+        for j in range(3):
+            for k,c in enumerate(["#141323","#ff5525","#ffde72"]):
+                m.blade(pts[j],pts[j+1],(17-3*j)*(1,.52,.16)[k]*fade,c,4+k)
+        m.blade(pts[1],polar(a+.31,r*.78),6*fade,"#221e29",4)
+        u=a+.31
+        x,y=polar(u,r*.81)
+        h=rng.uniform(20,50)*math.sin(math.pi*clamp(t*1.13))
+        w=rng.uniform(9,17)*fade**.62
+        for j in range(3):
+            v=u+.13*(j-1)
+            m.blade(polar(v,r*.62),polar(v,r*.98),w*.65,("#965337","#ffc466","#cc793b")[j],9+j)
+        m.rock((x,y,h+12),w,"#63847b",i)
+        m.rock((x*.76,y*.76,h*1.42+9),w*.43,"#eca356",i+11)
+    m.lean()
+    for v in m.verts:
+        if v.z > 11 and v.y>0:
+            v.y -= v.z*.32
+    for i in range(32):
+        a=TAU*i/32
+        d=r*rng.uniform(.61,.98)
+        m.blade(polar(a,d-23*fade),polar(a,d),rng.uniform(2,5)*fade,"#ffd370",99+i)
+    return m
+
 
 
 def shard(t):
@@ -820,11 +919,13 @@ def build():
     effects = {
         # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
         "slash": (frames(7, lambda t: sword_cut(0.12 + 0.88 * t)), 32, False, 100, 1.15),
+        "rake": (frames(7, lambda t: rake(0.12 + 0.88 * t)), 30, False, 100, 0.8),
+        "crush": (frames(10, lambda t: crush(0.26 + 0.69 * t)), 22, False, 118, 1.45),
         "claw": (frames(7, lambda t: claw(0.12 + 0.88 * t, FIRE, math.radians(52))), 30, False, 100, 0.8),
         "sweep": (frames(8, lambda t: arc_slash(0.12 + 0.88 * t, CRIMSON, math.radians(70), True)), 26, False, 100, 1.7),
         "spin": (frames(9, lambda t: spin(0.05 + 0.95 * t)), 28, False, 120, 1.25),
         "arcane": (frames(9, lambda t: nova(0.26 + 0.69 * t)), 24, False, 118, 1.25),
-        "blast": (frames(9, lambda t: explosion(0.26 + 0.69 * t, FIRE)), 24, False, 118, 1.0),
+        "blast": (frames(9, lambda t: detonate(0.26 + 0.69 * t)), 24, False, 118, 1.0),
         "slam": (frames(10, lambda t: slam(0.26 + 0.69 * t)), 22, False, 118, 1.45),
         "rune": ([rune(0)], 1, True, 119, 1.25),
         "rush": (cycle(4, rush), 20, True, 47, 1.15),
@@ -861,7 +962,7 @@ output = nodes.new("ShaderNodeOutputMaterial")
 links.new(attribute.outputs[0], emission.inputs[0])
 links.new(emission.outputs[0], output.inputs[0])
 
-GAP, WIDTH = 4, 3200
+GAP, WIDTH = 4, 3584
 effects = build()
 cells, x, y, row = [], 0, 0, 0
 info = {}

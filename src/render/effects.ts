@@ -167,8 +167,8 @@ function addStrike(z: Readonly<AreaZone>): void {
   s.y = s.prevY = y;
   s.angle = z.shape.type === "cone" ? Math.atan2(z.shape.dir.y, z.shape.dir.x) : 0;
   s.size = z.shape.type === "cone" ? z.shape.range : z.shape.radius;
-  // O Meteoro e a Réplica seguem o salto só até o dano. Cada impacto fica no chão.
-  s.followId = z.followSource && model !== "meteor" ? z.sourceId : 0;
+  // Os impactos no chão ficam no centro do dano, mesmo quando a fonte volta a andar.
+  s.followId = z.followSource && model !== "meteor" && model !== "crush" ? z.sourceId : 0;
   s.left = s.life = life;
 }
 
