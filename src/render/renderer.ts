@@ -1,7 +1,7 @@
 import { FLOOR_CLEAR_DELAY, PORTAL_RADIUS, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import type { AreaShape, AreaZone, Enemy, GameState, Player, Vec2, World } from "../core/types";
 import { aimedReady } from "../entities/archer";
-import { drawAttack, hasAttackAtlas, isCharge, projectileModel } from "./attacks";
+import { drawAttack, hasAttackAtlas, isCharge, projectileModel, runeModel } from "./attacks";
 import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
 import { renderHud } from "./hud";
 import { drawScenery } from "./scenery";
@@ -418,7 +418,7 @@ function drawPortal(c: Ctx, world: World): void {
   ring(c, x, y, size, MINT, 3);
 }
 
-/** Onde a habilidade do jogador vai cair: círculo mágico da Maga ou alvo da chuva de flechas. */
+/** Onde a habilidade do jogador vai cair: runas de classe, avisos das cartas e alvo da chuva de flechas. */
 function drawRunes(c: Ctx, world: World): void {
   for (let i = 0; i < world.zones.length; i++) {
     const z = world.zones[i]!;
@@ -435,7 +435,7 @@ function drawRunes(c: Ctx, world: World): void {
       continue;
     }
     c.globalAlpha = 0.4 + 0.6 * progress;
-    drawAttack(c, "rune", center.x, center.y, progress * 0.8, radius * (0.75 + 0.25 * progress), 0);
+    drawAttack(c, runeModel(z.tag), center.x, center.y, progress * 0.8, radius * (0.75 + 0.25 * progress), 0);
     c.globalAlpha = 1;
   }
 }

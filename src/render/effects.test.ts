@@ -7,7 +7,7 @@ import {
   DAMAGE_COLOR, effects, FLASH_TIME, HURT_COLOR, isFlashing, MAX_NUMBERS, MAX_PARTICLES, NUMBER_TIME, resetEffects,
   SHAKE_BOSS, SHAKE_HURT, shakeOffset, updateEffects,
 } from "./effects";
-import { type AttackAtlas, type AttackId, registerAttackAtlas, strikeModel } from "./attacks";
+import { type AttackAtlas, type AttackId, registerAttackAtlas, runeModel, strikeModel } from "./attacks";
 import { render } from "./renderer";
 
 const alive = (pool: readonly { left: number }[]): number => pool.filter((e) => e.left > 0).length;
@@ -302,6 +302,21 @@ describe("modelos dos ataques", () => {
     expect(strikeModel(zone({ shape: circle, kind: "explosion", team: "player" }))).toBe("arcane");
     const path = { type: "line", from: { x: 0, y: 0 }, to: { x: 9, y: 0 }, width: 5 } as const;
     expect(strikeModel(zone({ shape: circle, telegraphShape: path }))).toBeNull();
+  });
+
+  it.each([
+    ["perk.dash", "trailMark", "trail"],
+    ["perk.hurt", "repelMark", "repel"],
+    ["perk.kill", "cinderMark", "cinder"],
+    ["mage.blast", "rune", "arcane"],
+    ["mage.echo", "rune", "arcane"],
+  ] as const)("%s usa seu aviso e sua explosão", (tag, mark, impact) => {
+    const shape = { type: "circle", center: { x: 10, y: 20 }, radius: 105 } as const;
+    expect(runeModel(tag)).toBe(mark);
+    const sources = tag.startsWith("perk.") ? ["mage", "fighter", "archer", "swordsman"] : ["mage"];
+    for (const sourceKind of sources) {
+      expect(strikeModel(zone({ shape, team: "player", kind: "explosion", tag, sourceKind }))).toBe(impact);
+    }
   });
 
   it("nasce uma vez quando o dano começa, dura a animação e segue quem bateu", () => {

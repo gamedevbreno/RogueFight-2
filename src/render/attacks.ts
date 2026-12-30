@@ -3,6 +3,7 @@ import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
 
 export type AttackId =
   | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
+  | "trail" | "trailMark" | "repel" | "repelMark" | "cinder" | "cinderMark"
   | "volley" | "punch" | "meteor" | "soulblast"
   | "feather" | "bolt" | "arrow" | "shard" | "flame" | "soul" | "portal";
 
@@ -43,6 +44,17 @@ export function isCharge(z: Readonly<AreaZone>): boolean {
   return z.telegraphShape?.type === "line";
 }
 
+/** Cada carta tem seu próprio aviso e impacto, independentemente da classe. */
+const PERKS: Readonly<Record<string, { mark: AttackId; impact: AttackId }>> = {
+  "perk.dash": { mark: "trailMark", impact: "trail" },
+  "perk.hurt": { mark: "repelMark", impact: "repel" },
+  "perk.kill": { mark: "cinderMark", impact: "cinder" },
+};
+
+export function runeModel(tag: string): AttackId {
+  return PERKS[tag]?.mark ?? "rune";
+}
+
 /** Golpes com modelo próprio. Os outros são escolhidos pela forma. */
 const OWN: Readonly<Record<string, AttackId>> = {
   "archer.rain": "volley", "fighter.punch1": "punch", "fighter.punch2": "punch", "fighter.punch3": "punch",
@@ -56,7 +68,7 @@ const WIDE = new Set(["boss.sweep", "reaper.reap", "colossus.swipe", "lich.scyth
 /** Modelo do golpe quando o dano começa. null = o corpo já mostra o ataque (dash e investida). */
 export function strikeModel(z: Readonly<AreaZone>): AttackId | null {
   if (isCharge(z) || z.kind === "dash" || z.shape.type === "line") return null;
-  const own = OWN[z.tag];
+  const own = PERKS[z.tag]?.impact ?? OWN[z.tag];
   if (own) return own;
   if (z.kind === "explosion") return z.team === "player" ? "arcane" : "blast";
   if (z.shape.type === "circle") return z.team === "player" ? "spin" : "slam";

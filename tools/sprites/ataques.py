@@ -723,6 +723,91 @@ def volley(t):
 
 
 
+def perk(t, kind, warning=False):
+    m = Model()
+    def xy(a,r,d=0):
+        return r*math.cos(a)-d*math.sin(a), r*math.sin(a)+d*math.cos(a)
+    def edge(a,points,z,col):
+        m.face([(*xy(a,r,d),z) for r,d in points],col)
+    fade = 1-clamp((t-.45)/.55)
+    radius = 118 if warning else 118*ease(clamp(t/.54))
+    dark,mid,light = {
+        "trail":("#975324","#ffc13c","#fff7bc"),
+        "repel":("#3854b8","#66baff","#e6faff"),
+        "cinder":("#af2345","#ff6722","#ffe979")
+    }[kind]
+    n = {"trail":4,"repel":8,"cinder":9}[kind]
+    if warning:
+        m.ring(118,3,mid,0)
+        for j in range(n):
+            a = TAU*j/n
+            m.crescent(a+.04,a+TAU/n-.04,109,5,light,1)
+            if kind=="repel":
+                for s in [-1,1]:m.blade(xy(a,98),xy(a,76,s*14),5,mid,2)
+            elif kind=="trail":
+                for k in range(2):
+                    m.blade(xy(a,84,k*16-8),xy(a,51,8-k*16),5,mid,2+k)
+                m.blade(xy(a,74),xy(a,102),10,light,4)
+            else:
+                m.blade(xy(a,62),xy(a,99),10,mid,2)
+        return m
+    for i in range(n):
+        a=TAU*i/n
+        b=a+TAU/n
+        if kind=="trail":
+            a+=.68*t
+            b+=.68*t
+            for k in range(3):
+                m.crescent(a+.04,b-.04,radius-k*3,(13-4*k)*fade,[dark,mid,light][k],k)
+            for k in range(3):
+                u=a+k*TAU/12
+                r=radius*.78
+                edge(u,[(r+19*fade,0),(r,9*fade),(r-23*fade,0),(r,-9*fade)],4,mid)
+                m.blade(xy(u,r-14*fade),xy(u,r+14*fade),8*fade,light,5)
+            for s in [-1,1]:
+                m.blade(xy(a,24,s*11),xy(a,radius*.66,-s*12),6*fade,mid,6+s)
+                m.blade(xy(a,18,s*7),xy(a,54,s*7),3*fade,light,8)
+        elif kind=="repel":
+            for k in range(3):
+                r=radius*(1-.14*k)
+                m.crescent(a+.02,b-.02,r,12*fade,[mid,light,dark][k],k)
+            for k in range(2):
+                r=radius*(.76-.22*k)
+                for s in [-1,1]:
+                    edge(a,[(r,0),(r-20*fade,s*17*fade),(r-10*fade,0)],5+k,[light,mid][k])
+                    m.blade(xy(a,28,s*6),xy(a,r-16,s*11),3*fade,mid,3)
+        else:
+            m.crescent(a,b,radius,9*fade,mid,0)
+            for k in range(3):
+                r=radius*(.29+.09*(i%3))
+                edge(a,[(r-19*fade,0),(r,19*fade),(radius*(.99-.12*(i%3))-k*14*fade,6*fade),(r,-18*fade)],1+k,[dark,mid,light][k])
+            for k in range(3):
+                x,y=xy(a+.27,radius*.68)
+                size=(15-k*4)*fade
+                m.blade((x-size*.4,y-size),(x+size*.67,y+size*2.4),size*1.75,[dark,mid,light][k],4+k)
+    if kind!="repel":
+        for k in range(3):
+            size=(61-12*k)*fade
+            m.star(4 if kind=="trail" else 7,size*.35,size,[dark,mid,light][k],10+k,t*.6)
+    rng=random.Random(87)
+    for i in range(30):
+        a=rng.uniform(0,TAU)
+        r=radius*rng.uniform(.62,.97)
+        x,y=xy(a,r)
+        s=rng.uniform(3,11)*fade
+        if kind=="cinder":
+            y+=t*rng.uniform(7,54)
+            m.blade((x-2,y-s),(x+2,y+s),s*.69,light,14+i)
+        elif kind=="trail":
+            for k in [0,1]:
+                dx,dy=xy(k*math.pi/2+.18,s*(1+k*.4))
+                m.blade((x-dx,y-dy),(x+dx,y+dy),s*.55,light,14+i+k*.1,.5)
+        else:
+            m.blade(xy(a,r-s*3),xy(a,r),s*.48,light,14+i)
+    return m
+
+
+
 def frames(count, draw):
     return [draw(i / (count - 1)) for i in range(count)]
 
@@ -732,7 +817,7 @@ def cycle(count, draw):
 
 
 def build():
-    return {
+    effects = {
         # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
         "slash": (frames(7, lambda t: sword_cut(0.12 + 0.88 * t)), 32, False, 100, 1.15),
         "claw": (frames(7, lambda t: claw(0.12 + 0.88 * t, FIRE, math.radians(52))), 30, False, 100, 0.8),
@@ -755,6 +840,10 @@ def build():
         "soul": (cycle(4, soul), 14, True, 12, 1.5),
         "meteor": (frames(10, lambda t: meteor(0.26 + 0.69 * t)), 22, False, 118, 1.1),
     }
+    for kind in ("trail", "repel", "cinder"):
+        effects[kind] = (frames(9, lambda t, k=kind: perk(.26 + .69 * t, k)), 24, False, 118, 1.25)
+        effects[kind + "Mark"] = ([perk(0, kind, True)], 1, True, 118, 1.25)
+    return effects
 
 
 # ───────────── Cena, render e atlas ─────────────
