@@ -296,7 +296,13 @@ function drawActors(c: Ctx, world: World, alpha: number): void {
     const actor = i === n ? player : enemies[i]!;
     if (!actor.alive) continue;
     order[count++] = i;
-    depth[i] = actor.prevPos.y + (actor.pos.y - actor.prevPos.y) * alpha;
+    const y = actor.prevPos.y + (actor.pos.y - actor.prevPos.y) * alpha;
+    depth[i] = y;
+    // O selo fica sob todos os personagens e some se a invocação for interrompida.
+    if (actor.team === "enemy" && actor.kind === "summoner" && actor.ai.state === "summon") {
+      const x = actor.prevPos.x + (actor.pos.x - actor.prevPos.x) * alpha;
+      drawAttack(c, "conjure", x, y, 0, 58, actor.ai.time);
+    }
   }
   for (let span = 1; span < count; span *= 2) {
     for (let start = 0; start < count; start += span * 2) {
@@ -403,7 +409,7 @@ function drawCharges(c: Ctx, world: World): void {
     const z = world.zones[i]!, path = z.telegraphShape;
     if (z.elapsed < z.delay || path?.type !== "line" || z.shape.type !== "circle") continue;
     const { center, radius } = z.shape;
-    drawAttack(c, "rush", center.x, center.y, Math.atan2(path.to.y - path.from.y, path.to.x - path.from.x), radius, world.time);
+    drawAttack(c, z.tag === "chaserElite.dash" ? "pounce" : "rush", center.x, center.y, Math.atan2(path.to.y - path.from.y, path.to.x - path.from.x), radius, world.time);
   }
 }
 

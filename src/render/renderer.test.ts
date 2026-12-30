@@ -4,6 +4,8 @@ import { DEATH_SCENE } from "../core/constants";
 import type { GameState, Rect, Screen, SpriteAtlas, UiAction } from "../core/types";
 import { demoState, demoUpgrades } from "./demoState";
 import { layoutButtons } from "./hud";
+import attacks from "../../public/sprites/attacks.json";
+import { registerAttackAtlas } from "./attacks";
 import { render } from "./renderer";
 import { registerSpriteAtlas, spriteDir } from "./sprites";
 
@@ -440,5 +442,54 @@ describe("bomba no ar", () => {
     expect(middle.y).toBeLessThan(start.y - 80);
     expect(Math.hypot(end.x - 900, end.y - 500)).toBeLessThan(5);
     expect(bombAt(1)).toBeNull();
+  });
+});
+
+describe("efeitos dos elites e do Invocador", () => {
+  const sheet = {} as CanvasImageSource;
+  afterEach(() => registerAttackAtlas(null, null));
+
+  it("desenha o selo somente durante a preparação do Invocador vivo", () => {
+    const state = demoState("playing");
+    const enemy = state.world!.enemies[0]!;
+    enemy.kind = "summoner";
+    enemy.ai.state = "summon";
+    enemy.ai.time = 0.4;
+    const frame = attacks.effects.conjure.frames[6]!;
+    const visible = () => draw(state).images.some(([img, x, y]) => img === sheet && x === frame.x && y === frame.y);
+    expect(visible()).toBe(false);
+    registerAttackAtlas(attacks, sheet);
+    expect(visible()).toBe(true);
+    enemy.alive = false;
+    expect(visible()).toBe(false);
+    enemy.alive = true;
+    enemy.ai.state = "recover";
+    expect(visible()).toBe(false);
+  });
+
+  it("separa os projéteis do elite e do Lich e as investidas do elite e do minichefe", () => {
+    registerAttackAtlas(attacks, sheet);
+    const state = demoState("playing");
+    const w = state.world!;
+    w.time = 0;
+    const shot = w.projectiles[0]!;
+    shot.alive = true;
+    shot.tag = "shooterElite.burst";
+    w.zones = [{
+      team: "enemy", sourceId: 2, sourceKind: "chaserElite", kind: "contact", tag: "chaserElite.dash",
+      amount: 15, knockback: 260, shape: { type: "circle", center: { x: 300, y: 300 }, radius: 22 },
+      telegraphShape: { type: "line", from: { x: 300, y: 300 }, to: { x: 600, y: 300 }, width: 44 },
+      delay: 0.5, elapsed: 0.6, active: 0.3, followSource: true, cancelOnSourceDeath: true, hitIds: [],
+    }];
+    const visible = (id: keyof typeof attacks.effects) => {
+      const frame = attacks.effects[id].frames[0]!;
+      return draw(state).images.some(([img, x, y]) => img === sheet && x === frame.x && y === frame.y);
+    };
+    expect(visible("thorn")).toBe(true);
+    expect(visible("pounce")).toBe(true);
+    shot.tag = "lich.ring";
+    w.zones[0]!.tag = "miniboss.charge";
+    expect(visible("shard")).toBe(true);
+    expect(visible("rush")).toBe(true);
   });
 });

@@ -915,10 +915,94 @@ def cycle(count, draw):
     return [draw(i / count) for i in range(count)]
 
 
+def rend(t):
+    m = Model()
+    half = math.radians(55)
+    for i in range(3):
+        q = clamp(t*1.16-.08*i)
+        if not q:
+            continue
+        end = half*(2*ease(clamp(q/.7))-1)
+        start = half*(1.8*clamp((q-.42)/.58)**2-1)
+        f = 1-.94*clamp((q-.48)/.52)
+        r = 100-22*i
+        for j,c in enumerate(["#8a0f42","#ff1553","#ff78a7","#fffac9"]):
+            m.crescent(start,end,r-j,(21-5*j)*f,c,j,.78)
+        for k in range(4):
+            a=start+(end-start)*(.33+.18*k)
+            m.blade(polar(a,r-4),polar(a-.32*f,r-24*f),6*f,"#ff285f",5)
+        x,y=polar(end-.09,r-6)
+        for a in [end,end+1.57]:
+            u,v=polar(a,10*f)
+            m.blade((x-u,y-v),(x+u,y+v),4*f,"#fffaba",7,.5)
+    return m
+
+
+def pounce(t):
+    m=Model()
+    for side in [-1,1]:
+        for j,c in enumerate(["#760b43","#ff1549","#ff7e93","#ffefc2"]):
+            m.crescent(0,side*1.63,47-j,(24-6*j),c,j,.42)
+        for i in range(5):
+            q=(i*.4+t)%1
+            y=side*(12+7*i)
+            x=28-9*i
+            for j,c in enumerate(["#ca0646","#ff2c68","#fff4b1"]):
+                m.blade((x,y),(x-100+14*j-45*q,y*(.5+q*.54)),12-j*4,c,5+j,.22)
+        for i in range(6):
+            q=(i/6+t)%1
+            x=-18-110*q
+            y=side*(33+13*math.sin(i))
+            m.blade((x,y),(x-24,y+side*7),5*(1-q),"#ff7293",9)
+    return m
+
+
+def thorn(t):
+    m=Model()
+    for j,c in enumerate(["#411036","#ad1a6c","#fa338a","#ffd282"]):
+        m.blade((-70+9*j,0),(19,0),24-6*j,c,j,.78)
+    for side in [-1,1]:
+        for j,c in enumerate(["#4f123f","#ff427c","#ffa2f6","#fffaba"]):
+            m.face([(25-j*3,0,4+j),(-10+j,side*(15-3*j),4+j),(-22+4*j,0,4+j)],c)
+        for i in range(3):
+            x=-7-i*13
+            y=side*(13+4*math.sin(TAU*t+i))
+            m.blade((x,y*.35),(x-24,y),8-i*2,"#ff4846" if i else "#ffaffb",9+i)
+    m.blade((17,0),(-21,0),6,"#ffffff",15,.59)
+    return m
+
+
+def conjure(t):
+    m=Model()
+    r=58*(.5+.5*ease(clamp(t*2)))
+    for i in range(6):
+        a=i*TAU/6+t*1.58
+        for k,c in enumerate(["#592394","#ad45ff","#f5bfff"]):
+            m.crescent(a,a+1.06,r-k,(9-3*k),c,k)
+        m.blade(polar(a,r*.74),polar(a+TAU/3,r*.74),2,"#b760ff",4+i*.01,.5)
+        m.blade(polar(a,r*.68),polar(a,r*1.06),7,"#fff3bd",5,.5)
+        m.blade(polar(a,r*.74),polar(a,r),4,"#c54fff",6,.5)
+    for v in m.verts:
+        v.y*=.57
+    for i in range(14):
+        q=(t*1.7+i*.33)%1
+        a=TAU*i/14
+        x,y=polar(a,r*.91)
+        y=y*.56+q*49
+        s=math.sin(q*math.pi)
+        m.blade((x,y-8*s),(x,y+9*s),6*s,"#f6b6ff" if i%2 else "#9749ff",9+i)
+    return m
+
+
+
 def build():
     effects = {
         # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
         "slash": (frames(7, lambda t: sword_cut(0.12 + 0.88 * t)), 32, False, 100, 1.15),
+        "rend": (frames(7, lambda t: rend(.12 + .88 * t)), 30, False, 100, .9),
+        "pounce": (cycle(4, pounce), 20, True, 47, 1.15),
+        "thorn": (cycle(4, thorn), 20, True, 12, 1),
+        "conjure": (frames(12, conjure), 15, False, 58, 1.25),
         "rake": (frames(7, lambda t: rake(0.12 + 0.88 * t)), 30, False, 100, 0.8),
         "crush": (frames(10, lambda t: crush(0.26 + 0.69 * t)), 22, False, 118, 1.45),
         "claw": (frames(7, lambda t: claw(0.12 + 0.88 * t, FIRE, math.radians(52))), 30, False, 100, 0.8),
@@ -964,7 +1048,7 @@ links.new(emission.outputs[0], output.inputs[0])
 
 GAP, WIDTH = 4, 3584
 effects = build()
-cells, x, y, row = [], 0, 0, 0
+pieces = []
 info = {}
 for name, (models, fps, loop, unit, scale) in effects.items():
     for m in models:
@@ -974,6 +1058,11 @@ for name, (models, fps, loop, unit, scale) in effects.items():
     left, bottom = np.floor(points.min(0)).astype(int) - GAP
     right, top = np.ceil(points.max(0)).astype(int) + GAP
     w, h = int(right - left), int(top - bottom)
+    pieces.append((h, w, name, models, fps, loop, unit, left, top))
+
+# Ordenar por altura reduz o espaço perdido entre efeitos de tamanhos diferentes.
+cells, x, y, row = [], 0, 0, 0
+for h, w, name, models, fps, loop, unit, left, top in sorted(pieces, key=lambda piece: -piece[0]):
     rects = []
     for i, model in enumerate(models):
         if x + w > WIDTH:

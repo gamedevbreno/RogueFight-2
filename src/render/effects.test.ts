@@ -322,7 +322,7 @@ describe("modelos dos ataques", () => {
   it("separa os ataques comuns dos golpes do elite e do minichefe", () => {
     const shape = { type: "circle", center: { x: 10, y: 20 }, radius: 150 } as const;
     expect(strikeModel(zone({ tag: "chaser.slash" }))).toBe("rake");
-    expect(strikeModel(zone({ tag: "chaserElite.slash" }))).toBe("claw");
+    expect(strikeModel(zone({ tag: "chaserElite.slash" }))).toBe("rend");
     expect(strikeModel(zone({ tag: "tank.slam", shape }))).toBe("crush");
     expect(strikeModel(zone({ tag: "miniboss.slam", shape }))).toBe("slam");
     expect(strikeModel(zone({ tag: "bomber.blast", kind: "explosion", shape }))).toBe("blast");
