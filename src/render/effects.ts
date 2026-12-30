@@ -140,6 +140,9 @@ function addGhost(world: World): void {
   g.anim.time = anim.time;
 }
 
+// A direção pertence ao aviso original, mesmo se o Tanque for empurrado depois.
+const waveAngles = new WeakMap<AreaZone, number>();
+
 function addStrike(z: Readonly<AreaZone>): void {
   // Faixa: o impacto se repete ao longo dela, para o chão rachar inteiro.
   if (z.shape.type === "line" && z.team === "enemy") {
@@ -165,10 +168,10 @@ function addStrike(z: Readonly<AreaZone>): void {
   s.hostile = z.team === "enemy";
   s.x = s.prevX = x;
   s.y = s.prevY = y;
-  s.angle = z.shape.type === "cone" ? Math.atan2(z.shape.dir.y, z.shape.dir.x) : 0;
+  s.angle = z.shape.type === "cone" ? Math.atan2(z.shape.dir.y, z.shape.dir.x) : waveAngles.get(z) ?? 0;
   s.size = z.shape.type === "cone" ? z.shape.range : z.shape.radius;
   // Os impactos no chão ficam no centro do dano, mesmo quando a fonte volta a andar.
-  s.followId = z.followSource && model !== "meteor" && model !== "crush" ? z.sourceId : 0;
+  s.followId = z.followSource && model !== "meteor" && model !== "crush" && model !== "forge" ? z.sourceId : 0;
   s.left = s.life = life;
 }
 
@@ -254,6 +257,11 @@ function readTick(world: World, dt: number): void {
   // Golpe não gera evento se não acertar ninguém. Vale o primeiro tick de dano, como em updateAreas.
   for (let i = 0; i < zones.length; i++) {
     const z = zones[i]!, before = z.elapsed - dt + TIME_EPSILON;
+    if (z.tag === "miniboss.wave" && z.shape.type === "circle" && !waveAngles.has(z)) {
+      const source = enemies.find(e => e.id === z.sourceId);
+      const { center } = z.shape;
+      if (source) waveAngles.set(z, Math.atan2(center.y - source.pos.y, center.x - source.pos.x));
+    }
     if (before < z.delay || before - dt >= z.delay) continue;
     addStrike(z);
     // O modelo já traz os próprios estilhaços.

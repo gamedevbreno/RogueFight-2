@@ -1,7 +1,7 @@
 import { FLOOR_CLEAR_DELAY, PORTAL_RADIUS, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import type { AreaShape, AreaZone, Enemy, GameState, Player, Vec2, World } from "../core/types";
 import { aimedReady } from "../entities/archer";
-import { drawAttack, hasAttackAtlas, isCharge, projectileModel, runeModel } from "./attacks";
+import { chargeModel, drawAttack, hasAttackAtlas, isCharge, projectileModel, runeModel } from "./attacks";
 import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
 import { renderHud } from "./hud";
 import { drawScenery } from "./scenery";
@@ -299,9 +299,11 @@ function drawActors(c: Ctx, world: World, alpha: number): void {
     const y = actor.prevPos.y + (actor.pos.y - actor.prevPos.y) * alpha;
     depth[i] = y;
     // O selo fica sob todos os personagens e some se a invocação for interrompida.
-    if (actor.team === "enemy" && actor.kind === "summoner" && actor.ai.state === "summon") {
+    if (actor.team === "enemy" && actor.ai.state === "summon") {
       const x = actor.prevPos.x + (actor.pos.x - actor.prevPos.x) * alpha;
-      drawAttack(c, "conjure", x, y, 0, 58, actor.ai.time);
+      if (actor.kind === "summoner") drawAttack(c, "conjure", x, y, 0, 58, actor.ai.time);
+      if (actor.kind === "miniboss") drawAttack(c, "foundrySeal", x, y, 0, 95, actor.ai.time);
+      if (actor.kind === "boss") drawAttack(c, "royalSeal", x, y, 0, 100, actor.ai.time);
     }
   }
   for (let span = 1; span < count; span *= 2) {
@@ -409,7 +411,7 @@ function drawCharges(c: Ctx, world: World): void {
     const z = world.zones[i]!, path = z.telegraphShape;
     if (z.elapsed < z.delay || path?.type !== "line" || z.shape.type !== "circle") continue;
     const { center, radius } = z.shape;
-    drawAttack(c, z.tag === "chaserElite.dash" ? "pounce" : "rush", center.x, center.y, Math.atan2(path.to.y - path.from.y, path.to.x - path.from.x), radius, world.time);
+    drawAttack(c, chargeModel(z.tag), center.x, center.y, Math.atan2(path.to.y - path.from.y, path.to.x - path.from.x), radius, world.time);
   }
 }
 

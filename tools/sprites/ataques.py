@@ -995,10 +995,172 @@ def conjure(t):
 
 
 
+def forge(t):
+    m=Model()
+    f=1-.95*clamp((t-.5)/.5)
+    r=118*ease(clamp(t/.55))
+    for i in range(12):
+        a=TAU*i/12
+        for j,c in enumerate(["#213d5f","#60bce6","#e9fbff"]):
+            m.crescent(a,a+.51,r-2*j,(14-5*j)*f,c,j)
+        m.crescent(a+.05,a+.46,r*.76,6*f,"#ff8a25",4)
+        for k in [-1,1]:
+            m.blade(polar(a,r),polar(a+k*.11,r*.74),7*f,"#fce196",5)
+        pts=[polar(a,r*.26),polar(a+.12,r*.51),polar(a-.09,r*.65),polar(a,r*.91)]
+        for u,v in zip(pts,pts[1:]):
+            for j,c in enumerate(["#14162b","#f14414","#ffe68b"]):
+                m.blade(u,v,(13-j*5)*f,c,6+j)
+        x,y=polar(a+.26,r*.82)
+        size=(13 if i%2 else 8)*f
+        h=29*math.sin(math.pi*t)
+        m.rock((x,y+h*.55,h+18),size,"#618caa",i)
+        for j in range(3):
+            b=a+.14+.12*j
+            m.blade(polar(b,r*.65),polar(b,r*(.87+.06*j)),4*f,"#fff0ae",10)
+    return m
+
+
+def ram(t,royal):
+    m=Model()
+    colors=("#660735","#e30f33","#ff961b","#ffeab5") if royal else ("#142944","#268ec6","#83dafa","#fff4b4")
+    for side in [-1,1]:
+        for j,c in enumerate(colors):
+            m.crescent(0,side*1.68,47-j*1.5,26-7*j,c,j,.54)
+        for i in range(5):
+            y=side*(8+i*8)
+            x=40-i*8
+            span=80+14*math.sin(TAU*t+i)
+            for j,c in enumerate(colors):
+                m.blade((x,y),(x-span+9*j,y*(.56 if royal else .98)),13-j*3,c,j+4,.25)
+        for i in range(3):
+            a=side*(.28+i*.44)
+            for j in range(2):
+                m.blade(polar(a,47),polar(a,19+j*9),13-8*j,"#ffae21" if not j else "#fffccc",9+j)
+        for i in range(6):
+            q=(t+i/6)%1
+            x=-12-99*q
+            y=side*(24+17*math.sin(i))
+            m.blade((x,y),(x-19,y+side*3),5*(1-q),colors[2],12+i)
+    return m
+
+
+def sovereign(t):
+    m=Model()
+    half=math.radians(70)
+    head=half*(2*ease(clamp(t/.66))-1)
+    tail=half*(1.77*clamp((t-.41)/.59)**2-1)
+    f=1-.95*clamp((t-.55)/.45)
+    for j,c in enumerate(["#810c31","#ff1642","#ff7220","#ffce3b","#fffbd7"]):
+        m.crescent(tail,head,100-j*1.3,(36-8*j)*f,c,j,.69)
+    for i in range(13):
+        a=tail+(head-tail)*(i+.5)/13
+        d=(51 if i%3==0 else 33)*f
+        for j,c in enumerate(["#b1072f","#ff3e0a","#ffb526"]):
+            m.blade(polar(a,88),polar(a-.21*f,88-d+j*7*f),(18-6*j)*f,c,5+j,.32)
+        m.blade(polar(a,96),polar(a-.1,85),4*f,"#fffdd2",9)
+    for j in range(3):
+        m.crescent(tail,head,44+j*6,3*f,"#ff9620",11+j)
+    return m
+
+
+def corona(t):
+    m=Model()
+    for j,c in enumerate(["#7c0b29","#f41724","#ff9b15","#fff9a4"]):
+        m.blade((16-j,0),(-37+j*9,0),27-6*j,c,j,.28)
+    for k in [-1,1]:
+        y=k*(9+2*math.cos(TAU*t))
+        m.blade((8,0),(-25,y),7,"#ff671c",6)
+        m.blade((4,0),(-19,y*.89),3,"#fffcbf",7)
+    m.blade((7,0),(-12,0),8,"#ffffff",8,.5)
+    return m
+
+
+def war_seal(t,royal):
+    m=Model()
+    r=78*(.5+.5*ease(clamp(t*2)))
+    base,edge=("#ff2d38","#ffba26") if royal else ("#40b6ef","#b8faff")
+    n=9 if royal else 8
+    for i in range(n):
+        a=i*TAU/n+t*1.5
+        b=a+TAU/n
+        m.crescent(a,b,r,8,base,1)
+        m.crescent(a,b,r-2,3,edge,2)
+        m.blade(polar(a,r*.72),polar(b,r*.72),3,base,3)
+        for side in [-1,1]:
+            m.blade(polar(a,r*1.09),polar(a+side*.17,r*.75),6,edge,5)
+        m.blade(polar(a,r*.53),polar(a,r),8,base,4)
+    for v in m.verts:
+        v.y*=.57
+    for i in range(24):
+        q=(t*1.8+i*.37)%1
+        x,y=polar(i*TAU/24,r*.94)
+        y=y*.57+q*72
+        m.blade((x,y-9),(x+2,y+11),7*math.sin(math.pi*q),edge if i%2 else base,10+i)
+    return m
+
+
+def fissure(t):
+    m=Model()
+    heat=1-clamp((t-.27)/.68)
+    fade=1-.98*clamp((t-.48)/.52)
+    def poly(points,z,col):
+        m.face([(x,y,z) for x,y in points],col)
+    path=[(-44,0),(-27,5),(-17,-4),(5,3),(13,-6),(31,2),(44,0)]
+    for i,(p,q) in enumerate(zip(path,path[1:])):
+        x,y=p
+        u,v=q
+        if t==0 and i>3: break
+        for k,(w,col) in enumerate([(15,"#100f1e"),(10,"#9b2816"),(7,"#ff6910"),(3.4,"#ffdb40"),(1.5,"#fffce1")]):
+            h=w*(fade if k==0 else heat)*(.8 if i%2 else 1)
+            if h<.1: continue
+            left=h*(.12 if i==0 else .83 if i%2 else 1)
+            right=h*(.12 if i==5 or (i==3 and t==0) else 1.25 if i%2 else .67)
+            poly([(x-.4,y-left),(u+.4,v-right),(u+.4,v+right),(x-.4,y+left)],k,col)
+        if i in (1,2,4):
+            sign=1 if i==1 else -1
+            for k,col in enumerate(["#141224","#ff6716","#ffed88"]):
+                w=(10,5,2)[k]*(fade if not k else heat)
+                m.blade(p,(x+8,y+sign*21),w,col,5+k,.15)
+                m.blade((x+6,y+sign*16),(x+19,y+sign*29),w*.55,col,5+k)
+    for i,(x,y,w,h) in enumerate([(-29,7,10,19),(1,8,15,33),(23,6,9,16),(-14,-8,12,22),(15,-9,8,14)]):
+        s=1 if y>0 else -1
+        a=clamp((t+.09-i%3*.045)/.88)
+        lift=(1-(1-clamp(a*3))**3)*(1-clamp((a-.34)/.66)**1.4)
+        if lift<.02: continue
+        z=10+i*6
+        def slab(points,d,col):
+            poly([(x+w*u*fade,y+s*h*v*lift) for u,v in points],z+d,col)
+        slab([(-1.18,0),(-.83,.62),(.69,1.1),(1.34,.94),(.93,.13),(.48,-.12)],0,"#0a0b1b")
+        slab([(-1,0),(-.69,.56),(.65,1),(-.04,.29)],1,"#784539")
+        slab([(-.69,.56),(.65,1),(1.14,.91),(-.04,.29)],2,"#a9b1be")
+        slab([(-.04,.29),(1.14,.91),(.78,.15),(.41,-.03)],3,"#374157")
+        slab([(-1,0),(-.04,.29),(.41,-.03)],4,"#ff8a1e" if heat>.4 else "#872d1e")
+        slab([(-1,0),(-.69,.56),(.65,1),(-.53,.48)],5,"#ffe18c")
+    rnd=random.Random(521)
+    for i in range(28):
+        sign=(-1)**i
+        a=clamp((t+rnd.uniform(-.13,.12))/.77)
+        x=rnd.uniform(-34,28)+a*13
+        y=sign*(7+rnd.uniform(14,34)*4*a*(1-a))
+        r=rnd.uniform(1.4,4.4)*math.sin(a*math.pi)
+        if r<.1:continue
+        if i%3==0:m.rock((x,y,46+i),r,"#aaa6a6",i)
+        else:m.blade((x,y),(x+1.4*r,y+sign*r*2.7),r*.7,"#fff2a2" if i%3==1 else "#ff801b",48+i)
+    return m
+
+
 def build():
     effects = {
         # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
         "slash": (frames(7, lambda t: sword_cut(0.12 + 0.88 * t)), 32, False, 100, 1.15),
+        "fissure": (frames(10, fissure), 22, False, 46, 2),
+        "forge": (frames(10, lambda t:forge(.26+.69*t)), 22, False, 118, 1.45),
+        "ram": (cycle(4, lambda t:ram(t, False)), 20, True, 47, 1.15),
+        "royalRam": (cycle(4, lambda t:ram(t, True)), 20, True, 47, 1.15),
+        "sovereign": (frames(8, lambda t:sovereign(.12+.88*t)), 26, False, 100, 1.7),
+        "corona": (cycle(4, corona), 16, True, 12, 1),
+        "foundrySeal": (frames(12, lambda t:war_seal(t, False)), 12/.9, False, 78, 1.25),
+        "royalSeal": (frames(12, lambda t:war_seal(t, True)), 15, False, 78, 1.25),
         "rend": (frames(7, lambda t: rend(.12 + .88 * t)), 30, False, 100, .9),
         "pounce": (cycle(4, pounce), 20, True, 47, 1.15),
         "thorn": (cycle(4, thorn), 20, True, 12, 1),
@@ -1046,7 +1208,7 @@ output = nodes.new("ShaderNodeOutputMaterial")
 links.new(attribute.outputs[0], emission.inputs[0])
 links.new(emission.outputs[0], output.inputs[0])
 
-GAP, WIDTH = 4, 3584
+GAP, WIDTH = 4, 4096
 effects = build()
 pieces = []
 info = {}

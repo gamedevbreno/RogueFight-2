@@ -2,6 +2,7 @@
 import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
 
 export type AttackId =
+  | "forge" | "fissure" | "ram" | "royalRam" | "sovereign" | "corona" | "foundrySeal" | "royalSeal"
   | "rend" | "pounce" | "thorn" | "conjure"
   | "rake" | "crush" | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
   | "trail" | "trailMark" | "repel" | "repelMark" | "cinder" | "cinderMark"
@@ -32,7 +33,7 @@ export function attackDuration(id: AttackId): number {
 }
 
 const SHOTS: Readonly<Record<string, AttackId>> = {
-  "mage.basic": "bolt", "archer.arrow": "feather", "archer.aimed": "feather", "shooter.shot": "arrow", "shooterElite.burst": "thorn", "boss.rain": "flame",
+  "mage.basic": "bolt", "archer.arrow": "feather", "archer.aimed": "feather", "shooter.shot": "arrow", "shooterElite.burst": "thorn", "boss.rain": "corona",
   "lich.ring": "shard",
 };
 
@@ -43,6 +44,14 @@ export function projectileModel(p: Readonly<Projectile>): AttackId {
 /** Investida: o aviso é a linha do caminho e o dano acompanha o corpo. */
 export function isCharge(z: Readonly<AreaZone>): boolean {
   return z.telegraphShape?.type === "line";
+}
+
+const CHARGES: Readonly<Record<string, AttackId>> = {
+  "chaserElite.dash": "pounce", "miniboss.charge": "ram", "boss.charge": "royalRam",
+};
+
+export function chargeModel(tag: string): AttackId {
+  return CHARGES[tag] ?? "rush";
 }
 
 /** Cada carta tem seu próprio aviso e impacto, independentemente da classe. */
@@ -58,6 +67,7 @@ export function runeModel(tag: string): AttackId {
 
 /** Golpes com modelo próprio. Os outros são escolhidos pela forma. */
 const OWN: Readonly<Record<string, AttackId>> = {
+  "miniboss.wave": "fissure", "miniboss.slam": "forge", "boss.sweep": "sovereign",
   "chaser.slash": "rake", "chaserElite.slash": "rend", "tank.slam": "crush",
   "archer.rain": "volley", "fighter.punch1": "punch", "fighter.punch2": "punch", "fighter.punch3": "punch",
   "fighter.flurry": "punch", "fighter.meteor": "meteor", "fighter.aftershock": "meteor",
@@ -65,7 +75,7 @@ const OWN: Readonly<Record<string, AttackId>> = {
 };
 
 /** Varreduras largas, de meia-volta ou quase. */
-const WIDE = new Set(["boss.sweep", "reaper.reap", "colossus.swipe", "lich.scythe"]);
+const WIDE = new Set(["reaper.reap", "colossus.swipe", "lich.scythe"]);
 
 /** Modelo do golpe quando o dano começa. null = o corpo já mostra o ataque (dash e investida). */
 export function strikeModel(z: Readonly<AreaZone>): AttackId | null {

@@ -449,13 +449,16 @@ describe("efeitos dos elites e do Invocador", () => {
   const sheet = {} as CanvasImageSource;
   afterEach(() => registerAttackAtlas(null, null));
 
-  it("desenha o selo somente durante a preparação do Invocador vivo", () => {
+  it.each([
+    ["summoner", "conjure"], ["miniboss", "foundrySeal"], ["boss", "royalSeal"],
+  ] as const)("desenha o selo somente durante a preparação de %s vivo", (kind, id) => {
     const state = demoState("playing");
     const enemy = state.world!.enemies[0]!;
-    enemy.kind = "summoner";
+    enemy.kind = kind;
     enemy.ai.state = "summon";
     enemy.ai.time = 0.4;
-    const frame = attacks.effects.conjure.frames[6]!;
+    const anim = attacks.effects[id];
+    const frame = anim.frames[Math.floor(anim.fps * enemy.ai.time)]!;
     const visible = () => draw(state).images.some(([img, x, y]) => img === sheet && x === frame.x && y === frame.y);
     expect(visible()).toBe(false);
     registerAttackAtlas(attacks, sheet);
@@ -490,6 +493,10 @@ describe("efeitos dos elites e do Invocador", () => {
     shot.tag = "lich.ring";
     w.zones[0]!.tag = "miniboss.charge";
     expect(visible("shard")).toBe(true);
-    expect(visible("rush")).toBe(true);
+    expect(visible("ram")).toBe(true);
+    shot.tag = "boss.rain";
+    w.zones[0]!.tag = "boss.charge";
+    expect(visible("corona")).toBe(true);
+    expect(visible("royalRam")).toBe(true);
   });
 });

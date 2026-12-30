@@ -280,7 +280,7 @@ describe("desenho", () => {
 
 describe("modelos dos ataques", () => {
   const ids: AttackId[] = [
-    "rake", "crush", "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal", "meteor",
+    "forge", "fissure", "sovereign", "rake", "crush", "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal", "meteor",
   ];
   const anim = { fps: 20, loop: false, unit: 100, pivot: { x: 0, y: 0 }, frames: [0, 1, 2, 3].map((i) => ({ x: i, y: 0, w: 1, h: 1 })) };
   const atlas = { image: "", effects: Object.fromEntries(ids.map((id) => [id, anim])) } as unknown as AttackAtlas;
@@ -294,7 +294,7 @@ describe("modelos dos ataques", () => {
   it("escolhe o modelo pela forma, pelo tipo e pelo time", () => {
     const circle = { type: "circle", center: { x: 0, y: 0 }, radius: 50 } as const;
     expect(strikeModel(zone({}))).toBe("claw");
-    expect(strikeModel(zone({ tag: "boss.sweep" }))).toBe("sweep");
+    expect(strikeModel(zone({ tag: "boss.sweep" }))).toBe("sovereign");
     expect(strikeModel(zone({ team: "player" }))).toBe("slash");
     expect(strikeModel(zone({ shape: circle }))).toBe("slam");
     expect(strikeModel(zone({ shape: circle, team: "player" }))).toBe("spin");
@@ -324,25 +324,51 @@ describe("modelos dos ataques", () => {
     expect(strikeModel(zone({ tag: "chaser.slash" }))).toBe("rake");
     expect(strikeModel(zone({ tag: "chaserElite.slash" }))).toBe("rend");
     expect(strikeModel(zone({ tag: "tank.slam", shape }))).toBe("crush");
-    expect(strikeModel(zone({ tag: "miniboss.slam", shape }))).toBe("slam");
+    expect(strikeModel(zone({ tag: "miniboss.slam", shape }))).toBe("forge");
     expect(strikeModel(zone({ tag: "bomber.blast", kind: "explosion", shape }))).toBe("blast");
   });
 
-  it("a pancada do Tanque permanece onde causou dano", () => {
+  it("conserva a direção das fendas avisadas mesmo com o deslocamento da fonte", () => {
+    registerAttackAtlas(atlas, {} as CanvasImageSource);
+    const state = scene();
+    const world = state.world!;
+    const tank = world.enemies[0]!;
+    const angles = [-0.62, 0, 0.62];
+    for (const a of angles) {
+      const center = { x: tank.pos.x + 95 * Math.cos(a), y: tank.pos.y + 95 * Math.sin(a) };
+      world.zones.push(zone({
+        tag: "miniboss.wave", sourceId: tank.id, followSource: false,
+        shape: { type: "circle", center, radius: 46 },
+      }));
+    }
+    tick(state);
+    expect(active()).toHaveLength(0);
+    tank.pos.y += 50;
+    for (const z of world.zones) z.elapsed += DT;
+    tick(state);
+    expect(active()).toHaveLength(3);
+    active().forEach((s, i) => {
+      expect(s).toMatchObject({ model: "fissure", size: 46, followId: 0 });
+      expect(s.angle).toBeCloseTo(angles[i]!);
+    });
+  });
+
+  it.each([["tank", "crush"], ["miniboss", "forge"]] as const)(
+    "a pancada de %s permanece onde causou dano", (kind, model) => {
     registerAttackAtlas(atlas, {} as CanvasImageSource);
     const state = scene();
     const world = state.world!;
     const tank = world.enemies[0]!;
     const center = { ...tank.pos };
     world.zones.push(zone({
-      sourceKind: "tank", sourceId: tank.id, tag: "tank.slam", elapsed: 0.5 + DT,
+      sourceKind: kind, sourceId: tank.id, tag: kind + ".slam", elapsed: 0.5 + DT,
       shape: { type: "circle", center, radius: 150 },
     }));
     tick(state);
     world.zones.length = 0;
     tank.pos.x += 30;
     tick(state);
-    expect(active()).toMatchObject([{ model: "crush", x: center.x, y: center.y, size: 150 }]);
+    expect(active()).toMatchObject([{ model, x: center.x, y: center.y, size: 150 }]);
   });
 
   it("nasce uma vez quando o dano começa, dura a animação e segue quem bateu", () => {
