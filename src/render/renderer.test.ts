@@ -420,15 +420,40 @@ describe("controle", () => {
 
 describe("bomba no ar", () => {
   const SOUL = "#4fe39a"; // sem atlas, a bomba é um círculo
-  const bombAt = (elapsed: number) => {
+  const bombScene = (elapsed: number) => {
     const state = demoState("playing");
     state.world!.zones = [{
       team: "enemy", sourceId: 2, sourceKind: "bombardier", kind: "explosion", tag: "bombardier.blast", amount: 1, knockback: 0,
       shape: { type: "circle", center: { x: 900, y: 500 }, radius: 72 }, delay: 1, active: 0, elapsed,
       followSource: false, cancelOnSourceDeath: true, hitIds: [], launch: { from: { x: 500, y: 500 }, height: 60, at: 0.3 },
     }];
-    const c = new FakeCanvas();
-    render(state, c as unknown as CanvasRenderingContext2D, 1);
+    return state;
+  };
+
+  afterEach(() => registerAttackAtlas(null, null));
+
+  it.each([
+    ["bombardier.blast", "capsule"], ["colossus.skull", "soul"], ["lich.soul", "soul"],
+  ] as const)("%s exibe o projétil próprio só durante o voo", (tag, id) => {
+    const sheet = {} as CanvasImageSource;
+    registerAttackAtlas(attacks, sheet);
+    const state = bombScene(0);
+    state.world!.time = 0;
+    const zone = state.world!.zones[0]!;
+    zone.tag = tag;
+    const frame = attacks.effects[id].frames[0]!;
+    const visible = (elapsed: number) => {
+      zone.elapsed = elapsed;
+      return draw(state).images.some(([img, x, y]) => img === sheet && x === frame.x && y === frame.y);
+    };
+    expect(visible(0.29)).toBe(false);
+    expect(visible(0.3)).toBe(true);
+    expect(visible(0.99)).toBe(true);
+    expect(visible(1)).toBe(false);
+  });
+
+  const bombAt = (elapsed: number) => {
+    const c = draw(bombScene(elapsed));
     const arc = c.paths.find((p) => p.color === SOUL)?.path.find((s) => s[0] === "A");
     return arc ? { x: arc[1]!, y: arc[2]! } : null;
   };

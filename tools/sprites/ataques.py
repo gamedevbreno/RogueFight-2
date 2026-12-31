@@ -1212,6 +1212,25 @@ def venom(t):
     return m
 
 
+def capsule(t):
+    m=Model()
+    flash=math.cos(t*TAU)
+    for sign in [-1,1]:
+        m.blade((-3,sign*6),(-31+sign*4*flash,sign*11),7,"#23c675",-23)
+        m.blade((-6,sign*6),(-24+sign*5*flash,sign*10),4,"#d3ff57",-21)
+    m.blade((1,0),(-40-4*flash,0),21,"#057351",-20)
+    m.blade((0,0),(-36-3*flash,0),14,"#83fd2e",-19)
+    m.blade((0,0),(-28-4*flash,0),8,"#fffed4",-18)
+    for r,col,z in [(14,"#081522",0),(12.6,"#d59a49",15),(10.8,"#273446",30),(8.8,"#51ec34",42)]:
+        m.ball((0,0,z),r,col)
+    for i in range(4):
+        a=TAU*(i/4+t)
+        m.blade(polar(a,14),polar(a,5),7,"#192638",54)
+        m.blade(polar(a,14),polar(a,7),4,"#ffc459",55)
+    m.star(4,4,7+flash,"#fffed7",59,t*TAU)
+    return m
+
+
 def build():
     effects = {
         # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
@@ -1219,6 +1238,7 @@ def build():
         "ivory": (frames(8, ivory), 28, False, 215, 1.25),
         "dirge": (frames(10, dirge), 25, False, 620, 1),
         "harvest": (frames(9, harvest), 25, False, 135, 1),
+        "capsule": (cycle(8, capsule), 20, True, 12, 3),
         "venom": (frames(10, venom), 25, False, 72, 1.4),
         "fissure": (frames(10, fissure), 22, False, 46, 2),
         "forge": (frames(10, lambda t:forge(.26+.69*t)), 22, False, 118, 1.45),

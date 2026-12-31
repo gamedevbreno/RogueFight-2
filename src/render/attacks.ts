@@ -2,7 +2,7 @@
 import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
 
 export type AttackId =
-  | "ivory" | "dirge" | "harvest" | "venom"
+  | "ivory" | "dirge" | "harvest" | "venom" | "capsule"
   | "forge" | "fissure" | "ram" | "royalRam" | "sovereign" | "corona" | "foundrySeal" | "royalSeal"
   | "rend" | "pounce" | "thorn" | "conjure"
   | "rake" | "crush" | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"

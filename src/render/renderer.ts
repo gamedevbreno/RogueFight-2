@@ -469,7 +469,8 @@ function drawBombs(c: Ctx, world: World, alpha: number): void {
     c.fill();
     c.globalAlpha = 1;
     const vy = center.y - from.y + height - 4 * rise * (1 - 2 * t);
-    if (drawAttack(c, "soul", x, ground - lift, Math.atan2(vy, center.x - from.x), size, world.time)) continue;
+    const model = z.tag === "bombardier.blast" ? "capsule" : "soul";
+    if (drawAttack(c, model, x, ground - lift, Math.atan2(vy, center.x - from.x), size, world.time)) continue;
     circle(c, x, ground - lift, size, "#4fe39a");
     circle(c, x, ground - lift, size * 0.5, "#efffe8");
   }
