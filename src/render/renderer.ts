@@ -303,6 +303,8 @@ function drawActors(c: Ctx, world: World, alpha: number): void {
       const x = actor.prevPos.x + (actor.pos.x - actor.prevPos.x) * alpha;
       if (actor.kind === "summoner") drawAttack(c, "conjure", x, y, 0, 58, actor.ai.time);
       if (actor.kind === "miniboss") drawAttack(c, "foundrySeal", x, y, 0, 95, actor.ai.time);
+      if (actor.kind === "colossus") drawAttack(c, "crypt", x, y, 0, 95, actor.ai.time);
+      if (actor.kind === "lich") drawAttack(c, "cryptKing", x, y, 0, 100, actor.ai.time);
       if (actor.kind === "boss") drawAttack(c, "royalSeal", x, y, 0, 100, actor.ai.time);
     }
   }
@@ -469,7 +471,8 @@ function drawBombs(c: Ctx, world: World, alpha: number): void {
     c.fill();
     c.globalAlpha = 1;
     const vy = center.y - from.y + height - 4 * rise * (1 - 2 * t);
-    const model = z.tag === "bombardier.blast" ? "capsule" : "soul";
+    const model = z.tag === "bombardier.blast" ? "capsule"
+      : z.tag === "colossus.skull" ? "skull" : z.tag === "lich.soul" ? "specter" : "soul";
     if (drawAttack(c, model, x, ground - lift, Math.atan2(vy, center.x - from.x), size, world.time)) continue;
     circle(c, x, ground - lift, size, "#4fe39a");
     circle(c, x, ground - lift, size * 0.5, "#efffe8");
@@ -478,7 +481,11 @@ function drawBombs(c: Ctx, world: World, alpha: number): void {
 
 /** Com o modelo na tela, a forma só serve de aviso do inimigo. */
 function shapeHidden(z: Readonly<AreaZone>, active: boolean): boolean {
-  return hasAttackAtlas() && (z.team === "player" || (active && (isCharge(z) || z.shape.type !== "line" || strikeModel(z) !== null)));
+  if (z.team === "player") return hasAttackAtlas();
+  if (!active) return false;
+  if (isCharge(z)) return hasAttackAtlas(chargeModel(z.tag));
+  const model = strikeModel(z);
+  return model !== null && hasAttackAtlas(model);
 }
 
 type AttackPart = typeof attackFill;

@@ -4,6 +4,7 @@ import { DEATH_SCENE } from "../core/constants";
 import type { GameState, Rect, Screen, SpriteAtlas, UiAction } from "../core/types";
 import { demoState, demoUpgrades } from "./demoState";
 import { layoutButtons } from "./hud";
+import bossAttacks from "../../public/sprites/attacks-bosses.json";
 import attacks from "../../public/sprites/attacks.json";
 import { registerAttackAtlas } from "./attacks";
 import { render } from "./renderer";
@@ -418,6 +419,9 @@ describe("controle", () => {
   });
 });
 
+const attackFrames = { ...attacks.effects, ...bossAttacks.effects };
+const bossSheet = {} as CanvasImageSource;
+
 describe("bomba no ar", () => {
   const SOUL = "#4fe39a"; // sem atlas, a bomba é um círculo
   const bombScene = (elapsed: number) => {
@@ -433,18 +437,19 @@ describe("bomba no ar", () => {
   afterEach(() => registerAttackAtlas(null, null));
 
   it.each([
-    ["bombardier.blast", "capsule"], ["colossus.skull", "soul"], ["lich.soul", "soul"],
+    ["bombardier.blast", "capsule"], ["colossus.skull", "skull"], ["lich.soul", "specter"],
   ] as const)("%s exibe o projétil próprio só durante o voo", (tag, id) => {
     const sheet = {} as CanvasImageSource;
-    registerAttackAtlas(attacks, sheet);
+    registerAttackAtlas(attacks, sheet, bossAttacks, bossSheet);
     const state = bombScene(0);
     state.world!.time = 0;
     const zone = state.world!.zones[0]!;
     zone.tag = tag;
-    const frame = attacks.effects[id].frames[0]!;
+    const expectedSheet = id === "capsule" ? sheet : bossSheet;
+    const frame = attackFrames[id].frames[0]!;
     const visible = (elapsed: number) => {
       zone.elapsed = elapsed;
-      return draw(state).images.some(([img, x, y]) => img === sheet && x === frame.x && y === frame.y);
+      return draw(state).images.some(([img, x, y]) => img === expectedSheet && x === frame.x && y === frame.y);
     };
     expect(visible(0.29)).toBe(false);
     expect(visible(0.3)).toBe(true);
@@ -476,17 +481,19 @@ describe("efeitos dos elites e do Invocador", () => {
 
   it.each([
     ["summoner", "conjure"], ["miniboss", "foundrySeal"], ["boss", "royalSeal"],
+    ["colossus", "crypt"], ["lich", "cryptKing"],
   ] as const)("desenha o selo somente durante a preparação de %s vivo", (kind, id) => {
     const state = demoState("playing");
     const enemy = state.world!.enemies[0]!;
     enemy.kind = kind;
     enemy.ai.state = "summon";
     enemy.ai.time = 0.4;
-    const anim = attacks.effects[id];
+    const anim = attackFrames[id];
     const frame = anim.frames[Math.floor(anim.fps * enemy.ai.time)]!;
-    const visible = () => draw(state).images.some(([img, x, y]) => img === sheet && x === frame.x && y === frame.y);
+    const expected = id in bossAttacks.effects ? bossSheet : sheet;
+    const visible = () => draw(state).images.some(([img, x, y]) => img === expected && x === frame.x && y === frame.y);
     expect(visible()).toBe(false);
-    registerAttackAtlas(attacks, sheet);
+    registerAttackAtlas(attacks, sheet, bossAttacks, bossSheet);
     expect(visible()).toBe(true);
     enemy.alive = false;
     expect(visible()).toBe(false);
@@ -495,8 +502,25 @@ describe("efeitos dos elites e do Invocador", () => {
     expect(visible()).toBe(false);
   });
 
+  it.each(["colossus.grid", "lich.cross"])("%s mantém o aviso e tem fallback sem a folha dos chefes", (tag) => {
+    const state = demoState("playing");
+    state.world!.zones = [{
+      team: "enemy", sourceId: 2, sourceKind: tag === "lich.cross" ? "lich" : "colossus", kind: "ground", tag,
+      amount: 20, knockback: 160, delay: 0.8, elapsed: 0.4, active: 0.1,
+      shape: { type: "line", from: { x: 100, y: 150 }, to: { x: 820, y: 150 }, width: 70 },
+      followSource: false, cancelOnSourceDeath: true, hitIds: [],
+    }];
+    const visible = () => draw(state).paths.some(p => p.color === "#ffae58");
+    registerAttackAtlas(attacks, sheet, bossAttacks, bossSheet);
+    expect(visible()).toBe(true);
+    state.world!.zones[0]!.elapsed = 0.81;
+    expect(visible()).toBe(false);
+    registerAttackAtlas(attacks, sheet, bossAttacks, null);
+    expect(visible()).toBe(true);
+  });
+
   it("separa os projéteis do elite e do Lich e as investidas do elite e do minichefe", () => {
-    registerAttackAtlas(attacks, sheet);
+    registerAttackAtlas(attacks, sheet, bossAttacks, bossSheet);
     const state = demoState("playing");
     const w = state.world!;
     w.time = 0;
@@ -509,15 +533,16 @@ describe("efeitos dos elites e do Invocador", () => {
       telegraphShape: { type: "line", from: { x: 300, y: 300 }, to: { x: 600, y: 300 }, width: 44 },
       delay: 0.5, elapsed: 0.6, active: 0.3, followSource: true, cancelOnSourceDeath: true, hitIds: [],
     }];
-    const visible = (id: keyof typeof attacks.effects) => {
-      const frame = attacks.effects[id].frames[0]!;
-      return draw(state).images.some(([img, x, y]) => img === sheet && x === frame.x && y === frame.y);
+    const visible = (id: keyof typeof attackFrames) => {
+      const frame = attackFrames[id].frames[0]!;
+      const expected = id in bossAttacks.effects ? bossSheet : sheet;
+      return draw(state).images.some(([img, x, y]) => img === expected && x === frame.x && y === frame.y);
     };
     expect(visible("thorn")).toBe(true);
     expect(visible("pounce")).toBe(true);
     shot.tag = "lich.ring";
     w.zones[0]!.tag = "miniboss.charge";
-    expect(visible("shard")).toBe(true);
+    expect(visible("wisp")).toBe(true);
     expect(visible("ram")).toBe(true);
     shot.tag = "boss.rain";
     w.zones[0]!.tag = "boss.charge";

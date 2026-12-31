@@ -280,7 +280,7 @@ describe("desenho", () => {
 
 describe("modelos dos ataques", () => {
   const ids: AttackId[] = [
-    "ivory", "dirge", "forge", "fissure", "sovereign", "rake", "crush", "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal", "meteor",
+    "boneLane", "curse", "ivory", "dirge", "forge", "fissure", "sovereign", "rake", "crush", "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal", "meteor",
   ];
   const anim = { fps: 20, loop: false, unit: 100, pivot: { x: 0, y: 0 }, frames: [0, 1, 2, 3].map((i) => ({ x: i, y: 0, w: 1, h: 1 })) };
   const atlas = { image: "", effects: Object.fromEntries(ids.map((id) => [id, anim])) } as unknown as AttackAtlas;
@@ -331,6 +331,7 @@ describe("modelos dos ataques", () => {
   it.each([
     ["spearman.thrust", "ivory", 0, 36],
     ["banshee.wail", "dirge", 50, 48],
+    ["colossus.grid", "boneLane", 50, 70], ["lich.cross", "curse", 50, 58],
   ] as const)("%s usa uma faixa fixa no trecho avisado", (tag, model, offset, width) => {
     registerAttackAtlas(atlas, {} as CanvasImageSource);
     const state = scene();
@@ -342,9 +343,11 @@ describe("modelos dos ataques", () => {
 
   it("distingue a foice do Ceifador e a bomba dos ataques dos chefes", () => {
     expect(strikeModel(zone({ tag: "reaper.reap" }))).toBe("harvest");
-    expect(strikeModel(zone({ tag: "lich.scythe" }))).toBe("sweep");
+    expect(strikeModel(zone({ tag: "lich.scythe" }))).toBe("reapKing");
+    expect(strikeModel(zone({ tag: "colossus.swipe" }))).toBe("fang");
+    expect(strikeModel(zone({ tag: "colossus.skull" }))).toBe("shatter");
     expect(strikeModel(zone({ tag: "bombardier.blast" }))).toBe("venom");
-    expect(strikeModel(zone({ tag: "lich.soul" }))).toBe("soulblast");
+    expect(strikeModel(zone({ tag: "lich.soul" }))).toBe("vortex");
   });
 
   it("conserva a direção das fendas avisadas mesmo com o deslocamento da fonte", () => {

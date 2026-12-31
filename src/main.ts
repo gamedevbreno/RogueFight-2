@@ -19,6 +19,7 @@ import reaperAtlas from "../public/sprites/reaper.json";
 import colossusAtlas from "../public/sprites/colossus.json";
 import bansheeAtlas from "../public/sprites/banshee.json";
 import lichAtlas from "../public/sprites/lich.json";
+import bossAttacks from "../public/sprites/attacks-bosses.json";
 import attackAtlas from "../public/sprites/attacks.json";
 import fortressAtlas from "../public/sprites/fortaleza.json";
 import foundryAtlas from "../public/sprites/fundicao.json";
@@ -100,8 +101,8 @@ async function loadSprite(id: SpriteId, atlas: SpriteAtlas): Promise<void> {
 }
 
 async function loadAttacks(): Promise<void> {
-  const image = await loadImage(attackAtlas.image);
-  if (image) registerAttackAtlas(attackAtlas, image);
+  const [image, bosses] = await Promise.all([loadImage(attackAtlas.image), loadImage(bossAttacks.image)]);
+  registerAttackAtlas(attackAtlas, image, bossAttacks, bosses);
 }
 
 const arenas = {

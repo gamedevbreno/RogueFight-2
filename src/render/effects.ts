@@ -166,7 +166,7 @@ function addStrike(z: Readonly<AreaZone>): void {
   if (shape.type === "line") {
     const { from, to, width } = shape;
     const dx = to.x - from.x, dy = to.y - from.y;
-    const anchor = model === "dirge" ? 0.5 : 0;
+    const anchor = model === "ivory" ? 0 : 0.5;
     s.x = s.prevX = from.x + anchor * dx;
     s.y = s.prevY = from.y + anchor * dy;
     s.angle = Math.atan2(dy, dx);
@@ -278,7 +278,7 @@ function readTick(world: World, dt: number): void {
     if (before < z.delay || before - dt >= z.delay) continue;
     addStrike(z);
     // O modelo já traz os próprios estilhaços.
-    if (hasAttackAtlas() || z.kind !== "explosion" || z.shape.type !== "circle") continue;
+    if (z.kind !== "explosion" || z.shape.type !== "circle" || hasAttackAtlas(strikeModel(z) ?? undefined)) continue;
     const { center, radius } = z.shape;
     burst(center.x, center.y, 28, radius * 2.6, 8, 0.45, colorOf(world, z.sourceKind), radius * 0.5);
   }

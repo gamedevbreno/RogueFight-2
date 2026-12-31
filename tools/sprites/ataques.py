@@ -3,6 +3,9 @@ Modela os ataques e gera public/sprites/attacks.png e .json. A cena fica em art/
 
   blender -b --factory-startup --python-exit-code 1 --python tools/sprites/ataques.py
 
+Para os chefes do segundo ato, acrescente -- chefes ao comando. O atlas attacks-bosses
+e a cena chefes.blend são independentes para respeitar o limite de 4096 px por textura.
+
 Uma unidade do Blender é um pixel do atlas. Cada quadro é uma malha em sua própria célula, vista de
 cima por uma câmera ortográfica: um só render é o atlas inteiro. Ataques com direção apontam para +X e
 o jogo os gira. Explosão e pancada não giram; a altura delas é inclinada para o alto da tela, então o
@@ -1231,6 +1234,144 @@ def capsule(t):
     return m
 
 
+def relic(t,royal):
+    m=Model()
+    pulse=math.sin(TAU*t)
+    dark,base,edge,core=palette(royal)
+    for i in range(5):
+        y=(i-2)*5
+        m.blade((0,y*.55),(-40-9*math.sin(t*TAU+i*2)-8*(2-abs(i-2)),y+pulse*3),15,base,-9+i)
+        m.blade((0,y*.55),(-33-7*math.sin(t*TAU+i*2),y+pulse*3),6,edge,-4+i)
+    for r,c,z in [(16,dark,0),(14,base,17),(12,core,34)]:
+        m.ball((0,0,z),r,c)
+    for s in [-1,1]:
+        m.blade((8,0),(-3,10*s),8,dark,50)
+        m.ball((3,5*s,54),2.1,edge if royal else "#ff6a26")
+        m.blade((-5,s*8),(-19,s*(16+pulse*2)),9,"#e3aa50" if royal else core,57)
+    for i in [-1,0,1]:
+        m.blade((6,i*5),(17,i*5),6,core,58)
+    if royal:
+        m.star(4,2,6,"#a64aff",60)
+    return m
+
+
+def palette(royal):
+    return ("#190f38","#7133ae","#16edbc","#c9ffef") if royal else ("#34142a","#c04b25","#ffaf3d","#fff0c6")
+
+
+def relic_hit(t,royal):
+    m=Model()
+    dark,base,edge,core=palette(royal)
+    f=1-.98*clamp((t-.23)/.77)
+    r=79*(.65+.35*ease(clamp(t*3)))
+    for i in range(12):
+        a=i*TAU/12
+        m.crescent(a,a+.51,r,13*f,edge,2)
+        m.crescent(a,a+.51,r-4,6*f,core,3)
+        if royal:
+            m.crescent(a-.71,a+.54,r*.82,26*f,base,5)
+            m.crescent(a-.54,a+.52,r*.78,15*f,edge,6)
+            m.blade(polar(a-.7,r*.19),polar(a,r*.89),10*f,core,7)
+        else:
+            m.blade(polar(a,r*.14),polar(a,r*.96),26*f,dark,4)
+            m.blade(polar(a,r*.19),polar(a,r*.94),20*f,base,5)
+            m.blade(polar(a,r*.29),polar(a,r*.96),12*f,core,6)
+            x,y=polar(a+.16,r*.64)
+            m.rock((x,y,15),7*f,edge,i)
+    m.star(6,18*f,51*f,core,24,t*2)
+    return m
+
+
+def cleave(t,royal):
+    m=Model()
+    dark,base,edge,core=palette(royal)
+    f=1-.98*clamp((t-.32)/.68)
+    a=-math.pi/2+2*t**3
+    b=math.pi/2-.38*(1-clamp(t*5))
+    for j,(r,w,col) in enumerate([(100,57,dark),(98,49,base),(94,31,edge),(90,23,core),(85,19,base),(53,6,edge)]):
+        m.crescent(a,b,r,w*f,col,j,.65)
+    for i in range(10):
+        p=a+(b-a)*i/10
+        if royal:
+            m.crescent(p-.03,p+.31,77,15*f,edge,8)
+            m.blade(polar(p,74),polar(p+.39,26),6*f,core,10)
+        else:
+            m.blade(polar(p,98),polar(p+.27,49),22*f,dark,8)
+            m.blade(polar(p,96),polar(p+.27,52),16*f,core,9)
+            m.blade(polar(p,88),polar(p+.27,52),6*f,edge,10)
+    return m
+
+
+def bone_lane(t):
+    m=Model()
+    f=1-.98*clamp((t-.36)/.64)
+    for s in [-1,1]:
+        m.blade((-90,s*26),(90,s*26),9*f,"#ff8c30",0)
+        for j in range(3):
+            x=j*60-82
+            y=s*(25-7*(j%2))
+            for k,(c,w) in enumerate([("#351525",32),("#dc6128",25),("#ffecb4",17)]):
+                m.blade((x,-s*3),(x+49,y),w*f,c,k,.27)
+    m.blade((-90,0),(90,0),9*f,"#ffd461",5)
+    return m
+
+
+def curse(t):
+    m=Model()
+    f=1-.98*clamp((t-.28)/.72)
+    for sign in [-1,1]:
+        m.blade((0,0),(450*sign,0),55*f,"#7528bd",0)
+        m.blade((0,0),(450*sign,0),17*f,"#83ffdc",1)
+        for j in range(7):
+            x=sign*(j*60+18+12*t)
+            for s in [-1,1]:
+                m.blade((x-sign*23,0),(x,26*s),7*f,"#47ffcc",2)
+                m.blade((x,26*s),(x+sign*28,0),10*f,"#cc99ff",3)
+            m.blade((x-sign*10,0),(x+sign*10,0),23*f,"#ffffff",4,.5)
+    return m
+
+
+def wisp(t):
+    m=Model()
+    for s in [-1,1]:
+        m.blade((6,0),(-26,s*(10+3*math.sin(t*TAU))),9,"#ad5aff",1)
+    for k,(w,c) in enumerate([(23,"#30105d"),(18,"#0fe5b2"),(10,"#f1fff5")]):
+        m.blade((-21+5*k,0),(14,0),w,c,2+k,.63)
+    return m
+
+
+def crypt(t,royal):
+    m=Model()
+    dark,base,edge,core=palette(royal)
+    r=90*(.6+.4*ease(clamp(t*3)))
+    m.ring(r,5,edge,0)
+    m.ring(r*.63,3,base,1)
+    for i in range(8):
+        a=i*TAU/8+t*(1 if royal else -1)
+        m.blade(polar(a,r),polar(a+TAU*3/8,r),5,base,2)
+        m.blade(polar(a,r*.73),polar(a,r*1.19),19,core,3,.57)
+        m.blade(polar(a,r*.8),polar(a,r*1.12),11,edge,4,.57)
+        x,y=polar(a,r*.94)
+        m.blade((x,y),(x,y+72*((t+i*.34)%1)),7,edge,5)
+    return m
+
+
+def build_bosses():
+    return {
+        "fang": (frames(9, lambda t: cleave(t, False)), 24, False, 100, 1.4),
+        "reapKing": (frames(9, lambda t: cleave(t, True)), 24, False, 100, 1.4),
+        "boneLane": (frames(10, bone_lane), 24, False, 180, 1),
+        "curse": (frames(10, curse), 25, False, 900, 1),
+        "wisp": (cycle(6, wisp), 20, True, 10, 2),
+        "skull": (cycle(6, lambda t: relic(t, False)), 18, True, 14, 2),
+        "specter": (cycle(6, lambda t: relic(t, True)), 18, True, 14, 2),
+        "shatter": (frames(10, lambda t: relic_hit(t, False)), 24, False, 80, 1.25),
+        "vortex": (frames(10, lambda t: relic_hit(t, True)), 24, False, 80, 1.25),
+        "crypt": (frames(12, lambda t: crypt(t, False)), 12/.9, False, 90, 1),
+        "cryptKing": (frames(12, lambda t: crypt(t, True)), 15, False, 90, 1),
+    }
+
+
 def build():
     effects = {
         # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
@@ -1295,8 +1436,11 @@ output = nodes.new("ShaderNodeOutputMaterial")
 links.new(attribute.outputs[0], emission.inputs[0])
 links.new(emission.outputs[0], output.inputs[0])
 
-GAP, WIDTH = 2, 4096
-effects = build()
+bosses = "--" in sys.argv and "chefes" in sys.argv[sys.argv.index("--") + 1:]
+atlas_name = "attacks-bosses" if bosses else "attacks"
+scene_name = "chefes" if bosses else "ataques"
+GAP, WIDTH = 2, 2304 if bosses else 4096
+effects = build_bosses() if bosses else build()
 pieces = []
 info = {}
 for name, (models, fps, loop, unit, scale) in effects.items():
@@ -1363,13 +1507,13 @@ scene["origem"] = "tools/sprites/ataques.py"
 folder = os.path.join(ROOT, "art", "blender", "ataques")
 os.makedirs(folder, exist_ok=True)
 bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "ataques.blend"), compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, scene_name + ".blend"), compress=True)
 temp = os.path.join(tempfile.mkdtemp(), "ataques.png")
 scene.render.filepath = temp
 bpy.ops.render.render(write_still=True)
-base = os.path.join(ROOT, "public", "sprites", "attacks")
+base = os.path.join(ROOT, "public", "sprites", atlas_name)
 write_png(base + ".png", read_png(temp))
 with open(base + ".json", "w", encoding="utf-8", newline="\n") as f:
-    json.dump({"image": "attacks.png", "effects": info}, f, separators=(",", ":"))
+    json.dump({"image": atlas_name + ".png", "effects": info}, f, separators=(",", ":"))
     f.write("\n")
-print("OK ataques", (WIDTH, height), "KB", os.path.getsize(base + ".png") // 1024)
+print("OK", atlas_name, (WIDTH, height), "KB", os.path.getsize(base + ".png") // 1024)
