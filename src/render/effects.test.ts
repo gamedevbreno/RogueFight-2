@@ -280,7 +280,7 @@ describe("desenho", () => {
 
 describe("modelos dos ataques", () => {
   const ids: AttackId[] = [
-    "forge", "fissure", "sovereign", "rake", "crush", "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal", "meteor",
+    "ivory", "dirge", "forge", "fissure", "sovereign", "rake", "crush", "slash", "claw", "sweep", "spin", "arcane", "blast", "slam", "rune", "rush", "bolt", "arrow", "shard", "flame", "portal", "meteor",
   ];
   const anim = { fps: 20, loop: false, unit: 100, pivot: { x: 0, y: 0 }, frames: [0, 1, 2, 3].map((i) => ({ x: i, y: 0, w: 1, h: 1 })) };
   const atlas = { image: "", effects: Object.fromEntries(ids.map((id) => [id, anim])) } as unknown as AttackAtlas;
@@ -326,6 +326,25 @@ describe("modelos dos ataques", () => {
     expect(strikeModel(zone({ tag: "tank.slam", shape }))).toBe("crush");
     expect(strikeModel(zone({ tag: "miniboss.slam", shape }))).toBe("forge");
     expect(strikeModel(zone({ tag: "bomber.blast", kind: "explosion", shape }))).toBe("blast");
+  });
+
+  it.each([
+    ["spearman.thrust", "ivory", 0, 36],
+    ["banshee.wail", "dirge", 50, 48],
+  ] as const)("%s usa uma faixa fixa no trecho avisado", (tag, model, offset, width) => {
+    registerAttackAtlas(atlas, {} as CanvasImageSource);
+    const state = scene();
+    const shape = { type: "line", from: { x: 25, y: 10 }, to: { x: 25, y: 110 }, width } as const;
+    state.world!.zones.push(zone({ tag, shape, elapsed: 0.5 + DT }));
+    tick(state);
+    expect(active()).toMatchObject([{ model, x: 25, y: 10 + offset, size: 100, width, angle: Math.PI / 2, followId: 0 }]);
+  });
+
+  it("distingue a foice do Ceifador e a bomba dos ataques dos chefes", () => {
+    expect(strikeModel(zone({ tag: "reaper.reap" }))).toBe("harvest");
+    expect(strikeModel(zone({ tag: "lich.scythe" }))).toBe("sweep");
+    expect(strikeModel(zone({ tag: "bombardier.blast" }))).toBe("venom");
+    expect(strikeModel(zone({ tag: "lich.soul" }))).toBe("soulblast");
   });
 
   it("conserva a direção das fendas avisadas mesmo com o deslocamento da fonte", () => {

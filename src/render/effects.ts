@@ -36,7 +36,7 @@ export interface DamageNumber { x: number; y: number; left: number; text: string
 /** Golpe em curso. Dura a animação inteira, mesmo que o dano caiba em um tick. `followId` 0 = parado. */
 export interface Strike {
   model: AttackId; tag: string; hostile: boolean; x: number; y: number; prevX: number; prevY: number;
-  angle: number; size: number; followId: number; left: number; life: number;
+  angle: number; size: number; width: number; followId: number; left: number; life: number;
 }
 export interface Ghost { x: number; y: number; left: number; facing: Vec2; anim: AnimState }
 
@@ -50,7 +50,7 @@ export const effects = {
   ghosts: Array.from({ length: MAX_GHOSTS }, (): Ghost =>
     ({ x: 0, y: 0, left: 0, facing: { x: 0, y: 1 }, anim: { name: "dash", time: 0 } })),
   strikes: Array.from({ length: MAX_STRIKES }, (): Strike => ({
-    model: "slash", tag: "", hostile: false, x: 0, y: 0, prevX: 0, prevY: 0, angle: 0, size: 0, followId: 0, left: 0, life: 1,
+    model: "slash", tag: "", hostile: false, x: 0, y: 0, prevX: 0, prevY: 0, angle: 0, size: 0, width: 0, followId: 0, left: 0, life: 1,
   })),
   /** Duração do último tick em que os efeitos andaram; 0 = parados. Serve à interpolação. */
   step: 0,
@@ -144,8 +144,9 @@ function addGhost(world: World): void {
 const waveAngles = new WeakMap<AreaZone, number>();
 
 function addStrike(z: Readonly<AreaZone>): void {
+  const model = strikeModel(z);
   // Faixa: o impacto se repete ao longo dela, para o chão rachar inteiro.
-  if (z.shape.type === "line" && z.team === "enemy") {
+  if (!model && z.shape.type === "line" && z.team === "enemy") {
     const { from, to, width } = z.shape;
     const length = Math.hypot(to.x - from.x, to.y - from.y);
     const count = Math.max(1, Math.round(length / width));
@@ -156,22 +157,34 @@ function addStrike(z: Readonly<AreaZone>): void {
     }
     return;
   }
-  const model = strikeModel(z);
-  if (!model || z.shape.type === "line") return;
+  if (!model) return;
   const life = attackDuration(model);
   if (life <= 0) return; // sem atlas
   const s = effects.strikes[nextStrike]!;
   nextStrike = (nextStrike + 1) % MAX_STRIKES;
-  const { x, y } = z.shape.type === "cone" ? z.shape.origin : z.shape.center;
+  const shape = z.shape;
+  if (shape.type === "line") {
+    const { from, to, width } = shape;
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const anchor = model === "dirge" ? 0.5 : 0;
+    s.x = s.prevX = from.x + anchor * dx;
+    s.y = s.prevY = from.y + anchor * dy;
+    s.angle = Math.atan2(dy, dx);
+    s.size = Math.hypot(dx, dy);
+    s.width = width;
+  } else {
+    const { x, y } = shape.type === "cone" ? shape.origin : shape.center;
+    s.x = s.prevX = x;
+    s.y = s.prevY = y;
+    s.angle = shape.type === "cone" ? Math.atan2(shape.dir.y, shape.dir.x) : waveAngles.get(z) ?? 0;
+    s.size = shape.type === "cone" ? shape.range : shape.radius;
+    s.width = 0;
+  }
   s.model = model;
   s.tag = z.tag;
   s.hostile = z.team === "enemy";
-  s.x = s.prevX = x;
-  s.y = s.prevY = y;
-  s.angle = z.shape.type === "cone" ? Math.atan2(z.shape.dir.y, z.shape.dir.x) : waveAngles.get(z) ?? 0;
-  s.size = z.shape.type === "cone" ? z.shape.range : z.shape.radius;
   // Os impactos no chão ficam no centro do dano, mesmo quando a fonte volta a andar.
-  s.followId = z.followSource && model !== "meteor" && model !== "crush" && model !== "forge" ? z.sourceId : 0;
+  s.followId = shape.type !== "line" && z.followSource && model !== "meteor" && model !== "crush" && model !== "forge" ? z.sourceId : 0;
   s.left = s.life = life;
 }
 

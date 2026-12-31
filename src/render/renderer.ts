@@ -1,7 +1,7 @@
 import { FLOOR_CLEAR_DELAY, PORTAL_RADIUS, VIEW_HEIGHT, VIEW_WIDTH } from "../core/constants";
 import type { AreaShape, AreaZone, Enemy, GameState, Player, Vec2, World } from "../core/types";
 import { aimedReady } from "../entities/archer";
-import { chargeModel, drawAttack, hasAttackAtlas, isCharge, projectileModel, runeModel } from "./attacks";
+import { chargeModel, strikeModel, drawAttack, hasAttackAtlas, isCharge, projectileModel, runeModel } from "./attacks";
 import { CLASS_COLOR, drawFlash, drawSilhouette, effects, GHOST_TIME, hasOutline, isFlashing, NUMBER_TIME, shakeOffset } from "./effects";
 import { renderHud } from "./hud";
 import { drawScenery } from "./scenery";
@@ -398,7 +398,7 @@ function drawStrikes(c: Ctx, hostile: boolean, alpha: number): void {
       drawAttack(c, s.model, x, y, s.angle, s.size, time, true);
       continue;
     }
-    if (s.tag !== "swordsman.slash2") drawAttack(c, s.model, x, y, s.angle, s.size, time);
+    if (s.tag !== "swordsman.slash2") drawAttack(c, s.model, x, y, s.angle, s.size, time, false, s.width);
     if (s.tag === "swordsman.slash2" || s.tag === "swordsman.slash3") {
       drawAttack(c, s.model, x, y, s.angle, s.size, time, true);
     }
@@ -477,7 +477,7 @@ function drawBombs(c: Ctx, world: World, alpha: number): void {
 
 /** Com o modelo na tela, a forma só serve de aviso do inimigo. */
 function shapeHidden(z: Readonly<AreaZone>, active: boolean): boolean {
-  return hasAttackAtlas() && (z.team === "player" || (active && (isCharge(z) || z.shape.type !== "line")));
+  return hasAttackAtlas() && (z.team === "player" || (active && (isCharge(z) || z.shape.type !== "line" || strikeModel(z) !== null)));
 }
 
 type AttackPart = typeof attackFill;

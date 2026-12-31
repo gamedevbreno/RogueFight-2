@@ -1149,10 +1149,77 @@ def fissure(t):
     return m
 
 
+def ivory(t):
+    m=Model()
+    f=1-.96*clamp((t-.32)/.68)
+    end=215-22*(1-clamp(t*4))**2
+    for i,(w,c) in enumerate([(33,"#441925"),(26,"#c35522"),(18,"#ffc258"),(9,"#fffbe1")]):
+        m.blade((10+t*114,0),(end,0),w*f,c,1+i,.77)
+    for s in [-1,1]:
+        for n in range(3):
+            x=end-12-32*n
+            m.blade((x-53,s*16),(x,0),9*f,"#fff4c9" if not n else "#ffac32",8+n,.56)
+            m.blade((23+n*22,s*(11+n*3)),(140+n*17,s*(11+n*3)),3*f,"#ffd893",12)
+        m.blade((end-78,s*3),(end,s*.1),13*f,"#ffb22c" if s<0 else "#ffffee",16,.56)
+    return m
+
+
+def dirge(t):
+    m=Model()
+    f=1-.975*clamp((t-.27)/.73)
+    for s in [-1,1]:
+        for k,(w,c) in enumerate([(44,"#1c2347"),(35,"#166483"),(19,"#32e6cb"),(5,"#dcfff9")]):
+            m.blade((0,0),(s*310,0),w*f,c,k,.6)
+        for n in range(7):
+            x=12+(n+1.35*t)*39
+            if x>295:continue
+            h=(12+11*math.sin(1.1*n-6*t)**2)*f
+            for side in [-1,1]:
+                for j,col in enumerate(["#27cfbc","#f1ffff"]):
+                    m.blade((s*(x-15),side*h),(s*x,0),(11-7*j)*f,col,8+j,.65)
+                m.blade((s*(x-48),side*h),(s*(x-13),side*h),3*f,"#71ffdf",6)
+    m.star(4,12*f,33*f,"#ffffff",12)
+    return m
+
+
+def harvest(t):
+    m=Model()
+    f=1-.975*clamp((t-.34)/.66)
+    a=-math.pi/2+2.45*t**2
+    b=math.pi/2-.68*(1-clamp(t*4))
+    for k,(r,w,col) in enumerate([(135,66,"#201331"),(132,59,"#623599"),(126,44,"#b66fff"),(119,32,"#f8dcff"),(115,22,"#fffaff"),(106,17,"#8757e7"),(79,5,"#ccaaff")]):
+        m.crescent(a,b,r,w*f,col,k,.65)
+    for i in range(9):
+        p=a+(b-a)*(i+.2)/10
+        m.blade(polar(p,128),polar(p+.21,68+13*math.cos(3*i)),11*f,"#e9cfff",12,.24)
+        m.blade(polar(p,90),polar(p+.16,48),4*f,"#bc6cff",14)
+    return m
+
+
+def venom(t):
+    m=Model()
+    f=1-.97*clamp((t-.29)/.71)
+    r=72-21*(1-clamp(t*4))**2
+    for k,(w,col) in enumerate([(14,"#0f3a41"),(10,"#4ed878"),(4,"#eaff92")]):
+        m.ring(r-2*k, w*f,col,k,lambda a:1+.24*math.sin(a*11+4*t))
+    for i in range(13):
+        a=i*TAU/13+.42*t
+        for j,col in enumerate(["#0b6949","#80fb49","#fffea8"]):
+            m.blade(polar(a-.33,r*.14),polar(a,r*(.97-.085*j-.19*(i%2))),f*(23-7*j),col,4+j,.53)
+        x,y=polar(a,r*.7)
+        m.rock((x,y+32*math.sin(t*math.pi)*(i%3)*.5,24+i),f*(4+i%4),"#bbff48" if i%2 else "#3ee7a0",i)
+    m.star(7,14*f,36*f,"#ffffcd",11,.4+t)
+    return m
+
+
 def build():
     effects = {
         # nome: quadros, fps, laço, unit, ampliação para o maior tamanho comum no jogo
         "slash": (frames(7, lambda t: sword_cut(0.12 + 0.88 * t)), 32, False, 100, 1.15),
+        "ivory": (frames(8, ivory), 28, False, 215, 1.25),
+        "dirge": (frames(10, dirge), 25, False, 620, 1),
+        "harvest": (frames(9, harvest), 25, False, 135, 1),
+        "venom": (frames(10, venom), 25, False, 72, 1.4),
         "fissure": (frames(10, fissure), 22, False, 46, 2),
         "forge": (frames(10, lambda t:forge(.26+.69*t)), 22, False, 118, 1.45),
         "ram": (cycle(4, lambda t:ram(t, False)), 20, True, 47, 1.15),
@@ -1208,7 +1275,7 @@ output = nodes.new("ShaderNodeOutputMaterial")
 links.new(attribute.outputs[0], emission.inputs[0])
 links.new(emission.outputs[0], output.inputs[0])
 
-GAP, WIDTH = 4, 4096
+GAP, WIDTH = 2, 4096
 effects = build()
 pieces = []
 info = {}
@@ -1223,17 +1290,23 @@ for name, (models, fps, loop, unit, scale) in effects.items():
     pieces.append((h, w, name, models, fps, loop, unit, left, top))
 
 # Ordenar por altura reduz o espaço perdido entre efeitos de tamanhos diferentes.
-cells, x, y, row = [], 0, 0, 0
+cells, rows, height = [], [], 0
 for h, w, name, models, fps, loop, unit, left, top in sorted(pieces, key=lambda piece: -piece[0]):
     rects = []
     for i, model in enumerate(models):
-        if x + w > WIDTH:
-            x, y, row = 0, y + row, 0
+        # Por altura decrescente, qualquer fila anterior com espaço comporta este quadro.
+        for j, (x, y) in enumerate(rows):
+            if x + w <= WIDTH:
+                break
+        else:
+            j, x, y = len(rows), 0, height
+            rows.append((x, y))
+            height += h
+        rows[j] = (x + w, y)
         cells.append((f"{name} {i + 1}", model, x - left, -(y + top)))
         rects.append({"x": x, "y": y, "w": w, "h": h})
-        x, row = x + w, max(row, h)
     info[name] = {"fps": fps, "loop": loop, "unit": unit, "pivot": {"x": int(-left), "y": int(top)}, "frames": rects}
-height = y + row
+assert height <= 4096 and all(x <= WIDTH for x, _ in rows)
 
 for name, model, ox, oy in cells:
     mesh = bpy.data.meshes.new(name)

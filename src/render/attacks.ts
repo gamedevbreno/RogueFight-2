@@ -2,6 +2,7 @@
 import type { AreaZone, Projectile, Rect, Vec2 } from "../core/types";
 
 export type AttackId =
+  | "ivory" | "dirge" | "harvest" | "venom"
   | "forge" | "fissure" | "ram" | "royalRam" | "sovereign" | "corona" | "foundrySeal" | "royalSeal"
   | "rend" | "pounce" | "thorn" | "conjure"
   | "rake" | "crush" | "slash" | "claw" | "sweep" | "spin" | "arcane" | "blast" | "slam" | "rune" | "rush"
@@ -71,15 +72,20 @@ const OWN: Readonly<Record<string, AttackId>> = {
   "chaser.slash": "rake", "chaserElite.slash": "rend", "tank.slam": "crush",
   "archer.rain": "volley", "fighter.punch1": "punch", "fighter.punch2": "punch", "fighter.punch3": "punch",
   "fighter.flurry": "punch", "fighter.meteor": "meteor", "fighter.aftershock": "meteor",
-  "bombardier.blast": "soulblast", "colossus.skull": "soulblast", "lich.soul": "soulblast",
+  "reaper.reap": "harvest", "bombardier.blast": "venom", "colossus.skull": "soulblast", "lich.soul": "soulblast",
 };
 
 /** Varreduras largas, de meia-volta ou quase. */
-const WIDE = new Set(["reaper.reap", "colossus.swipe", "lich.scythe"]);
+const WIDE = new Set(["colossus.swipe", "lich.scythe"]);
 
 /** Modelo do golpe quando o dano começa. null = o corpo já mostra o ataque (dash e investida). */
 export function strikeModel(z: Readonly<AreaZone>): AttackId | null {
-  if (isCharge(z) || z.kind === "dash" || z.shape.type === "line") return null;
+  if (isCharge(z) || z.kind === "dash") return null;
+  if (z.shape.type === "line") {
+    if (z.tag === "spearman.thrust") return "ivory";
+    if (z.tag === "banshee.wail") return "dirge";
+    return null;
+  }
   const own = PERKS[z.tag]?.impact ?? OWN[z.tag];
   if (own) return own;
   if (z.kind === "explosion") return z.team === "player" ? "arcane" : "blast";
@@ -92,7 +98,7 @@ export function strikeModel(z: Readonly<AreaZone>): AttackId | null {
  * Devolve false sem atlas ou depois do último quadro.
  */
 export function drawAttack(
-  c: CanvasRenderingContext2D, id: AttackId, x: number, y: number, angle: number, size: number, time: number, flip = false,
+  c: CanvasRenderingContext2D, id: AttackId, x: number, y: number, angle: number, size: number, time: number, flip = false, width = 0,
 ): boolean {
   if (!atlas || !sheet) return false;
   const { fps, loop, unit, pivot, frames } = atlas.effects[id];
@@ -103,7 +109,10 @@ export function drawAttack(
   c.save();
   c.translate(x, y);
   c.rotate(angle);
-  c.scale(scale, flip ? -scale : scale);
+  // As faixas têm comprimento e largura independentes quando uma parede limita o alcance.
+  const cross = width && id === "ivory" ? width / 36 * 215 / unit
+    : width && id === "dirge" ? width / 48 * 620 / unit : scale;
+  c.scale(scale, flip ? -cross : cross);
   c.drawImage(sheet, frame.x, frame.y, frame.w, frame.h, -pivot.x, -pivot.y, frame.w, frame.h);
   c.restore();
   return true;
